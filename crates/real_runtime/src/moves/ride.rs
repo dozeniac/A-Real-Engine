@@ -57,6 +57,8 @@ pub struct Riding {
     /// The velocity that the rider was given. Another one comes from a script.
     given: Vec3,
     speed: f32,
+    /// How fast it really went ahead in the step before.
+    went: f32,
 }
 
 /// How fast an animal gets faster and slower, in meters per second and second.
@@ -133,6 +135,7 @@ pub fn ride(world: &mut World, rider: Entity, horse: Entity) -> Result<(), Strin
         offset: Vec3::Y * half.y * 0.27,
         given: Vec3::ZERO,
         speed: 0.0,
+        went: 0.0,
     };
     let mut entity = world.entity_mut(rider);
     entity.insert(riding);
@@ -231,7 +234,9 @@ pub(super) fn steer(world: &mut World) {
         let ahead = (place.rotation * Vec3::NEG_Z)
             .with_y(0.0)
             .normalize_or(Vec3::NEG_Z);
-        let mut speed = riding.speed.min(moved.dot(ahead).max(0.0) + 1.0);
+        // Physics can hold it for a single step on even ground, which is no wall.
+        let went = moved.dot(ahead).max(0.0);
+        let mut speed = riding.speed.min(went.max(riding.went) + 1.0);
         let mut yaw = f32::atan2(-ahead.x, -ahead.z);
         let mut target = (want.length() * mount.faster).min(mount.speed);
         if want.length() > 0.05 {
@@ -258,6 +263,7 @@ pub(super) fn steer(world: &mut World) {
         }
         if let Some(mut own) = world.get_mut::<Riding>(rider) {
             own.speed = speed;
+            own.went = went;
         }
     }
 }

@@ -72,8 +72,8 @@ fit together cannot be chosen, and says why when the mouse is on it.
 | Scripts | What the game is written in: Lua, JavaScript, TypeScript, C# or nodes |
 
 The choice sets up the controls and is kept in `project.ron`. It can be changed
-in the editor under **Project**. A finished game can be exported for Windows
-and for browsers, see [below](#exporting-a-game). Apps for phones follow.
+in the editor under **Project**. A finished game can be exported for Windows,
+Linux and browsers, see [below](#exporting-a-game). Apps for phones follow.
 
 ### In which language
 
@@ -120,7 +120,7 @@ do not touch anything, and hardly at all while another window is in front.
 
 ## Exporting a game
 
-**File → Export…** asks whether the game is for Windows or for browsers, then for
+**File → Export…** asks whether the game is for a computer or for browsers, then for
 a folder, and writes the game into it. Others can then play it without the engine.
 
 - The export takes the project as it is saved, so save first.
@@ -161,6 +161,37 @@ scene that `project.ron` names as `main_scene`, as **Play** does.
   has the engine's gem.
 - Windows may warn about a program it does not know.
 
+### For Linux
+
+Only an editor that runs on Linux exports games for Linux. The files are the same as [for Windows](#for-windows), but the program is
+called `My game`, without an ending, and has no icon of its own.
+
+- Pack the folder as `.tar.gz` to give it away. That keeps the program startable,
+  which some programs for `.zip` do not.
+- An editor that was built from source needs the player next to it:
+  `cargo build --release -p real_editor -p real_runtime` makes both. That player contains the
+  names of your folders, and so your user name. For a game to give away, run
+  `installer/players.sh linux` first, and again after changes to the engine.
+- A game runs on systems that are as new as the one it was exported on, or newer.
+
+### Exporting on Linux
+
+An editor on Linux exports for Linux, Windows and browsers. The players for games
+to give away are built once, and again after changes to the engine:
+
+```
+installer/players.sh
+```
+
+Add `web`, `windows` or `linux` to build only one of them. It needs Rust from
+[rustup](https://rustup.rs), `wasm-bindgen` in the version that it names, and the
+compiler for Windows: `mingw-w64-gcc` on Arch, `gcc-mingw-w64-x86-64` on Debian and
+Ubuntu. For games with C# scripts in browsers, it also needs the .NET SDK, and fetches
+.NET for browsers.
+
+A game for Windows that was exported on Linux has the engine's gem as the icon of
+its program. Only an editor on Windows can put the game's own there.
+
 ### For browsers
 
 | File | What it is |
@@ -197,7 +228,7 @@ website. Any host for plain files works, and pages like itch.io take it as a zip
 - Export into an empty folder, or into the one of the last export. An
   `index.html` that is not from an export is never replaced.
 - An editor that was built from source needs the player for browsers once:
-  `web\build.ps1 -Player`.
+  `web\build.ps1 -Player`, or on Linux `installer/players.sh web`.
 
 ### Without the window
 

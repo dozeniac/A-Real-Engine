@@ -24,6 +24,11 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 
 ## 2026-12-26
 
+- The pull request for Linux is merged with the newest `main` (Taskitty 282, SHIP-11). Checked on Windows: all tests, clippy, fmt, and that nothing it changes
+  behaves differently there. Not checked: Linux itself, `linux.yml` on GitHub, and a game for Windows that was built with MinGW.
+- Horses keep their speed when physics holds them for a single step on even ground. It also happened on Windows, at low speed. That is why the test of
+  riding failed on Linux. Only being held for two steps counts as a wall now (`moves/ride.rs`).
+- "Open in A Real Engine" already shows on the page of the library (Taskitty 288). Until a version that knows the link is out, it says that it comes with the next one.
 - Games and the editor go on after the graphics card was taken away (Taskitty 259, REND-1): a driver that starts again, a browser that cleans up, a phone that needs
   the memory. Everything on the card is gone then, but the world still has it all, so a new renderer shows it again. `comeback.rs` decides when to ask for the card again
   (twice a second, about 20 seconds long) and when to give up (also when it goes away a third time within a minute). A game stands still until then. The editor

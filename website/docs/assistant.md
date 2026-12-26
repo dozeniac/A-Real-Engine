@@ -86,7 +86,7 @@ anew before it changes something, so it sees what you did.
   editor says so and names a direction with a free view.
 - Start and stop the game, hold keys, click its buttons, read what the
   interface shows and where objects are, and read the console.
-- Export the game for Windows, as a folder that runs without the engine.
+- Export the game for browsers, for Windows, or for Linux from an editor that runs there. It then runs without the engine.
 
 [The assistant's tools](assistant-tools.md) lists every tool.
 
@@ -96,7 +96,6 @@ them into the project's folder with its own means, and the editor notices.
 ## What it cannot do yet
 
 - Use the right mouse button, the wheel or a gamepad in the game.
-- Build the game for a browser. It can export it for Windows.
 
 ## Safety
 

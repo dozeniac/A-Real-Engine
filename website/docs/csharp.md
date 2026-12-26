@@ -4,8 +4,8 @@ C# scripts do what [Lua scripts](scripting.md) do, and all languages can be
 used in one game. `games/coin_rush_csharp` is a small game to look at: the first
 level of Coin rush, with a simple menu.
 
-C# runs on Windows and [in browsers](#in-browsers), also on phones. Linux and macOS are not
-tested yet.
+C# runs on Windows and [in browsers](#in-browsers), also on phones. On Linux, it is new and
+little tested, and nobody has tried macOS yet.
 
 ## What you need
 

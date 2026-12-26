@@ -78,8 +78,8 @@ fit together cannot be chosen, and says why when the mouse is on it.
 | Scripts | What the game is written in: Lua, JavaScript, TypeScript, C# or nodes |
 
 The choice sets up the controls and is kept in `project.ron`. It can be changed
-in the editor under **Project**. A finished game can be exported for Windows
-and for browsers, see [below](#exporting-a-game). Apps for phones follow.
+in the editor under **Project**. A finished game can be exported for Windows,
+Linux and browsers, see [below](#exporting-a-game). Apps for phones follow.
 
 ### In which language
 
@@ -126,7 +126,7 @@ do not touch anything, and hardly at all while another window is in front.
 
 ## Exporting a game
 
-**File → Export…** asks whether the game is for Windows or for browsers, then for
+**File → Export…** asks whether the game is for a computer or for browsers, then for
 a folder, and writes the game into it. Others can then play it without the engine.
 
 - The export takes the project as it is saved, so save first.
@@ -167,6 +167,37 @@ scene that `project.ron` names as `main_scene`, as **Play** does.
   has the engine's gem.
 - Windows may warn about a program it does not know.
 
+### For Linux
+
+Only an editor that runs on Linux exports games for Linux. The files are the same as [for Windows](#for-windows), but the program is
+called `My game`, without an ending, and has no icon of its own.
+
+- Pack the folder as `.tar.gz` to give it away. That keeps the program startable,
+  which some programs for `.zip` do not.
+- An editor that was built from source needs the player next to it:
+  `cargo build --release -p real_editor -p real_runtime` makes both. That player contains the
+  names of your folders, and so your user name. For a game to give away, run
+  `installer/players.sh linux` first, and again after changes to the engine.
+- A game runs on systems that are as new as the one it was exported on, or newer.
+
+### Exporting on Linux
+
+An editor on Linux exports for Linux, Windows and browsers. The players for games
+to give away are built once, and again after changes to the engine:
+
+```
+installer/players.sh
+```
+
+Add `web`, `windows` or `linux` to build only one of them. It needs Rust from
+[rustup](https://rustup.rs), `wasm-bindgen` in the version that it names, and the
+compiler for Windows: `mingw-w64-gcc` on Arch, `gcc-mingw-w64-x86-64` on Debian and
+Ubuntu. For games with C# scripts in browsers, it also needs the .NET SDK, and fetches
+.NET for browsers.
+
+A game for Windows that was exported on Linux has the engine's gem as the icon of
+its program. Only an editor on Windows can put the game's own there.
+
 ### For browsers
 
 | File | What it is |
@@ -203,7 +234,7 @@ website. Any host for plain files works, and pages like itch.io take it as a zip
 - Export into an empty folder, or into the one of the last export. An
   `index.html` that is not from an export is never replaced.
 - An editor that was built from source needs the player for browsers once:
-  `web\build.ps1 -Player`.
+  `web\build.ps1 -Player`, or on Linux `installer/players.sh web`.
 
 ### Without the window
 
@@ -432,7 +463,7 @@ anew before it changes something, so it sees what you did.
   editor says so and names a direction with a free view.
 - Start and stop the game, hold keys, click its buttons, read what the
   interface shows and where objects are, and read the console.
-- Export the game for Windows, as a folder that runs without the engine.
+- Export the game for browsers, for Windows, or for Linux from an editor that runs there. It then runs without the engine.
 
 [The assistant's tools](https://arealengine.com/docs/assistant-tools.md) lists every tool.
 
@@ -442,7 +473,6 @@ them into the project's folder with its own means, and the editor notices.
 ## What it cannot do yet
 
 - Use the right mouse button, the wheel or a gamepad in the game.
-- Build the game for a browser. It can export it for Windows.
 
 ## Safety
 
@@ -546,10 +576,10 @@ Lists the project's files that the engine uses: scenes, prefabs, materials, imag
 
 ## project_export
 
-Exports the project as a game that runs without the engine. For Windows: a program named after the game, its files in a pack, and the licenses. For the web: a page with everything it loads, to upload to a website. C# scripts bring .NET along, and exporting them needs the .NET SDK. Uses the project as it is saved, so call scene_save first. Answers with the files it wrote and with what to know before giving the game away.
+Exports the project as a game that runs without the engine. For Windows, and for Linux from an editor that runs there: a program named after the game, its files in a pack, and the licenses. For the web: a page with everything it loads, to upload to a website. C# scripts bring .NET along, and exporting them needs the .NET SDK. Uses the project as it is saved, so call scene_save first. Answers with the files it wrote and with what to know before giving the game away.
 
 - `folder`, needed: The folder to write the game into. It is created if needed.
-- `target`: windows if left out. One of: windows, web.
+- `target`: The system that the editor runs on if left out. One of: windows, linux, web.
 
 ## world_build
 
@@ -2111,8 +2141,8 @@ C# scripts do what [Lua scripts](https://arealengine.com/docs/scripting.md) do, 
 used in one game. `games/coin_rush_csharp` is a small game to look at: the first
 level of Coin rush, with a simple menu.
 
-C# runs on Windows and [in browsers](#in-browsers), also on phones. Linux and macOS are not
-tested yet.
+C# runs on Windows and [in browsers](#in-browsers), also on phones. On Linux, it is new and
+little tested, and nobody has tried macOS yet.
 
 ## What you need
 
@@ -6764,10 +6794,11 @@ that have to be fast, next to scripts and scenes from the editor.
 
 ## Where do games run?
 
-On Windows, and in browsers with WebGPU or WebGL2. Android is next. Linux, macOS
+On Windows, and in browsers with WebGPU or WebGL2. On Linux, the engine is built
+from source, and that is new and little tested. Android is next. macOS
 and iOS are planned, and nobody has built or tested them yet.
 
-The editor exports a finished game for Windows with one click, and for
+The editor exports a finished game for the system it runs on with one click, and for
 [browsers](https://arealengine.com/docs/projects.md#for-browsers) too, whichever language its scripts are in.
 
 ## Can an AI assistant make games with it?

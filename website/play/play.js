@@ -14,15 +14,15 @@
 // nor GitHub gets its program. Take the word out, run update.mjs, and the game is back everywhere.
 const FLAT = ["shadows", "water", "snow", "plants", "ground", "soft edges", "corner shade", "reflections", "clouds", "models", "textures"];
 const games = {
-  coin_rush: { name: "Coin rush", sky: true, style: "low poly", size: 50422345, wasm: "b19a296d84c9c8cd", back: "#3a1410", picture: "volcano", escape: true },
-  platformer: { name: "Platformer", sky: true, style: "pixel art", size: 19744460, wasm: "3d09dfaf3b093216", back: "#101a3c", picture: "ruins", without: FLAT, touch: { sides: true, jump: true } },
-  glyph_mine: { name: "Glyph Mine", size: 40638091, wasm: "47122d65e0738c16", back: "#050406", dark: true, ascii: true, escape: true, without: [...FLAT, "resolution"], parts: { resolution: "high" } },
-  hybrid: { name: "Hybrid", right: true, low: true, size: 42582974, wasm: "71a56ea32e4e99e3", back: "#1d3440", picture: "looks", mouse: true, escape: true },
-  meltdown: { name: "Meltdown", right: true, style: "low poly", size: 38762424, wasm: "33803ebdee7fba0e", back: "#2a1a14", picture: "melt", mouse: true, sky: true, escape: true },
-  gem_digger: { name: "Gem digger", right: true, style: "low poly", size: 39850314, wasm: "312cde49bd155655", back: "#1d3440", picture: "river", mouse: true, sky: true, escape: true },
-  car_maker: { name: "Car maker", half: true, style: "low poly", size: 27103695, wasm: "b9b681a0139dd0eb", back: "#1d3440", picture: "vehicles", sky: true, escape: true },
-  ship_maker: { name: "Ship maker", half: true, style: "low poly", size: 27097135, wasm: "16ed7ac204a272c9", back: "#1d3440", picture: "ship", sky: true, escape: true },
-  landscape: { name: "Landscape", style: "low poly", size: 14246859, wasm: "864242c7b7d2d25c", back: "#3c2a44", picture: "sunset", mouse: true, sky: true, touch: { stick: true, places: 10 } },
+  coin_rush: { name: "Coin rush", sky: true, style: "low poly", size: 50383908, wasm: "ee3e0b0c3083c109", back: "#3a1410", picture: "volcano", escape: true },
+  platformer: { name: "Platformer", sky: true, style: "pixel art", size: 19712918, wasm: "16f3d44896cb5cf9", back: "#101a3c", picture: "ruins", without: FLAT, touch: { sides: true, jump: true } },
+  glyph_mine: { name: "Glyph Mine", size: 40614128, wasm: "72be9e4e64a59404", back: "#050406", dark: true, ascii: true, escape: true, without: [...FLAT, "resolution"], parts: { resolution: "high" } },
+  hybrid: { name: "Hybrid", right: true, low: true, size: 42564640, wasm: "1db0a566af9aa8de", back: "#1d3440", picture: "looks", mouse: true, escape: true },
+  meltdown: { name: "Meltdown", right: true, style: "low poly", size: 38724203, wasm: "d861b6d7ea89d2b9", back: "#2a1a14", picture: "melt", mouse: true, sky: true, escape: true },
+  gem_digger: { name: "Gem digger", right: true, style: "low poly", size: 39812213, wasm: "00d97c05e2141173", back: "#1d3440", picture: "river", mouse: true, sky: true, escape: true },
+  car_maker: { name: "Car maker", half: true, style: "low poly", size: 27073368, wasm: "1e07c9902c224d7e", back: "#1d3440", picture: "vehicles", sky: true, escape: true },
+  ship_maker: { name: "Ship maker", half: true, style: "low poly", size: 27071030, wasm: "045974eda9148d9b", back: "#1d3440", picture: "ship", sky: true, escape: true },
+  landscape: { name: "Landscape", style: "low poly", size: 14217752, wasm: "a3624308051193f2", back: "#3c2a44", picture: "sunset", mouse: true, sky: true, touch: { stick: true, places: 10 } },
 };
 
 const parameters = new URLSearchParams(location.search);
@@ -705,8 +705,22 @@ function whenStopped(canvas) {
     document.body.append(box);
     again.focus();
   };
-  canvas?.addEventListener("webglcontextlost", () => stopped(graphics));
-  new MutationObserver(() => stopped(graphics)).observe(document.documentElement, { attributeFilter: ["data-lost"] });
+  // The engine asks for the graphics again and says `back` until they are, `no`
+  // once they are, and `yes` when it gave up.
+  let note;
+  const lost = () => {
+    const now = document.documentElement.dataset.lost;
+    note?.remove();
+    note = undefined;
+    if (now === "yes") stopped(graphics);
+    if (now !== "back" || document.querySelector("#stopped")) return;
+    note = Object.assign(document.createElement("p"), { id: "away", textContent: "The graphics are gone for a moment. The game waits for them." });
+    note.setAttribute("role", "status");
+    document.body.append(note);
+  };
+  new MutationObserver(lost).observe(document.documentElement, { attributeFilter: ["data-lost"] });
+  // Programs from before the engine could do that say nothing.
+  canvas?.addEventListener("webglcontextlost", () => setTimeout(() => document.documentElement.dataset.lost ?? stopped(graphics), 1500));
   // No graphics at all: nothing breaks then, and nothing is ever drawn.
   const failed = () => { if (document.documentElement.dataset.failed?.startsWith("no graphics")) stopped("The game got no graphics from this browser. It needs WebGPU or WebGL2."); };
   new MutationObserver(failed).observe(document.documentElement, { attributeFilter: ["data-failed"] });

@@ -56,7 +56,7 @@ After that, when a game needs it: impostors and baked light (REND-24), phones.
 
 ## 2. Renderer
 
-- [~] REND-1 Device setup, surface handling, lost-device recovery
+- [x] REND-1 Device setup, surface handling, lost-device recovery
 - [x] REND-2 Perspective and orthographic cameras, draw order
 - [x] REND-3 Batched sprites: atlas regions, tint, flip, layers
 - [x] REND-4 Meshes: built-in shapes, instancing, depth

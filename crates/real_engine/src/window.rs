@@ -15,6 +15,7 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::window::{CursorGrabMode, Fullscreen, Window, WindowId};
 
 use crate::app::App;
+use crate::comeback::{Comeback, Step};
 use crate::input::Input;
 use crate::render::{Renderer, WindowSurface};
 use crate::writing::{Clipboard, Helper};
@@ -129,6 +130,11 @@ struct Runner {
     graphics: Option<Graphics>,
     /// Filled once graphics have started, which takes a few frames in a browser.
     starting: Rc<RefCell<Option<Result<Graphics, String>>>>,
+    /// Graphics were asked for, and there is no answer yet.
+    asked: bool,
+    comeback: Comeback,
+    #[cfg(target_arch = "wasm32")]
+    webgl: Option<crate::comeback::WebGl>,
     gamepads: Gamepads,
     last_frame: Instant,
     pacer: Pacer,
@@ -175,6 +181,13 @@ pub(crate) fn tell_page(name: &str, value: &str) {
     if let Some(page) = page {
         let _ = page.set_attribute(name, value);
     }
+}
+
+/// Reads an attribute of the page around the game.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn page_says(name: &str) -> Option<String> {
+    let document = web_sys::window()?.document()?;
+    document.document_element()?.get_attribute(name)
 }
 
 /// Whether the browser runs on a phone or a tablet, where fingers are the
@@ -239,6 +252,10 @@ pub(crate) fn run(mut app: App) -> Result<(), EventLoopError> {
         window: None,
         graphics: None,
         starting: Rc::default(),
+        asked: false,
+        comeback: Comeback::default(),
+        #[cfg(target_arch = "wasm32")]
+        webgl: None,
         gamepads: Gamepads::default(),
         last_frame: Instant::now(),
         pacer: Pacer::default(),
@@ -519,6 +536,12 @@ impl Runner {
             surface.draw(renderer, (width, height), |renderer, target| {
                 renderer.render(world, target, (width, height));
             });
+            if self.comeback.is_away() && !renderer.is_waiting() && !renderer.is_lost() {
+                self.comeback.is_back();
+                log::info!("the graphics card is back");
+                #[cfg(target_arch = "wasm32")]
+                tell_page("data-lost", "no");
+            }
             // The page takes its loading picture away when the graphics card is
             // done with the first one.
             #[cfg(target_arch = "wasm32")]
@@ -529,8 +552,79 @@ impl Runner {
         }
     }
 
+    /// Asks for the graphics card. The answer comes to `starting`.
+    fn open(&mut self, window: Arc<Window>) {
+        self.asked = true;
+        let starting = self.starting.clone();
+        let opening = WindowSurface::open(window, false);
+        let start = async move {
+            let result = opening.await;
+            *starting.borrow_mut() = Some(result);
+        };
+        #[cfg(target_arch = "wasm32")]
+        wasm_bindgen_futures::spawn_local(start);
+        #[cfg(not(target_arch = "wasm32"))]
+        pollster::block_on(start);
+    }
+
+    /// Whether there is nothing to draw with. If the graphics card was taken away,
+    /// this asks for it again, and the game stands still until it is back.
+    fn is_without_graphics(&mut self, event_loop: &ActiveEventLoop) -> bool {
+        #[cfg(target_arch = "wasm32")]
+        let (is_out, went) = match &self.webgl {
+            Some(webgl) => (webgl.is_lost(), webgl.went()),
+            None => (false, false),
+        };
+        #[cfg(not(target_arch = "wasm32"))]
+        let (is_out, went) = (false, false);
+        if let Some((renderer, _)) = &self.graphics {
+            if !is_out && !went && !renderer.is_lost() {
+                return false;
+            }
+            // A window can only have one surface at a time.
+            self.graphics = None;
+            self.comeback.lost(Instant::now());
+            #[cfg(target_arch = "wasm32")]
+            tell_page("data-lost", "back");
+        }
+        if self.asked || !self.comeback.is_away() {
+            return true;
+        }
+        match self.comeback.step(Instant::now()) {
+            // The browser gives it back when it wants to.
+            Step::Try if is_out => {}
+            Step::Try => {
+                if let Some(window) = self.window.clone() {
+                    self.open(window);
+                }
+            }
+            Step::Wait => {
+                // Nothing waits for the display now.
+                #[cfg(not(target_arch = "wasm32"))]
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            Step::GiveUp => {
+                log::error!("the graphics card does not come back");
+                #[cfg(target_arch = "wasm32")]
+                tell_page("data-lost", "yes");
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    crate::starting::failed(
+                        "The graphics card stopped and did not come back. A newer driver may help.",
+                    );
+                    event_loop.exit();
+                }
+                #[cfg(target_arch = "wasm32")]
+                let _ = event_loop;
+            }
+        }
+        true
+    }
+
     fn frame(&mut self, event_loop: &ActiveEventLoop) {
-        match self.starting.take() {
+        let answer = self.starting.take();
+        self.asked &= answer.is_none();
+        match answer {
             #[cfg_attr(not(target_arch = "wasm32"), allow(unused_mut))]
             Some(Ok(mut graphics)) => {
                 #[cfg(target_arch = "wasm32")]
@@ -538,34 +632,30 @@ impl Runner {
                     use winit::platform::web::WindowExtWebSys;
                     window.canvas()
                 }) {
+                    if self.webgl.is_none() {
+                        self.webgl = crate::comeback::WebGl::of(&canvas);
+                    }
                     graphics.0.make_programs_aside(&canvas);
                 }
-                // Phones take the graphics card away from pages that ask too
-                // much of it.
                 #[cfg(target_arch = "wasm32")]
                 tell_page("data-graphics", &graphics.0.device().adapter_info().name);
-                #[cfg(target_arch = "wasm32")]
-                graphics
-                    .0
-                    .device()
-                    .set_device_lost_callback(|reason, message| {
-                        log::error!("the graphics card is gone: {reason:?} {message}");
-                        tell_page("data-lost", "yes");
-                    });
                 self.graphics = Some(graphics);
                 self.last_frame = Instant::now();
+            }
+            Some(Err(error)) if self.comeback.is_away() => {
+                log::warn!("the graphics card is not back yet: {error}");
             }
             Some(Err(error)) => {
                 log::error!("could not start graphics: {error}");
                 #[cfg(not(target_arch = "wasm32"))]
-                crate::starting::failed(&error);
+                crate::starting::failed(&format!("could not start graphics: {error}"));
                 #[cfg(target_arch = "wasm32")]
                 tell_page("data-failed", &format!("no graphics: {error}"));
                 event_loop.exit();
             }
             None => {}
         }
-        if self.graphics.is_none() {
+        if self.is_without_graphics(event_loop) {
             return;
         }
         let rate = self.rate();
@@ -595,8 +685,8 @@ impl Runner {
         #[cfg(not(target_arch = "wasm32"))]
         let waits = false;
         #[cfg(target_arch = "wasm32")]
-        let waits =
-            !self.drew && matches!(&self.graphics, Some((renderer, _)) if renderer.is_waiting());
+        let waits = (!self.drew || self.comeback.is_away())
+            && matches!(&self.graphics, Some((renderer, _)) if renderer.is_waiting());
         if !waits {
             self.app.tick(delta);
         }
@@ -649,16 +739,7 @@ impl ApplicationHandler for Runner {
         state.width = size.width;
         state.height = size.height;
         state.scale_factor = window.scale_factor() as f32;
-        let starting = self.starting.clone();
-        let opening = WindowSurface::open(window.clone(), false);
-        let start = async move {
-            let result = opening.await;
-            *starting.borrow_mut() = Some(result);
-        };
-        #[cfg(target_arch = "wasm32")]
-        wasm_bindgen_futures::spawn_local(start);
-        #[cfg(not(target_arch = "wasm32"))]
-        pollster::block_on(start);
+        self.open(window.clone());
         #[cfg(not(target_arch = "wasm32"))]
         {
             self.refresh_rate = refresh_rate(&window);

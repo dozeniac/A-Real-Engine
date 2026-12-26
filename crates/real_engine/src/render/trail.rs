@@ -107,6 +107,13 @@ impl SnowTrails {
         RESOLUTION
     }
 
+    /// For a renderer that has nothing of it yet.
+    pub(super) fn send_all(&mut self) {
+        if !self.pixels.is_empty() {
+            self.dirty = Some([0, 0, RESOLUTION, RESOLUTION]);
+        }
+    }
+
     /// The part that changed, once.
     pub(super) fn take_update(&mut self) -> Option<TrailUpdate<'_>> {
         let changed = self.dirty.take()?;
@@ -320,6 +327,21 @@ mod tests {
     fn pressed(trails: &SnowTrails, place: Vec2) -> u8 {
         let p = trails.to_pixels(place);
         trails.pixels[(p.y as u32 * RESOLUTION + p.x as u32) as usize * CHANNELS]
+    }
+
+    #[test]
+    fn a_new_renderer_gets_all_marks() {
+        let mut trails = SnowTrails::default();
+        trails.send_all();
+        assert!(trails.take_update().is_none(), "there are none yet");
+        trails.fit(Vec2::ZERO, 32.0);
+        trails.take_update();
+        trails.press(Vec2::ZERO, Vec2::X, 0.5, 1.0, 0.0);
+        let part = trails.take_update().unwrap().changed;
+        assert_ne!(part, [0, 0, RESOLUTION, RESOLUTION]);
+        trails.send_all();
+        let all = trails.take_update().unwrap().changed;
+        assert_eq!(all, [0, 0, RESOLUTION, RESOLUTION]);
     }
 
     #[test]

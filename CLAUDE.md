@@ -138,6 +138,8 @@ cargo fmt --check
   its own as a phone, with WebGPU and WebGL. Browsers refuse shaders that Windows
   accepts, and the game is then black. For a build that is not on the website, start
   the "web" server: `node web/check.mjs http://localhost:8080 <folder> 9451 glyph_mine`.
+- When the graphics card is taken away: `node web/lost.mjs [address] [folder] [games]` does it to games on the "website" server in Chrome. In a window,
+  `REAL_GRAPHICS_LOSE=400` takes it away from debug builds every 400 pictures, and the third time within a minute they give up.
 - Never start several games, demos, editors or browsers with games at once, also not for
   checks and pictures: one after the other.
 - The game type Hybrid in every look with every camera: `cargo run -p real_editor -- --shot <folder> hybrid`, and `"hybrid wide"` and `"hybrid high"` for phones. The demo

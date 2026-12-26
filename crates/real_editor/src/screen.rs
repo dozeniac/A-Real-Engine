@@ -1,7 +1,11 @@
 //! Draws the editor's panels and the engine's pictures inside them.
 
-use egui::epaint::textures::TexturesDelta;
-use egui::ClippedPrimitive;
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use egui::epaint::textures::{TextureOptions, TexturesDelta};
+use egui::epaint::ImageData;
+use egui::{ClippedPrimitive, ColorImage, TextureId};
 use egui_wgpu::ScreenDescriptor;
 use real_engine::render::Renderer;
 
@@ -14,8 +18,38 @@ struct Picture {
     size: (u32, u32),
 }
 
+/// The letters and pictures of the panels. egui hands each of them over once, and
+/// all of them are needed again after the graphics card was lost.
+#[derive(Default)]
+pub struct Images(HashMap<TextureId, (TextureOptions, Arc<ColorImage>)>);
+
+impl Images {
+    fn follow(&mut self, changes: &TexturesDelta) {
+        for (id, changes) in &changes.set {
+            for change in changes {
+                let ImageData::Color(image) = &change.image;
+                let Some([left, top]) = change.pos else {
+                    self.0.insert(*id, (change.options, image.clone()));
+                    continue;
+                };
+                let Some((options, whole)) = self.0.get_mut(id) else {
+                    continue;
+                };
+                *options = change.options;
+                let (row, width) = (whole.width(), image.width());
+                let pixels = Arc::make_mut(whole).pixels_mut();
+                for (y, line) in image.pixels().chunks_exact(width.max(1)).enumerate() {
+                    let from = (top + y) * row + left;
+                    pixels[from..from + width].copy_from_slice(line);
+                }
+            }
+        }
+    }
+}
+
 pub struct Screen {
     panels: egui_wgpu::Renderer,
+    images: Images,
     pictures: [Picture; 2],
     /// Small pictures of assets, and the project they belong to.
     thumbs: Vec<egui::TextureId>,
@@ -78,6 +112,22 @@ pub fn photo(
 }
 
 impl Screen {
+    /// Shows what an earlier one had. Its renderer lost the graphics card.
+    pub fn again(renderer: &Renderer, images: Images) -> Self {
+        let mut screen = Self::new(renderer);
+        for (id, (options, image)) in &images.0 {
+            let whole = egui::epaint::ImageDelta::full(image.clone(), *options);
+            let (device, queue) = (renderer.device(), renderer.queue());
+            screen.panels.update_texture(device, queue, *id, &whole);
+        }
+        screen.images = images;
+        screen
+    }
+
+    pub fn into_images(self) -> Images {
+        self.images
+    }
+
     pub fn new(renderer: &Renderer) -> Self {
         let device = renderer.device();
         let mut panels = egui_wgpu::Renderer::new(device, renderer.format(), Default::default());
@@ -91,6 +141,7 @@ impl Screen {
         });
         Self {
             panels,
+            images: Images::default(),
             pictures,
             thumbs: Vec::new(),
             thumbs_of: None,
@@ -110,6 +161,7 @@ impl Screen {
     /// Takes over new images. Must see every change, even in frames that are
     /// not drawn.
     pub fn update(&mut self, renderer: &Renderer, changes: &TexturesDelta) {
+        self.images.follow(changes);
         for (id, changes) in &changes.set {
             for change in changes {
                 self.panels
@@ -148,6 +200,10 @@ impl Screen {
         }
 
         self.draw_thumb(renderer, editor);
+        if renderer.is_lost() {
+            // The panels break off without a card, and nobody would see them.
+            return;
+        }
 
         let (device, queue) = (renderer.device(), renderer.queue());
         let descriptor = ScreenDescriptor {
@@ -253,8 +309,34 @@ impl Screen {
     pub fn free(&mut self, mut changes: TexturesDelta) {
         for id in &changes.free {
             self.panels.free_texture(id);
+            self.images.0.remove(id);
         }
         // egui checks that nobody forgets these.
         changes.clear();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui::epaint::ImageDelta;
+    use egui::Color32;
+
+    #[test]
+    fn pictures_are_kept_with_their_changes() {
+        let id = TextureId::Managed(3);
+        let options = TextureOptions::LINEAR;
+        let mut images = Images::default();
+        let mut changes = TexturesDelta::default();
+        let whole = ColorImage::filled([4, 3], Color32::BLACK);
+        changes.push(id, ImageDelta::full(whole, options));
+        let part = ColorImage::filled([2, 1], Color32::RED);
+        changes.push(id, ImageDelta::partial([1, 2], part, options));
+        images.follow(&changes);
+        changes.clear();
+        let red: Vec<usize> = (0..12)
+            .filter(|at| images.0[&id].1.pixels()[*at] == Color32::RED)
+            .collect();
+        assert_eq!(red, [9, 10]);
     }
 }

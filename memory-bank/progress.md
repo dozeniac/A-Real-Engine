@@ -5,6 +5,17 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 
 ## 2026-12-26
 
+- Games and the editor go on after the graphics card was taken away (Taskitty 259, REND-1): a driver that starts again, a browser that cleans up, a phone that needs
+  the memory. Everything on the card is gone then, but the world still has it all, so a new renderer shows it again. `comeback.rs` decides when to ask for the card again
+  (twice a second, about 20 seconds long) and when to give up (also when it goes away a third time within a minute). A game stands still until then. The editor
+  first writes the recovery file, and if the card stays away, the system asks whether to start the editor again. Sprites that are made just then have to be made again.
+  In browsers the page says that it waits (`data-lost` is `back`, then `no`, or `yes` when it gave up). WebGL can go away in the middle of a picture, and wgpu ends the
+  program then: its context now gives useless things instead of none until the picture is over.
+  Checked: tests; Coin rush and the editor in their windows on Windows with Vulkan, with a card that was closed on purpose (`REAL_GRAPHICS_LOSE=400` in debug builds takes it
+  away every 400 pictures); all games of the website in Chrome with `node web/lost.mjs`, which really crashes Chrome's graphics process. Not checked: a driver that really
+  starts again, real phones, Firefox, Safari, macOS and Linux.
+- The editor's tests crashed now and then in NVIDIA's driver for Direct3D, which every renderer without a window started although it draws with Vulkan. Vulkan is asked
+  first and alone now. The tests passed once in full since, so whether that ends the crashes is not proven. All games are built again for the website, but not uploaded.
 - Hands and feet that reach (IK) in the games that did not have them (Taskitty 277, GAME-16). The hero of Coin rush stands on slopes in all three languages. Gem digger and Meltdown show the
   player's own arms, which hold the pickaxe and the weapons. In Car maker someone sits in the kart and turns its wheel, and in Ship maker someone stands at the helm (`makers/crew.rs`).
   New for it: `arms_only` of a Figure leaves only sleeves and closed hands, finer than usual (`grip` in `figure/person.rs`), `Car::seat`, `Ship::helm`, and `real_runtime::people` for

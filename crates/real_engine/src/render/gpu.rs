@@ -3,6 +3,7 @@
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::ops::Range;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use bevy_ecs::entity_disabling::Disabled;
@@ -11,6 +12,8 @@ use bevy_ecs::world::WorldId;
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Quat, Vec3, Vec4};
 use wgpu::util::DeviceExt;
+
+use super::filled::Filled;
 
 use super::around::{self, Sides};
 use super::arrive::{bytes_of, Arrived, Arriving, Key, Order, Sorted, Work};
@@ -751,6 +754,8 @@ struct Surroundings {
 
 pub struct Renderer {
     device: wgpu::Device,
+    /// See [`Self::is_lost`].
+    lost: Arc<AtomicBool>,
     queue: wgpu::Queue,
     format: wgpu::TextureFormat,
     globals_layout: wgpu::BindGroupLayout,
@@ -790,6 +795,8 @@ pub struct Renderer {
     still_layout: wgpu::BindGroupLayout,
     /// Marks in snow, see [`SnowTrails`].
     trails: wgpu::Texture,
+    /// Whether it has them. Later it only gets what changes.
+    has_trails: bool,
     trail_sampler: wgpu::Sampler,
     noise: wgpu::TextureView,
     /// Pixels of images that got another size for this picture.
@@ -891,16 +898,30 @@ async fn find_adapter(
 /// context of its own, used or not. When one renderer is closed while another
 /// opens, NVIDIA's OpenGL driver on Windows can lock up: the ending thread
 /// waits for the driver, and the driver for the ending thread.
+/// Vulkan goes first and alone: asking for Direct3D too starts its driver as well,
+/// even if nothing uses it, and the one of NVIDIA was seen to crash when many
+/// renderers open and close at once.
 async fn find_adapter_without_window() -> Result<wgpu::Adapter, String> {
-    let modern = open_instance(wgpu::Backends::PRIMARY).await;
-    match find_adapter(&modern, None).await {
-        Ok(adapter) if adapter.get_info().device_type != wgpu::DeviceType::Cpu => Ok(adapter),
-        _ => find_adapter(&open_instance(wgpu::Backends::all()).await, None).await,
+    for backends in [wgpu::Backends::VULKAN, wgpu::Backends::PRIMARY] {
+        let adapter = find_adapter(&open_instance(backends).await, None).await;
+        if let Ok(adapter) = adapter {
+            if adapter.get_info().device_type != wgpu::DeviceType::Cpu {
+                return Ok(adapter);
+            }
+        }
     }
+    find_adapter(&open_instance(wgpu::Backends::all()).await, None).await
 }
 
-async fn open_device(adapter: &wgpu::Adapter) -> Result<(wgpu::Device, wgpu::Queue), String> {
-    let opened = adapter
+/// A card that is open, and whether it is gone.
+struct Opened {
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    lost: Arc<AtomicBool>,
+}
+
+async fn open_device(adapter: &wgpu::Adapter, for_window: bool) -> Result<Opened, String> {
+    let (device, queue) = adapter
         .request_device(&wgpu::DeviceDescriptor {
             label: Some("engine"),
             // Asking only for WebGL2 limits means that anything working on
@@ -914,7 +935,42 @@ async fn open_device(adapter: &wgpu::Adapter) -> Result<(wgpu::Device, wgpu::Que
         .await
         .map_err(|error| error.to_string())?;
     log::info!("graphics: {:?}", adapter.get_info());
-    Ok(opened)
+    let lost = Arc::new(AtomicBool::new(false));
+    let gone = lost.clone();
+    device.set_device_lost_callback(move |reason, message| {
+        gone.store(true, Ordering::Relaxed);
+        // Closing the program ends it too.
+        if reason != wgpu::DeviceLostReason::Destroyed {
+            log::error!("the graphics card is gone: {message}");
+            #[cfg(not(target_arch = "wasm32"))]
+            if for_window {
+                crate::starting::lost(&message);
+            }
+        }
+    });
+    #[cfg(target_arch = "wasm32")]
+    let _ = for_window;
+    // With WebGPU, the browser writes mistakes into its console.
+    if adapter.get_info().backend != wgpu::Backend::BrowserWebGpu {
+        let gone = lost.clone();
+        device.on_uncaptured_error(Arc::new(move |error: wgpu::Error| {
+            // Nothing can be made on a card that is gone, and what is drawn with
+            // it does not matter any more.
+            if gone.load(Ordering::Relaxed) {
+                return;
+            }
+            // WebGL goes away without a word, so this may only be the first sign.
+            match cfg!(target_arch = "wasm32") {
+                true => log::error!("wgpu error: {error}"),
+                false => panic!("wgpu error: {error}\n"),
+            }
+        }));
+    }
+    Ok(Opened {
+        device,
+        queue,
+        lost,
+    })
 }
 
 impl Renderer {
@@ -922,13 +978,26 @@ impl Renderer {
     /// [`WindowSurface::open`] for `srgb`.
     pub async fn headless(srgb: bool) -> Result<Self, String> {
         let adapter = find_adapter_without_window().await?;
-        let (device, queue) = open_device(&adapter).await?;
+        let opened = open_device(&adapter, false).await?;
         let format = if srgb {
             wgpu::TextureFormat::Rgba8UnormSrgb
         } else {
             wgpu::TextureFormat::Rgba8Unorm
         };
-        Ok(Self::new(&adapter, device, queue, format))
+        Ok(Self::new(&adapter, opened, format))
+    }
+
+    /// Whether the graphics card was taken away. Nothing that this renderer draws
+    /// shows any more then, and only a new one helps.
+    pub fn is_lost(&self) -> bool {
+        self.lost.load(Ordering::Relaxed)
+    }
+
+    /// Gives the graphics card back as if it was taken away, for tests.
+    #[doc(hidden)]
+    pub fn lose(&self) {
+        self.lost.store(true, Ordering::Relaxed);
+        self.device.destroy();
     }
 
     #[cfg(test)]
@@ -949,12 +1018,12 @@ impl Renderer {
         self.format
     }
 
-    fn new(
-        adapter: &wgpu::Adapter,
-        device: wgpu::Device,
-        queue: wgpu::Queue,
-        format: wgpu::TextureFormat,
-    ) -> Self {
+    fn new(adapter: &wgpu::Adapter, opened: Opened, format: wgpu::TextureFormat) -> Self {
+        let Opened {
+            device,
+            queue,
+            lost,
+        } = opened;
         let uniform = |binding| wgpu::BindGroupLayoutEntry {
             binding,
             visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
@@ -1162,6 +1231,7 @@ impl Renderer {
         let family = Family::of(device.features());
         Self {
             device,
+            lost,
             queue,
             format,
             globals_layout,
@@ -1187,6 +1257,7 @@ impl Renderer {
             kept: Kept::default(),
             still_layout,
             trails,
+            has_trails: false,
             trail_sampler,
             noise,
             resized: 0,
@@ -2606,7 +2677,11 @@ impl Renderer {
         let Some(mut trails) = world.get_resource_mut::<SnowTrails>() else {
             return;
         };
-        let Some(update) = trails.bypass_change_detection().take_update() else {
+        let trails = trails.bypass_change_detection();
+        if !std::mem::replace(&mut self.has_trails, true) {
+            trails.send_all();
+        }
+        let Some(update) = trails.take_update() else {
             return;
         };
         let [left, top, right, bottom] = update.changed;
@@ -4432,7 +4507,7 @@ impl Renderer {
         let points = pack(&outline_vertices(&mesh.vertices));
         let buffer = self
             .device
-            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            .create_filled_buffer(&wgpu::util::BufferInitDescriptor {
                 label: Some("outline"),
                 contents: bytemuck::cast_slice(&points),
                 usage: wgpu::BufferUsages::VERTEX,
@@ -4492,7 +4567,7 @@ impl Renderer {
     fn send_mesh(&mut self, number: u32, version: u64, sorted: Sorted) {
         let buffer = |contents, usage| {
             self.device
-                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                .create_filled_buffer(&wgpu::util::BufferInitDescriptor {
                     label: Some("mesh"),
                     contents,
                     usage,
@@ -5151,7 +5226,7 @@ impl Renderer {
 
     fn make_uniform(&self, uniform: MaterialUniform) -> wgpu::Buffer {
         self.device
-            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            .create_filled_buffer(&wgpu::util::BufferInitDescriptor {
                 label: Some("material"),
                 contents: bytemuck::bytes_of(&uniform),
                 usage: wgpu::BufferUsages::UNIFORM,
@@ -5503,7 +5578,7 @@ impl OwnInputs {
             }
             return;
         }
-        let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+        let buffer = device.create_filled_buffer(&wgpu::util::BufferInitDescriptor {
             label: Some("values of a shader file"),
             contents: bytemuck::cast_slice(&values),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
@@ -5874,6 +5949,21 @@ fn make_vertex_buffer<T>(device: &wgpu::Device, count: usize) -> wgpu::Buffer {
     })
 }
 
+/// Tries out what happens without a graphics card: with a number in
+/// `REAL_GRAPHICS_LOSE`, it goes away each time after so many pictures.
+#[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+fn lose_on_wish(renderer: &Renderer) {
+    use std::sync::atomic::AtomicU32;
+    static EVERY: std::sync::OnceLock<Option<u32>> = std::sync::OnceLock::new();
+    static DRAWN: AtomicU32 = AtomicU32::new(1);
+    let every = EVERY.get_or_init(|| std::env::var("REAL_GRAPHICS_LOSE").ok()?.parse().ok());
+    let drawn = DRAWN.fetch_add(1, Ordering::Relaxed);
+    if every.is_some_and(|every| every > 0 && drawn.is_multiple_of(every)) {
+        log::error!("the graphics card is gone, as wished");
+        renderer.lose();
+    }
+}
+
 /// The window's drawable area.
 pub struct WindowSurface {
     surface: wgpu::Surface<'static>,
@@ -5899,15 +5989,7 @@ impl WindowSurface {
         let adapter = find_adapter(&instance, Some(&surface)).await?;
         #[cfg(not(target_arch = "wasm32"))]
         crate::starting::note(&format!("graphics: {:?}", adapter.get_info()));
-        let (device, queue) = open_device(&adapter).await?;
-        #[cfg(not(target_arch = "wasm32"))]
-        device.set_device_lost_callback(|reason, message| {
-            // Closing the program ends it too.
-            if reason != wgpu::DeviceLostReason::Destroyed {
-                log::error!("the graphics card is gone: {message}");
-                crate::starting::lost(&message);
-            }
-        });
+        let opened = open_device(&adapter, true).await?;
         let mut config = surface
             .get_default_config(&adapter, size.width.max(1), size.height.max(1))
             .ok_or("this graphics card cannot draw to the window")?;
@@ -5916,19 +5998,25 @@ impl WindowSurface {
             config.format = *format;
         }
         config.present_mode = wgpu::PresentMode::AutoVsync;
-        surface.configure(&device, &config);
-        let renderer = Renderer::new(&adapter, device, queue, config.format);
+        surface.configure(&opened.device, &config);
+        let renderer = Renderer::new(&adapter, opened, config.format);
         Ok((renderer, Self { surface, config }))
     }
 
     /// Gets the next picture, lets `paint` fill it, and shows it. Skips the
-    /// frame when the window cannot show anything.
+    /// frame when the window cannot show anything. When [`Renderer::is_lost`]
+    /// says so, drop both and open the window's surface again.
     pub fn draw(
         &mut self,
         renderer: &mut Renderer,
         (width, height): (u32, u32),
         paint: impl FnOnce(&mut Renderer, &wgpu::TextureView),
     ) {
+        #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+        lose_on_wish(renderer);
+        if renderer.is_lost() {
+            return;
+        }
         if (self.config.width, self.config.height) != (width, height) {
             self.config.width = width;
             self.config.height = height;
@@ -5944,13 +6032,15 @@ impl WindowSurface {
             }
             Current::Timeout | Current::Occluded => return,
             Current::Validation => {
-                log::error!("the window surface is not valid");
+                if !renderer.is_lost() {
+                    log::error!("the window surface is not valid");
+                }
                 return;
             }
         };
         let view = frame.texture.create_view(&Default::default());
         paint(renderer, &view);
-        if renderer.waiting {
+        if renderer.waiting || renderer.is_lost() {
             // The page keeps showing what it has.
             return;
         }

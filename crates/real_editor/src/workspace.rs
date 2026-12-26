@@ -1616,6 +1616,15 @@ impl Workspace {
         }
     }
 
+    /// The graphics card is gone. What is not saved goes into the recovery file, in
+    /// case the editor has to start again.
+    pub fn lose_graphics(&mut self) {
+        self.thumbs.forget();
+        if !self.recovery_is_undecided() && self.is_any_changed() {
+            self.write_recovery();
+        }
+    }
+
     /// A recovery file that nobody decided about yet must survive.
     fn recovery_is_undecided(&self) -> bool {
         matches!(self.dialog, Some(Dialog::Recover(_)))

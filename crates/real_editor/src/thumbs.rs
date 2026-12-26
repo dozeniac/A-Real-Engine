@@ -75,6 +75,11 @@ pub struct Thumbs {
 }
 
 impl Thumbs {
+    /// The renderer that made the pictures is gone, and they went with it.
+    pub fn forget(&mut self) {
+        self.done.clear();
+    }
+
     /// Makes the pictures of these files again, and shows the old ones until
     /// then.
     pub fn outdated(&mut self, names: &[String]) {

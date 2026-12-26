@@ -117,13 +117,24 @@ mod browser {
 
     /// While `work` runs, the object answers in another way.
     fn replaced(object: &JsValue, answers: &[(&str, &Function)], work: impl FnOnce()) {
+        // The engine may already answer for it, see `comeback.rs`.
+        let own = |name: &str| {
+            let object = object.dyn_ref::<js_sys::Object>()?;
+            let is_own = js_sys::Object::get_own_property_descriptor(object, &name.into());
+            is_own
+                .is_object()
+                .then(|| Reflect::get(object, &name.into()).ok())?
+        };
+        let before: Vec<_> = answers.iter().map(|(name, _)| own(name)).collect();
         for (name, answer) in answers {
             let _ = Reflect::set(object, &(*name).into(), answer);
         }
         work();
         // What it does itself shows again.
-        for (name, _) in answers {
-            if let Some(object) = object.dyn_ref::<js_sys::Object>() {
+        for ((name, _), before) in answers.iter().zip(before) {
+            if let Some(before) = before {
+                let _ = Reflect::set(object, &(*name).into(), &before);
+            } else if let Some(object) = object.dyn_ref::<js_sys::Object>() {
                 let _ = Reflect::delete_property(object, &(*name).into());
             }
         }

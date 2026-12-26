@@ -146,6 +146,12 @@ struct Photo {
 }
 
 impl Studio {
+    /// Whether the graphics card was taken away. Another studio has to be opened
+    /// then.
+    pub fn is_lost(&self) -> bool {
+        self.renderer.is_lost()
+    }
+
     /// Fails if there is no graphics card.
     pub fn open() -> Result<Self, String> {
         let renderer = pollster::block_on(Renderer::headless(false))

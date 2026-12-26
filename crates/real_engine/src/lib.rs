@@ -6,6 +6,7 @@ pub mod assets;
 pub mod background;
 pub mod cells;
 pub mod clean;
+mod comeback;
 pub mod dice;
 pub mod input;
 mod logging;
@@ -21,10 +22,11 @@ mod window;
 pub mod writing;
 
 pub use bevy_ecs;
+pub use comeback::{Comeback, Step};
 pub use glam;
 pub use logging::show_log;
 #[cfg(not(target_arch = "wasm32"))]
-pub use starting::{end_with, start_safely};
+pub use starting::{ask, end_with, start_safely};
 
 pub use window::{refresh_rate, set_cursor_lock, Gamepads};
 

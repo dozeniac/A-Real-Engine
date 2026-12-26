@@ -123,11 +123,19 @@ fn make(
     } = order;
     recipe.check()?;
     let source = Source::read(project, recipe, Some(setup))?;
-    if studio.is_none() {
+    if studio.as_ref().is_none_or(Studio::is_lost) {
+        // The old one lets go of the card first.
+        *studio = None;
         *studio = Some(Studio::open()?);
     }
     let studio = studio.as_mut().expect("it was just opened");
     let from = recipe.fingerprint(source.number());
-    let pictures = studio.make(recipe, &source, progress)?;
+    let pictures = match studio.make(recipe, &source, progress) {
+        // Also those that were made look like nothing then.
+        _ if studio.is_lost() => {
+            return Err("the graphics card was gone for a moment, please try again".into())
+        }
+        made => made?,
+    };
     Ok(pictures.map(|pictures| Finished { pictures, from }))
 }

@@ -818,6 +818,36 @@ fn nobody_waits_for_images_that_could_not_be_loaded() {
     assert!(app.world.resource_mut::<Uploads>().bring(all));
 }
 
+#[test]
+fn a_new_renderer_goes_on_after_the_card_was_lost() {
+    let Some(mut renderer) = renderer(false) else {
+        return;
+    };
+    let mut app = world(glowing(1.0));
+    square(&mut app, 1.0, plain(Vec3::new(0.2, 0.6, 1.0)));
+    let before = picture(&mut renderer, &mut app);
+    assert!(!renderer.is_lost());
+    renderer.lose();
+    assert!(renderer.is_lost());
+    // New things have to be sent to a card that is gone, and that must not end it.
+    square(&mut app, 0.5, plain(Vec3::new(1.0, 0.1, 0.1)));
+    for _ in 0..2 {
+        assert!(renderer.capture(&mut app.world, SIZE, SIZE).is_err());
+    }
+    drop(renderer);
+    let mut shown = app.world.query_filtered::<Entity, With<MeshRenderer>>();
+    let newest = shown.iter(&app.world).last().unwrap();
+    app.world.despawn(newest);
+    let mut fresh = self::renderer(false).unwrap();
+    let after = picture(&mut fresh, &mut app);
+    assert_ne!(
+        pixel(&after, SIZE / 2, SIZE / 2),
+        pixel(&after, 1, 1),
+        "the square shows"
+    );
+    assert!(after.rgba == before.rgba, "both pictures are the same");
+}
+
 /// Mirrors that face the camera show what is behind it, at the right place.
 #[test]
 fn mirrors_show_what_is_not_on_the_screen() {

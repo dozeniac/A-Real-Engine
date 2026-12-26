@@ -1,9 +1,9 @@
 //! Meshes the way the graphics card gets them: smaller, and with the triangles
 //! in an order that lets it use the points it just computed again.
 
+use super::filled::Filled;
 use bytemuck::{Pod, Zeroable};
 use glam::{Vec2, Vec3};
-use wgpu::util::DeviceExt;
 
 use super::mesh::Vertex;
 
@@ -70,7 +70,7 @@ impl Indices {
         } else {
             (bytemuck::cast_slice(indices), wgpu::IndexFormat::Uint32)
         };
-        let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+        let buffer = device.create_filled_buffer(&wgpu::util::BufferInitDescriptor {
             label: Some("mesh indices"),
             contents,
             usage: wgpu::BufferUsages::INDEX,

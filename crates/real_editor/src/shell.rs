@@ -9,7 +9,7 @@ use real_engine::input::Input;
 use real_engine::pace::Pacer;
 use real_engine::prelude::{FrameRate, Vec2};
 use real_engine::render::{Renderer, WindowSurface};
-use real_engine::{refresh_rate, set_cursor_lock, Gamepads};
+use real_engine::{refresh_rate, set_cursor_lock, Comeback, Gamepads, Step};
 use winit::application::ApplicationHandler;
 use winit::event::{DeviceEvent, DeviceId, ElementState, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
@@ -18,7 +18,7 @@ use winit::window::{Window, WindowId};
 
 use crate::assistant::{self, Assistant};
 use crate::editor::Editor;
-use crate::screen::Screen;
+use crate::screen::{Images, Screen};
 use crate::splash::{self, Splash};
 use crate::theme::style;
 
@@ -43,10 +43,27 @@ const LONGEST_STEP: f32 = 0.1;
 
 struct Graphics {
     window: Arc<Window>,
+    card: Card,
+    panels: egui_winit::State,
+}
+
+/// The graphics card, or what is left while it is away.
+enum Card {
+    Here(Box<Drawing>),
+    Away(Images),
+}
+
+/// All that lives on the graphics card.
+struct Drawing {
     renderer: Renderer,
     surface: WindowSurface,
     screen: Screen,
-    panels: egui_winit::State,
+}
+
+impl Drawing {
+    fn open(window: &Arc<Window>) -> Result<(Renderer, WindowSurface), String> {
+        pollster::block_on(WindowSurface::open(window.clone(), false))
+    }
 }
 
 struct Shell {
@@ -55,6 +72,7 @@ struct Shell {
     assistant: Option<Assistant>,
     context: egui::Context,
     graphics: Option<Graphics>,
+    comeback: Comeback,
     gamepads: Gamepads,
     last_frame: Instant,
     title: String,
@@ -91,6 +109,7 @@ pub fn run(setup: fn(&mut App), project: Option<&Path>) -> Result<(), String> {
         assistant,
         context,
         graphics: None,
+        comeback: Comeback::default(),
         gamepads: Gamepads::default(),
         last_frame: Instant::now(),
         title: String::new(),
@@ -141,8 +160,8 @@ impl Shell {
         // It has to be on the screen to be drawn into, but not to be seen.
         splash::cloak(&window, true);
         window.set_visible(true);
-        let (renderer, surface) = pollster::block_on(WindowSurface::open(window.clone(), false))
-            .map_err(|error| format!("could not start graphics: {error}"))?;
+        let (renderer, surface) =
+            Drawing::open(&window).map_err(|error| format!("could not start graphics: {error}"))?;
         let panels = egui_winit::State::new(
             self.context.clone(),
             egui::ViewportId::ROOT,
@@ -153,9 +172,11 @@ impl Shell {
         );
         Ok(Graphics {
             window,
-            screen: Screen::new(&renderer),
-            renderer,
-            surface,
+            card: Card::Here(Box::new(Drawing {
+                screen: Screen::new(&renderer),
+                renderer,
+                surface,
+            })),
             panels,
         })
     }
@@ -166,11 +187,86 @@ impl Shell {
         else {
             return;
         };
+        let Card::Here(drawing) = &mut graphics.card else {
+            return;
+        };
         if workspace.wants_last_portrait() {
-            let Graphics {
+            let Drawing {
                 renderer, screen, ..
-            } = graphics;
+            } = &mut **drawing;
             screen.take_portrait(renderer, &mut self.editor);
+        }
+    }
+
+    /// Whether the graphics card is away. Asks for it again then, and nothing in the
+    /// editor moves until it is back.
+    fn is_without_card(&mut self, event_loop: &ActiveEventLoop) -> bool {
+        let Some(graphics) = &mut self.graphics else {
+            return true;
+        };
+        if let Card::Here(drawing) = &graphics.card {
+            if !drawing.renderer.is_lost() {
+                return false;
+            }
+            if let Some(workspace) = &mut self.editor.workspace {
+                workspace.lose_graphics();
+            }
+            let empty = Card::Away(Images::default());
+            // Dropped here, because a window can only have one surface at a time.
+            if let Card::Here(drawing) = std::mem::replace(&mut graphics.card, empty) {
+                graphics.card = Card::Away(drawing.screen.into_images());
+            }
+            self.comeback.lost(Instant::now());
+        }
+        match self.comeback.step(Instant::now()) {
+            Step::Wait => {}
+            Step::Try => match Drawing::open(&graphics.window) {
+                Ok((renderer, surface)) => {
+                    if let Card::Away(images) = &mut graphics.card {
+                        let images = std::mem::take(images);
+                        graphics.card = Card::Here(Box::new(Drawing {
+                            screen: Screen::again(&renderer, images),
+                            renderer,
+                            surface,
+                        }));
+                    }
+                    self.comeback.is_back();
+                    self.last_frame = Instant::now();
+                    log::info!("the graphics card is back");
+                    if let Some(workspace) = &mut self.editor.workspace {
+                        workspace.say("The graphics card was gone for a moment. All is back.");
+                    }
+                    return false;
+                }
+                Err(error) => log::warn!("the graphics card is not back yet: {error}"),
+            },
+            Step::GiveUp => {
+                log::error!("the graphics card does not come back");
+                self.offer_restart();
+                event_loop.exit();
+            }
+        }
+        true
+    }
+
+    /// The editor cannot draw any more, so the system asks.
+    fn offer_restart(&self) {
+        let project = self.editor.workspace.as_ref();
+        let project = project.map(|workspace| workspace.project.folder.clone());
+        let kept = match &project {
+            Some(_) => " What you did not save is kept: the project offers it when it opens.",
+            None => "",
+        };
+        let question = format!(
+            "The graphics card stopped and did not come back.{kept}\n\nStart the editor again?"
+        );
+        if !real_engine::ask("A Real Engine", &question) {
+            return;
+        }
+        let started = std::env::current_exe()
+            .and_then(|editor| std::process::Command::new(editor).args(project).spawn());
+        if let Err(error) = started {
+            log::error!("could not start the editor again: {error}");
         }
     }
 
@@ -225,7 +321,13 @@ impl Shell {
     }
 
     fn frame(&mut self, event_loop: &ActiveEventLoop) {
+        if self.is_without_card(event_loop) {
+            return;
+        }
         let Some(graphics) = &mut self.graphics else {
+            return;
+        };
+        let Card::Here(drawing) = &mut graphics.card else {
             return;
         };
         let size = graphics.window.inner_size();
@@ -245,7 +347,7 @@ impl Shell {
             self.gamepads
                 .poll(&mut play.live.app.world.resource_mut::<Input>());
         }
-        graphics.screen.connect(&mut self.editor);
+        drawing.screen.connect(&mut self.editor);
         let input = graphics.panels.take_egui_input(&graphics.window);
         let editor = &mut self.editor;
         let output = self.context.run_ui(input, |ui| editor.ui(ui, delta));
@@ -257,12 +359,11 @@ impl Shell {
         let pixels = output.pixels_per_point;
         let shapes = self.context.tessellate(output.shapes, pixels);
 
-        let Graphics {
+        let Drawing {
             renderer,
             surface,
             screen,
-            ..
-        } = graphics;
+        } = &mut **drawing;
         screen.update(renderer, &output.textures_delta);
         let size = (size.width, size.height);
         surface.draw(renderer, size, |renderer, target| {

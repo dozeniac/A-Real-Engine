@@ -7,6 +7,7 @@ mod blocks;
 mod compress;
 mod culling;
 mod decode;
+mod filled;
 mod gpu;
 mod lamps;
 mod light_2d;

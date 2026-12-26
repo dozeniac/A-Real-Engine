@@ -90,7 +90,7 @@ pub(crate) fn lost(reason: &str) {
     }
 }
 
-/// The window closes again, because there are no graphics.
+/// The window closes, because there are no graphics. Says why.
 pub(crate) fn failed(problem: &str) {
     FAILED.set(problem.into()).ok();
 }
@@ -258,7 +258,7 @@ fn run(
 /// A window that closes because there are no graphics ends without an error.
 fn finish(result: Result<(), String>) -> Result<(), String> {
     result.and_then(|()| match FAILED.get() {
-        Some(problem) => Err(format!("could not start graphics: {problem}")),
+        Some(problem) => Err(problem.clone()),
         None => Ok(()),
     })
 }
@@ -322,34 +322,37 @@ fn let_come_forward(child: &Child) {
 /// started with a double click has no console to write it to. Then ends it.
 pub fn end_with(title: &str, problem: &str) -> ! {
     writeln!(std::io::stderr(), "{problem}").ok();
-    #[cfg(windows)]
-    {
-        use std::ffi::c_void;
-        #[link(name = "user32")]
-        extern "system" {
-            fn MessageBoxW(
-                owner: *mut c_void,
-                text: *const u16,
-                title: *const u16,
-                kind: u32,
-            ) -> i32;
-        }
-        const ERROR_ICON: u32 = 0x10;
-        let wide = |text: &str| -> Vec<u16> { text.encode_utf16().chain([0]).collect() };
-        let (title, text) = (wide(title), wide(problem));
-        // Safety: both texts end with a zero and live until the call returns.
-        unsafe {
-            MessageBoxW(
-                std::ptr::null_mut(),
-                text.as_ptr(),
-                title.as_ptr(),
-                ERROR_ICON,
-            )
-        };
-    }
-    #[cfg(not(windows))]
-    let _ = title;
+    message(title, problem, ERROR_ICON);
     std::process::exit(TOLD);
+}
+
+/// Asks a question that is answered with yes or no, in a window of the system,
+/// for when the program cannot draw one itself. No where there is none.
+pub fn ask(title: &str, question: &str) -> bool {
+    writeln!(std::io::stderr(), "{question}").ok();
+    message(title, question, ERROR_ICON | YES_OR_NO) == YES
+}
+
+const ERROR_ICON: u32 = 0x10;
+const YES_OR_NO: u32 = 0x4;
+const YES: i32 = 6;
+
+#[cfg(windows)]
+fn message(title: &str, text: &str, kind: u32) -> i32 {
+    use std::ffi::c_void;
+    #[link(name = "user32")]
+    extern "system" {
+        fn MessageBoxW(owner: *mut c_void, text: *const u16, title: *const u16, kind: u32) -> i32;
+    }
+    let wide = |text: &str| -> Vec<u16> { text.encode_utf16().chain([0]).collect() };
+    let (title, text) = (wide(title), wide(text));
+    // Safety: both texts end with a zero and live until the call returns.
+    unsafe { MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), kind) }
+}
+
+#[cfg(not(windows))]
+fn message(_: &str, _: &str, _: u32) -> i32 {
+    0
 }
 
 #[cfg(all(test, windows))]

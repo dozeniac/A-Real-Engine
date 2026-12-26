@@ -88,21 +88,28 @@ def makers(to):
     hero(to, ("vehicles", "ship"))
 
 
+def small(to):
+    """Only what the small demos show of hero(): the makers, Meltdown and Gem digger."""
+    hero(to, ("melt", "river", "vehicles", "ship"))
+
+
 def hero(to, only=()):
     """The slides behind the text at the top. What matters stands at the right
     of each, and for phones a tall part around it is cut out."""
     size, plain = "2880x1620", ("stylized", "plain", "stylized")
+    # The slide that needs each film, or None if several do.
     films = (
-        ("examples/shaders", "--shot", to / "landscape", size, "hero"),
-        ("examples/meltdown", "--shot", to / "meltdown", size, *plain, "none", 17),
-        ("examples/gem_digger", "--shot", to / "gems", size, *plain, "none", 5),
-        ("examples/platformer", "--shot", to / "platformer", size, *plain, "Night", 0),
-        ("examples/coin_rush", "--cards", to / "rush", size, 9),
-        ("examples/car_maker", "--shot", to / "vehicles", size, *plain),
-        ("examples/ship_maker", "--shot", to / "ships", size, *plain),
+        (None, "examples/shaders", "--shot", to / "landscape", size, "hero"),
+        ("melt", "examples/meltdown", "--shot", to / "meltdown", size, *plain, "none", 17),
+        ("river", "examples/gem_digger", "--shot", to / "gems", size, *plain, "none", 5),
+        ("ruins", "examples/platformer", "--shot", to / "platformer", size, *plain, "Night", 0),
+        ("volcano", "examples/coin_rush", "--cards", to / "rush", size, 9),
+        ("vehicles", "examples/car_maker", "--shot", to / "vehicles", size, *plain),
+        ("ship", "examples/ship_maker", "--shot", to / "ships", size, *plain),
     )
-    for film in films[5:] if only else films:
-        run(*film)
+    for slide, *film in films:
+        if not only or slide in only:
+            run(*film)
     (images / "hero").mkdir(exist_ok=True)
 
     def cut(slide):
@@ -120,23 +127,28 @@ def hero(to, only=()):
     # Name, picture, where the middle of the tall part is, how much is cut off at the top.
     slides = (
         ("sunset", "landscape/sunset", 0.7, 0),
-        ("melt", "meltdown/4-laser", 0.68, 0),
+        ("melt", "meltdown/4-laser", 0.77, 0),
         ("aurora", "landscape/aurora", 0.62, 0),
         ("river", "gems/river", 0.72, 0),
         ("volcano", "rush/level_5", 0.68, 0),
         # Without the row of coins.
         ("ruins", "platformer/ruins", 0.62, 0.12),
         # Only behind the loading bar.
-        ("vehicles", "vehicles/01-car", 0.42, 0),
+        ("vehicles", "vehicles/04-kart", 0.5, 0),
         ("ship", "ships/01-ship", 0.5, 0),
     )
     with ThreadPoolExecutor(6) as pool:
         list(pool.map(cut, [slide for slide in slides if not only or slide[0] in only]))
-    # The cards of the small demos: name, picture, where the cut lies, how high it is.
-    for name, path, across, part in (("meltdown", "melt", 0.62, 1), ("gem_digger", "river", 0.95, 1), ("car_maker", "vehicles/11-drift", 0.5, 0.8), ("ship_maker", "ship", 0.5, 0.8)):
-        if only and name not in ("car_maker", "ship_maker"):
+    # The cards of the small demos: name, its slide, picture, where the cut lies, how high it is.
+    cards = (
+        ("meltdown", "melt", "melt", 1, 1),
+        ("gem_digger", "river", "river", 0.95, 1),
+        ("car_maker", "vehicles", "vehicles/04-kart", 0.75, 0.94),
+        ("ship_maker", "ship", "ships/00-helm", 0.4, 1),
+    )
+    for name, slide, path, across, part in cards:
+        if only and slide not in only:
             continue
-        # The card of the Car maker shows how it drives.
         picture = to / f"{path}.png" if "/" in path else images / f"hero/{path}.webp"
         picture = Image.open(picture).convert("RGB")
         width, height = picture.size
@@ -178,7 +190,7 @@ def hybrid(to):
     wide.resize((1600, 800), Image.LANCZOS).save(images / "docs/hybrid.webp", quality=82, method=6)
 
 
-PARTS = {part.__name__: part for part in (landscape, coin_rush, levels, demos, platformer, editor, assistant, worlds, hero, makers, hybrid)}
+PARTS = {part.__name__: part for part in (landscape, coin_rush, levels, demos, platformer, editor, assistant, worlds, hero, makers, small, hybrid)}
 
 
 def take(name):
@@ -187,12 +199,12 @@ def take(name):
     return name
 
 
-wanted = sys.argv[1:] or [name for name in PARTS if name != "makers"]
+wanted = sys.argv[1:] or [name for name in PARTS if name not in ("makers", "small")]
 examples = [part for name in ("car_maker", "coin_rush", "gem_digger", "hybrid", "knockdown", "meltdown", "platformer", "ship_maker") for part in ("--example", name)]
-packages = [] if wanted == ["makers"] else [["real_editor"]]
+packages = [] if wanted in (["makers"], ["small"]) else [["real_editor"]]
 if not {"editor", "assistant", "worlds"}.issuperset(wanted):
     packages += [["real_demos", *examples]]
-    if wanted != ["makers"]:
+    if wanted not in (["makers"], ["small"]):
         packages += [["real_engine", "--example", "shaders", "--example", "roads"], ["real_particles", "--example", "particles"]]
 if wanted == ["hybrid"]:
     packages = [["real_demos", "--example", "hybrid"]]

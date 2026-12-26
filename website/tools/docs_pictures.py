@@ -228,11 +228,39 @@ def take(guide):
     return guide
 
 
+def melting():
+    """The quarry of Meltdown and its weapons."""
+    subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_demos", "--example", "meltdown"], cwd=root, check=True)
+    with tempfile.TemporaryDirectory() as folder:
+        run = [root / "target/release/examples/meltdown", "--shot", folder, "1600x900", "stylized", "plain"]
+        subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        taken = Path(folder)
+        save(Image.open(taken / "1-quarry.png"), "melt-quarry")
+        save(Image.open(taken / "2-heat-beam.png"), "melt-beam")
+        weapons = Image.new("RGB", (1604, 904), "white")
+        for index, name in enumerate(["3-glowing", "4-laser", "5-plasma", "6-thermite"]):
+            # What the weapon does, and the hands that hold it.
+            part = Image.open(taken / f"{name}.png").convert("RGB").crop((400, 306, 1456, 900))
+            weapons.paste(part.resize((800, 450), Image.LANCZOS), (index % 2 * 804, index // 2 * 454))
+        save(weapons, "melt-weapons")
+    return "melting"
+
+
+def digging():
+    """The cliffs of Gem digger."""
+    subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_demos", "--example", "gem_digger"], cwd=root, check=True)
+    with tempfile.TemporaryDirectory() as folder:
+        run = [root / "target/release/examples/gem_digger", "--shot", folder, "1600x900", "stylized", "plain"]
+        subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        save(Image.open(Path(folder) / "river.png"), "terrain")
+        save(Image.open(Path(folder) / "digging.png"), "digging")
+    return "digging"
+
+
 def demos():
     """Pictures from demos, and the editor's brushes for ground."""
     # Example: {name of its picture: name on the website}
     wanted = {
-        "gem_digger": {"river": "terrain", "digging": "digging"},
         "sky_garden": {"1-islands": "sky-garden"},
         "custom_shaders": {"shaders-drink": "own-shaders"},
     }
@@ -297,12 +325,13 @@ images.mkdir(parents=True, exist_ok=True)
 clips.mkdir(parents=True, exist_ok=True)
 if not shutil.which("ffmpeg"):
     sys.exit("ffmpeg is missing")
-wanted = sys.argv[1:] or [*PICTURES, "views", "demos"]
-subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_editor"], cwd=root, check=True)
+wanted = sys.argv[1:] or [*PICTURES, "views", "demos", "melting", "digging"]
+if not {"melting", "digging"}.issuperset(wanted):
+    subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_editor"], cwd=root, check=True)
 if "rust" in wanted:
     games = ["-p", "lighthouse", "--example", "editor", "-p", "real_demos", "--example", "guide_pictures"]
     subprocess.run(["cargo", "build", "--release", "-q", *games], cwd=root, check=True)
 # One game at a time, so that the computer stays usable.
-apart = {"views": views, "demos": demos}
+apart = {"views": views, "demos": demos, "melting": melting, "digging": digging}
 for name in wanted:
     print("done:", apart[name]() if name in apart else take(name), flush=True)

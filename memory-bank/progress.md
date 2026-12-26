@@ -12,6 +12,9 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
   Checked: a test holds a tool with both hands; pictures of all five games on a computer. All games of the website in Chrome at the size of a phone, with WebGPU and WebGL. Not checked: real phones.
 - Coin rush, Gem digger, Meltdown, Car maker and Ship maker are built again for browsers with it and uploaded. `publish_games.py` now asks the website which versions it loads and keeps
   those: before, a second upload without a deploy in between would have removed them from GitHub.
+- The website's pictures of these four demos show it (Taskitty 279): the slides, cards, loading screens, link pictures and the guides about melting and digging. Car maker shows the kart with
+  its driver, Ship maker a new view close to the helm (`00-helm`). `pictures.py small` and `docs_pictures.py melting digging` take them all; those about melting had no script before. No clip
+  shows these demos. Looked at in Chrome, wide and at the size of a phone. Not checked: a real phone.
 - A test of the editor failed on GitHub after the last push: a script that was written twice at the same moment counted as unchanged. The editor now also compares the size of files.
   That this was the cause is a guess, as it never happened here.
 - The way to the Discord server of URage (Taskitty 276): a button in the hub, an entry in the **File** menu, and on the website in the opening, in Get started, in the foot of every page and in the

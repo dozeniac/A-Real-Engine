@@ -53,7 +53,8 @@ pub const CAR_PICTURES: [(f32, &str); 17] = [
     (30.6, "16-watching"),
     (32.0, "17-paused"),
 ];
-pub const SHIP_PICTURES: [(f32, &str); 8] = [
+pub const SHIP_PICTURES: [(f32, &str); 9] = [
+    (0.8, "00-helm"),
     (1.4, "01-ship"),
     (3.0, "02-surprise"),
     (4.6, "03-surprise"),
@@ -63,6 +64,11 @@ pub const SHIP_PICTURES: [(f32, &str); 8] = [
     (26.0, "07-watching"),
     (27.6, "08-paused"),
 ];
+
+/// For the picture of the sailor: until when the camera is close, where it is and
+/// what it looks at, seen from where the sailor stands.
+const HELM_SEEN: f32 = 0.9;
+const HELM_VIEW: [(f32, f32, f32); 2] = [(2.0, 1.8, 1.75), (0.0, 1.3, 0.0)];
 
 /// When the bot drifts, and which way it steers then.
 const DRIFT: (f32, f32) = (17.1, 17.8);
@@ -96,6 +102,13 @@ pub fn car_bot(world: &mut World, time: f32) {
 
 pub fn ship_bot(world: &mut World, time: f32) {
     press(world, time, &SHIP_PRESSES, 27.0);
+    let ship = world.query::<&Ship>().iter(world).next().copied();
+    let close = ship.filter(|_| time < HELM_SEEN).map(|ship| {
+        let (stands, _, size) = ship.helm();
+        let [eye, goal] = HELM_VIEW.map(|at| stands + Vec3::from(at) * size);
+        (eye, goal)
+    });
+    world.resource_mut::<Maker>().view.close = close;
     let keys = Keys {
         ahead: (5.0..19.6).contains(&time),
         left: (12.0..17.0).contains(&time),

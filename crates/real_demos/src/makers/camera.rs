@@ -49,6 +49,8 @@ pub(super) struct View {
     far: f32,
     /// Where the vehicle was in the last picture.
     before: Vec3,
+    /// For pictures: where the camera is and what it looks at, seen from the vehicle.
+    pub close: Option<(Vec3, Vec3)>,
 }
 
 impl View {
@@ -65,6 +67,7 @@ impl View {
             middle: Vec3::ZERO,
             far: 0.0,
             before: Vec3::ZERO,
+            close: None,
         }
     }
 
@@ -249,6 +252,10 @@ pub(super) fn look(
     let ground = scene::height(eye.x, eye.z).max(0.0) + 0.55;
     camera.translation = eye.with_y(eye.y.max(ground));
     camera.rotation = turn;
+    if let Some((eye, goal)) = view.close {
+        let [eye, goal] = [eye, goal].map(|at| place.translation + place.rotation * at);
+        **camera = Transform::from_translation(eye).looking_at(goal, Vec3::Y);
+    }
     let farther = if driven { 3.4 } else { 2.2 };
     environment.shadow_distance = (view.far * farther).clamp(26.0, 90.0);
 }

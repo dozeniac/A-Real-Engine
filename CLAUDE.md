@@ -163,7 +163,8 @@ cargo fmt --check
   its parts, shapes of pictures) and `python website/tools/materials.py` (boards, slabs, paper).
 - Clips on the website: `python website/tools/clips.py [name]` films them anew.
   Pictures and clips of the guides: `python website/tools/docs_pictures.py [guide]`.
-  Pictures of the front page: `python website/tools/pictures.py [part]`. The part `hero`
+  Pictures of the front page: `python website/tools/pictures.py [part]`. The part `small` takes those of Meltdown, Gem digger, Car maker and Ship maker
+  (and `docs_pictures.py melting digging` those in their guides). The part `hero`
   makes the slides at its top (`img/hero`, in three sizes, also behind the loading bar of the games).
   After either, or after changing a picture in `website/img`, run
   `python website/tools/small.py` for the smaller sizes, then `update.mjs`.

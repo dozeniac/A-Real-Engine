@@ -85,7 +85,7 @@ pub fn run_alone() {
 /// saves one part of them only: `--shot <folder> replacer`. `--tools <file>`
 /// writes the page about the assistant's tools. `--export <project folder>
 /// <folder>` writes the project as a game for this computer's system
-/// without opening a window, and with `web` as a last word as one for browsers. `--updated` is
+/// without opening a window, and with `web`, `windows` or `linux` as a last word as one for that. `--updated` is
 /// what the installer opens the editor with after an update: the project that
 /// was open before opens again.
 pub fn run(setup: fn(&mut App)) {
@@ -129,7 +129,7 @@ fn start(setup: fn(&mut App)) {
         [project] => open(setup, Some(Path::new(project))),
         [] => open(setup, None),
         _ => Err(
-            "usage: real_editor [project folder], or real_editor --export <project folder> <folder> [web]"
+            "usage: real_editor [project folder], or real_editor --export <project folder> <folder> [windows|linux|web]"
                 .into(),
         ),
     };

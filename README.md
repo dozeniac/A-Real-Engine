@@ -48,6 +48,8 @@ C# scripts also need the .NET SDK 10.
 On Linux, the build needs a C compiler, `pkg-config` and the development files of
 ALSA, D-Bus and udev. The editor asks for files through the desktop's
 `xdg-desktop-portal`. There is no setup for Linux yet.
+To export for Windows and browsers too, see
+[Exporting on Linux](docs/projects.md#exporting-on-linux).
 
 ```
 # Arch

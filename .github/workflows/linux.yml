@@ -7,10 +7,10 @@ name: Linux
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["crates/**", "games/**", "docs/**", "Cargo.*", ".github/workflows/linux.yml"]
+    paths: ["crates/**", "games/**", "docs/**", "installer/players.sh", "Cargo.*", ".github/workflows/linux.yml"]
   push:
     branches: [main]
-    paths: ["crates/**", "games/**", "docs/**", "Cargo.*", ".github/workflows/linux.yml"]
+    paths: ["crates/**", "games/**", "docs/**", "installer/players.sh", "Cargo.*", ".github/workflows/linux.yml"]
 
 permissions:
   contents: read
@@ -53,3 +53,34 @@ jobs:
         run: rustup toolchain install stable --profile minimal
       - name: Tests
         run: cargo test --locked ${{ matrix.packages }}
+
+  export:
+    name: Export for Linux, Windows and browsers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libasound2-dev libdbus-1-dev libudev-dev pkg-config gcc-mingw-w64-x86-64
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown,x86_64-pc-windows-gnu
+      # It has to be the version in Cargo.lock.
+      - name: wasm-bindgen
+        run: |
+          version=$(sed -n '/^name = "wasm-bindgen"$/{n;s/version = "\(.*\)"/\1/p;}' Cargo.lock)
+          name=wasm-bindgen-$version-x86_64-unknown-linux-musl
+          curl -sSfL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$version/$name.tar.gz" | tar xz
+          echo "$PWD/$name" >> "$GITHUB_PATH"
+      - name: Players
+        run: installer/players.sh
+      - name: Editor
+        run: cargo build --locked -p real_editor -p real_runtime
+      - name: Export Coin rush
+        run: |
+          for target in linux windows web; do
+            target/debug/real_editor --export games/coin_rush "$RUNNER_TEMP/$target" $target
+          done
+          test -x "$RUNNER_TEMP/linux/Coin rush"
+          test -f "$RUNNER_TEMP/windows/Coin rush.exe"
+          test -f "$RUNNER_TEMP/web/index.html"

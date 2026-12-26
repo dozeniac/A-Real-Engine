@@ -120,7 +120,7 @@ pub(super) const TOOLS: &[Tool] = &[
     },
     Tool {
         name: "project_export",
-        about: "Exports the project as a game that runs without the engine. For Windows and Linux, each only from an editor that runs there: a program named after the game, its files in a pack, and the licenses. For the web: a page with everything it loads, to upload to a website; only games with Lua scripts, not with C#. Uses the project as it is saved, so call scene_save first. Answers with the files it wrote and with what to know before giving the game away.",
+        about: "Exports the project as a game that runs without the engine. For Windows, and for Linux from an editor that runs there: a program named after the game, its files in a pack, and the licenses. For the web: a page with everything it loads, to upload to a website; only games with Lua scripts, not with C#. Uses the project as it is saved, so call scene_save first. Answers with the files it wrote and with what to know before giving the game away.",
         input: r#""properties": {"folder": {"description": "The folder to write the game into. It is created if needed.", "type": "string"}, "target": {"type": "string", "enum": ["windows", "linux", "web"], "description": "The system that the editor runs on if left out."}}, "required": ["folder"]"#,
         run: project_export,
     },

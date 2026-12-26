@@ -1,0 +1,90 @@
+#!/bin/sh
+# Builds on Linux what the editor needs to export for other systems:
+#   installer/players.sh web        for browsers, into dist/web_player
+#   installer/players.sh windows    for Windows, into dist/windows_player
+#   installer/players.sh            both
+# An editor that was built from source finds them there. Build them again after
+# changes to the engine. On Windows, web\build.ps1 -Player makes the first one.
+#
+# Needs Rust from rustup. For browsers also wasm-bindgen in the version of
+# Cargo.lock, and for Windows the compiler of MinGW-w64 (mingw-w64-gcc on Arch,
+# gcc-mingw-w64-x86-64 on Debian and Ubuntu).
+set -eu
+cd "$(dirname "$0")/.."
+root=$(pwd)
+
+fail() {
+    echo "$1" >&2
+    exit 1
+}
+
+# The part of the Rust library for a system, if it is not there yet.
+library() {
+    [ -d "$(rustc --print target-libdir --target "$1")" ] && return
+    command -v rustup >/dev/null || fail "Rust has no library for $1. Install Rust with rustup."
+    rustup target add "$1"
+}
+
+# Builds the player for a system, with more flags for the compiler after it.
+# Programs remember where their source files were. The names of the folders are
+# replaced, because the user's name is in them. Other flags mean other program
+# files, so these builds have a folder of their own.
+build() {
+    system=$1
+    shift
+    flags="--remap-path-prefix=$HOME=home$(printf '\037')--remap-path-prefix=$root=engine"
+    for flag in "$@"; do
+        flags="$flags$(printf '\037')$flag"
+    done
+    library "$system"
+    CARGO_ENCODED_RUSTFLAGS="$flags" cargo build --locked --release -p real_runtime \
+        --bin real_player --target "$system" --target-dir target/players
+}
+
+# Stops if a file contains the user's folder, and must not be given away.
+check() {
+    for file in "$@"; do
+        if grep -qaF "$HOME/" "$file"; then
+            fail "$file contains $HOME and must not be given away."
+        fi
+        ls -lh "$file"
+    done
+}
+
+web() {
+    wanted=$(sed -n '/^name = "wasm-bindgen"$/{n;s/version = "\(.*\)"/\1/p;}' Cargo.lock)
+    found=$(wasm-bindgen --version 2>/dev/null | cut -d ' ' -f 2) || true
+    [ "$found" = "$wanted" ] || fail "wasm-bindgen $wanted is needed, and this is ${found:-none}. \
+Install it: cargo install wasm-bindgen-cli --version $wanted --locked"
+    build wasm32-unknown-unknown
+    mkdir -p dist/web_player
+    wasm-bindgen --target web --no-typescript --remove-name-section --remove-producers-section \
+        --out-dir dist/web_player --out-name game \
+        target/players/wasm32-unknown-unknown/release/real_player.wasm
+    check dist/web_player/game.js dist/web_player/game_bg.wasm
+}
+
+windows() {
+    command -v x86_64-w64-mingw32-gcc >/dev/null ||
+        fail "The compiler for Windows is missing: install mingw-w64-gcc (Arch) or gcc-mingw-w64-x86-64 (Debian, Ubuntu)."
+    # With the libraries of the compiler inside, which Windows does not have, and
+    # with room for drivers that translate shaders (see real_runtime/build.rs).
+    build x86_64-pc-windows-gnu -Ctarget-feature=+crt-static -Clink-arg=-Wl,--stack,16777216
+    program=target/players/x86_64-pc-windows-gnu/release/real_player.exe
+    if x86_64-w64-mingw32-objdump -p "$program" | grep -iE 'DLL Name: (libgcc|libwinpthread|libstdc)'; then
+        fail "$program needs a library that Windows does not have."
+    fi
+    mkdir -p dist/windows_player
+    cp "$program" dist/windows_player/
+    check dist/windows_player/real_player.exe
+}
+
+case "${1:-both}" in
+    web) web ;;
+    windows) windows ;;
+    both)
+        web
+        windows
+        ;;
+    *) fail "usage: installer/players.sh [web|windows]" ;;
+esac

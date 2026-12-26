@@ -75,7 +75,7 @@ Linux and browsers, see [below](#exporting-a-game). Apps for phones follow.
 
 ## Exporting a game
 
-**File → Export…** asks whether the game is for this computer's system or for browsers, then for
+**File → Export…** asks whether the game is for a computer or for browsers, then for
 a folder, and writes the game into it. Others can then play it without the engine.
 
 - The export takes the project as it is saved, so save first.
@@ -118,8 +118,7 @@ scene that `project.ron` names as `main_scene`, as **Play** does.
 
 ### For Linux
 
-An editor that runs on Linux exports games for Linux, and one on Windows those for
-Windows. The files are the same as [for Windows](#for-windows), but the program is
+Only an editor that runs on Linux exports games for Linux. The files are the same as [for Windows](#for-windows), but the program is
 called `My game`, without an ending, and has no icon of its own.
 
 - Pack the folder as `.tar.gz` to give it away. That keeps the program startable,
@@ -127,6 +126,23 @@ called `My game`, without an ending, and has no icon of its own.
 - An editor that was built from source needs the player next to it:
   `cargo build --release -p real_editor -p real_runtime` makes both.
 - A game runs on systems that are as new as the one it was exported on, or newer.
+
+### Exporting on Linux
+
+An editor on Linux exports for Linux, Windows and browsers. The players for the
+last two are built once, and again after changes to the engine:
+
+```
+installer/players.sh
+```
+
+Add `web` or `windows` to build only one of them. It needs Rust from
+[rustup](https://rustup.rs), `wasm-bindgen` in the version that it names, and the
+compiler for Windows: `mingw-w64-gcc` on Arch, `gcc-mingw-w64-x86-64` on Debian and
+Ubuntu.
+
+A game for Windows that was exported on Linux has the engine's gem as the icon of
+its program. Only an editor on Windows can put the game's own there.
 
 ### For browsers
 

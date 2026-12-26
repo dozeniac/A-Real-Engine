@@ -86,7 +86,7 @@ anew before it changes something, so it sees what you did.
   editor says so and names a direction with a free view.
 - Start and stop the game, hold keys, click its buttons, read what the
   interface shows and where objects are, and read the console.
-- Export the game for Windows or Linux, whichever the editor runs on, as a folder that runs without the engine.
+- Export the game for Windows, or for Linux from an editor that runs there, as a folder that runs without the engine.
 
 [The assistant's tools](assistant-tools.md) lists every tool.
 

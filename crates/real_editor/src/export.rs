@@ -27,6 +27,8 @@ use crate::workspace::{Dialog, Workspace};
 const LICENSES: &str = "licenses.txt";
 /// The folder next to the editor with the player for browsers.
 const WEB_PLAYER: &str = "web_player";
+/// The same with the player for Windows, for an editor on Linux.
+const WINDOWS_PLAYER: &str = "windows_player";
 /// The page of a game for browsers, and what it loads.
 const PAGE: &str = "index.html";
 const PAGE_ICON: &str = "icon.png";
@@ -57,6 +59,8 @@ const UPLOAD: &str =
     whole folder to a website for others.";
 const NO_ICON: &str = "The game has the engine's gem as its icon. \
     Choose an image of the project as its own under Project, Icon.";
+const ENGINE_ICON: &str = "The program has the engine's icon and description, because only an \
+    editor on Windows can change them. The window shows the game's own name.";
 const UNSAVED: &str =
     "The open scene has unsaved changes, which are not in the game. Save and export again.";
 
@@ -70,13 +74,27 @@ pub enum Target {
 
 impl Target {
     pub const ALL: [Self; 3] = [Self::Windows, Self::Linux, Self::Web];
-    /// The system that the editor runs on. The player next to the editor only
-    /// runs there, so games for other computers have to be exported on them.
+    /// The system that the editor runs on.
     pub const HERE: Self = if cfg!(target_os = "linux") {
         Self::Linux
     } else {
         Self::Windows
     };
+    /// What this editor can export for. Linux builds a player for Windows too,
+    /// but not the other way round.
+    pub const OFFERED: &'static [Self] = if cfg!(target_os = "linux") {
+        &[Self::Linux, Self::Windows, Self::Web]
+    } else {
+        &[Self::Windows, Self::Web]
+    };
+
+    /// The end of the name of a program there.
+    fn program_end(self) -> &'static str {
+        match self {
+            Self::Windows => ".exe",
+            Self::Linux | Self::Web => "",
+        }
+    }
 
     pub fn name(self) -> &'static str {
         match self {
@@ -181,14 +199,14 @@ fn file_name(game: &str) -> String {
     }
 }
 
-/// Where the player for browsers is: next to an installed editor, or where
-/// `web/build.ps1 -Player` puts it for one that was built from source.
-fn web_player() -> PathBuf {
-    let installed = beside_editor(WEB_PLAYER);
+/// Where the player for browsers or for another system is: next to an installed
+/// editor, or in `dist` for one that was built from source.
+fn player_folder(name: &str) -> PathBuf {
+    let installed = beside_editor(name);
     let program = std::env::current_exe().unwrap_or_default();
     let built = program
         .ancestors()
-        .map(|folder| folder.join("dist").join(WEB_PLAYER))
+        .map(|folder| folder.join("dist").join(name))
         .find(|folder| folder.is_dir());
     match built {
         Some(built) if !installed.is_dir() => built,
@@ -200,7 +218,12 @@ fn web_player() -> PathBuf {
 pub fn export(project: &Project, target: Target, folder: &Path) -> Result<Export, String> {
     match target {
         Target::Windows | Target::Linux => export_program(project, target, folder),
-        Target::Web => export_web(project, folder, &web_player(), &beside_editor(LICENSES)),
+        Target::Web => export_web(
+            project,
+            folder,
+            &player_folder(WEB_PLAYER),
+            &beside_editor(LICENSES),
+        ),
     }
 }
 
@@ -308,7 +331,7 @@ pub fn export_web(
         let bytes = std::fs::read(&path).map_err(|_| {
             format!(
                 "The player for browsers is missing: {} does not exist. An installed editor has it. \
-                 Built from source, make it with `web\\build.ps1 -Player`.",
+                 Built from source, make it with `web\\build.ps1 -Player`, or on Linux with `installer/players.sh web`.",
                 path.display()
             )
         })?;
@@ -394,16 +417,25 @@ pub fn export_web(
 }
 
 fn export_program(project: &Project, target: Target, folder: &Path) -> Result<Export, String> {
-    if target != Target::HERE || !cfg!(any(windows, target_os = "linux")) {
-        let system = match target {
-            Target::Linux => "Linux",
-            _ => "Windows",
-        };
-        return Err(format!(
-            "Games for {system} can only be exported on {system} for now."
-        ));
+    if !Target::OFFERED.contains(&target) || !cfg!(any(windows, target_os = "linux")) {
+        return Err(match target {
+            Target::Linux => "Games for Linux can only be exported on Linux for now.".into(),
+            _ => "Games for Windows can only be exported on Windows and Linux for now.".into(),
+        });
     }
-    let player = beside_editor(&format!("real_player{}", std::env::consts::EXE_SUFFIX));
+    let program = format!("real_player{}", target.program_end());
+    if target != Target::HERE {
+        let player = player_folder(WINDOWS_PLAYER).join(program);
+        if !player.is_file() {
+            return Err(format!(
+                "The player for Windows is missing: {} does not exist. \
+                 Make it with `installer/players.sh windows`.",
+                player.display()
+            ));
+        }
+        return export_with(project, target, folder, &player, &beside_editor(LICENSES));
+    }
+    let player = beside_editor(&program);
     if !player.is_file() {
         return Err(format!(
             "The player is missing: {} does not exist. An installed editor has it. \
@@ -411,7 +443,7 @@ fn export_program(project: &Project, target: Target, folder: &Path) -> Result<Ex
             player.display()
         ));
     }
-    let mut export = export_with(project, folder, &player, &beside_editor(LICENSES))?;
+    let mut export = export_with(project, target, folder, &player, &beside_editor(LICENSES))?;
     if cfg!(debug_assertions) {
         export.notes.push(DEBUG_PLAYER.into());
     }
@@ -421,6 +453,7 @@ fn export_program(project: &Project, target: Target, folder: &Path) -> Result<Ex
 /// Exports with a given player and file of licenses.
 pub fn export_with(
     project: &Project,
+    target: Target,
     folder: &Path,
     player: &Path,
     licenses: &Path,
@@ -465,7 +498,7 @@ pub fn export_with(
         })?;
     }
 
-    let program = format!("{game}{}", std::env::consts::EXE_SUFFIX);
+    let program = format!("{game}{}", target.program_end());
     let to = folder.join(&program);
     std::fs::copy(player, &to).map_err(|error| {
         format!(
@@ -475,7 +508,9 @@ pub fn export_with(
     })?;
     // Only programs of Windows have a place for it.
     let is_program = std::fs::read(&to).is_ok_and(|bytes| bytes.starts_with(b"MZ"));
-    if cfg!(windows) && is_program {
+    if is_program && !cfg!(windows) {
+        notes.push(ENGINE_ICON.into());
+    } else if is_program {
         let picture = icon.unwrap_or_else(|| {
             notes.push(NO_ICON.into());
             crate::hub::logo_picture(256).into()
@@ -522,7 +557,7 @@ pub fn export_with(
         notes.push(NO_LICENSES.into());
     }
     Ok(Export {
-        target: Target::HERE,
+        target,
         game: project.settings.name.clone(),
         folder: folder.into(),
         program,
@@ -619,7 +654,7 @@ pub fn choose(ui: &mut Ui) -> (bool, Option<Target>) {
     ui.weak("Makes a game that others can play without the engine.");
     ui.add_space(10.0);
     let mut chosen = None;
-    for target in [Target::HERE, Target::Web] {
+    for &target in Target::OFFERED {
         let (icon, color, name, about) = match target {
             Target::Windows => (
                 icons::DESKTOP,
@@ -704,8 +739,9 @@ pub fn show(ui: &mut Ui, result: &Result<Export, String>, silent: bool) -> bool 
         if folder.clicked() && !silent {
             crate::scripts::open_file(&export.folder);
         }
-        let play = widgets::secondary(ui, icons::PLAY, "Start the game");
-        if play.clicked() && !silent {
+        // One for another system does not start here.
+        let starts = [Target::HERE, Target::Web].contains(&export.target);
+        if starts && widgets::secondary(ui, icons::PLAY, "Start the game").clicked() && !silent {
             let started = match export.target {
                 Target::Windows | Target::Linux => std::process::Command::new(export.program())
                     .current_dir(&export.folder)
@@ -765,7 +801,7 @@ mod tests {
         let folder = Folder::new("coin_rush");
         let (player, licenses) = stand_ins(&folder.0);
         let to = folder.0.join("game");
-        let export = export_with(&project, &to, &player, &licenses).unwrap();
+        let export = export_with(&project, Target::HERE, &to, &player, &licenses).unwrap();
 
         let program = format!("Coin rush{}", std::env::consts::EXE_SUFFIX);
         let names: Vec<&str> = export.written.iter().map(|(name, _)| &**name).collect();
@@ -807,7 +843,14 @@ mod tests {
         assert!(names.iter(&app.world).any(|name| name.as_str() == "Player"));
 
         // Without the file of licenses, the export says so.
-        let export = export_with(&project, &to, &player, &folder.0.join("none.txt")).unwrap();
+        let export = export_with(
+            &project,
+            Target::HERE,
+            &to,
+            &player,
+            &folder.0.join("none.txt"),
+        )
+        .unwrap();
         assert_eq!(export.notes, [NO_LICENSES]);
     }
 
@@ -901,7 +944,7 @@ mod tests {
         }
         let to = folder.0.join("game");
         let pack_of = |project: &Project| {
-            let export = export_with(project, &to, &player, &licenses).unwrap();
+            let export = export_with(project, Target::HERE, &to, &player, &licenses).unwrap();
             let path = to.join("My game.pack");
             (export, std::fs::read(&path).unwrap(), path)
         };
@@ -931,18 +974,29 @@ mod tests {
     }
 
     #[test]
-    fn programs_are_only_exported_for_the_system_of_the_editor() {
-        let folder = Folder::new("elsewhere");
-        let project = Project::create(&folder.0.join("project"), Default::default()).unwrap();
-        let other = match Target::HERE {
-            Target::Linux => Target::Windows,
-            _ => Target::Linux,
-        };
-        assert_eq!(Target::from_name("Linux"), Some(Target::Linux));
-        let to = folder.0.join("game");
-        let problem = export(&project, other, &to).unwrap_err();
-        assert!(problem.contains("can only be exported on"), "{problem}");
-        assert!(!to.exists());
+    fn programs_are_named_as_their_system_wants_it() {
+        let folder = Folder::new("systems");
+        let (player, licenses) = stand_ins(&folder.0);
+        let mut project = Project::create(&folder.0.join("project"), Default::default()).unwrap();
+        project.settings.name = "My game 1.5".into();
+        let scene = "(version: 1, entities: [])";
+        project.write("scenes/main.scene.ron", scene).unwrap();
+        for (target, program) in [
+            (Target::Windows, "My game 1.5.exe"),
+            (Target::Linux, "My game 1.5"),
+        ] {
+            let to = folder.0.join(target.name());
+            let export = export_with(&project, target, &to, &player, &licenses).unwrap();
+            assert_eq!((export.target, &*export.program), (target, program));
+            assert!(export.program().is_file() && to.join("My game 1.5.pack").is_file());
+        }
+        // Only Linux makes games for the other system too.
+        if !Target::OFFERED.contains(&Target::Linux) {
+            let to = folder.0.join("refused");
+            let problem = export(&project, Target::Linux, &to).unwrap_err();
+            assert!(problem.contains("only be exported on Linux"), "{problem}");
+            assert!(!to.exists());
+        }
     }
 
     #[test]
@@ -951,7 +1005,7 @@ mod tests {
         let (player, licenses) = stand_ins(&folder.0);
         let project = Project::create(&folder.0.join("project"), Default::default()).unwrap();
         let to = folder.0.join("game");
-        let problem = export_with(&project, &to, &player, &licenses).unwrap_err();
+        let problem = export_with(&project, Target::HERE, &to, &player, &licenses).unwrap_err();
         assert!(problem.contains("scenes/main.scene.ron"), "{problem}");
         assert!(!to.exists());
     }
@@ -971,7 +1025,7 @@ mod tests {
             "public class Spinner : Script { public override void Update(float delta) {} }";
         project.write("scripts/spinner.cs", script).unwrap();
         let to = folder.0.join("game");
-        let export = export_with(&project, &to, &player, &licenses).unwrap();
+        let export = export_with(&project, Target::HERE, &to, &player, &licenses).unwrap();
         for name in [
             "Game.dll",
             "RealEngine.dll",
@@ -989,7 +1043,7 @@ mod tests {
         project
             .write("scripts/spinner.cs", "public class Spinner : Script {")
             .unwrap();
-        let problem = export_with(&project, &to, &player, &licenses).unwrap_err();
+        let problem = export_with(&project, Target::HERE, &to, &player, &licenses).unwrap_err();
         assert!(problem.contains("scripts/spinner.cs:1"), "{problem}");
     }
 

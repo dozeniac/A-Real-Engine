@@ -296,6 +296,12 @@ impl ApplicationHandler for Shell {
         }
     }
 
+    /// The clipboard uses the connection to Wayland, which closes with the
+    /// event loop. Left until after that, it would crash.
+    fn exiting(&mut self, _: &ActiveEventLoop) {
+        self.graphics = None;
+    }
+
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         // Here and not in a frame, so that it also happens while the window
         // is minimized and nothing is drawn.

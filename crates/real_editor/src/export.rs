@@ -30,6 +30,8 @@ const LICENSES: &str = "licenses.txt";
 const WEB_PLAYER: &str = "web_player";
 /// The same with the player for Windows, for an editor on Linux.
 const WINDOWS_PLAYER: &str = "windows_player";
+/// One for Linux that does not name the folders it was built in.
+const LINUX_PLAYER: &str = "linux_player";
 /// The page of a game for browsers, and what it loads.
 const PAGE: &str = "index.html";
 const PAGE_ICON: &str = "icon.png";
@@ -70,6 +72,8 @@ const DEBUG_PLAYER: &str = if cfg!(windows) {
     "This is a debug build: the game is slow. \
     Build the editor and the player with `--release` to give it away."
 };
+const NAMES_FOLDERS: &str = "The program contains the names of the folders that it was built in, \
+    and so your user name. Before you give the game away, run `installer/players.sh linux` and export again.";
 const UPLOAD: &str =
     "Browsers do not start it from a file. Start it here to try it, and upload the \
     whole folder to a website for others.";
@@ -532,6 +536,12 @@ fn export_program(project: &Project, target: Target, folder: &Path) -> Result<Ex
         }
         return export_with(project, target, folder, &player, &beside_editor(LICENSES));
     }
+    if target == Target::Linux {
+        let player = player_folder(LINUX_PLAYER).join(&program);
+        if player.is_file() {
+            return export_with(project, target, folder, &player, &beside_editor(LICENSES));
+        }
+    }
     let player = beside_editor(&program);
     if !player.is_file() {
         return Err(format!(
@@ -543,6 +553,9 @@ fn export_program(project: &Project, target: Target, folder: &Path) -> Result<Ex
     let mut export = export_with(project, target, folder, &player, &beside_editor(LICENSES))?;
     if cfg!(debug_assertions) {
         export.notes.push(DEBUG_PLAYER.into());
+    }
+    if target == Target::Linux {
+        export.notes.push(NAMES_FOLDERS.into());
     }
     Ok(export)
 }

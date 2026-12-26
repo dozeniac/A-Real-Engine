@@ -15,7 +15,8 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
   Checked: Coin rush in Lua and in C# exported for Linux and started, and for browsers and played in Chrome with WebGL. Coin rush for Windows is built with MinGW.
   All tests of the editor and the games pass on Linux. Not checked: starting the game for Windows, WebGPU in browsers on Linux, and `linux.yml` on GitHub.
   Known: the test `a_walker_rides_a_horse_and_gets_off` fails on Linux every time. For single steps, physics does not move the horse at all, and `ride.rs` then
-  takes its speed away. A game exported by an editor that was built from source on Linux names the user's folder in its program.
+  takes its speed away.
+- Games for Linux do not name the user's folder when `installer/players.sh linux` made their player. Without it, the export says so (SHIP-11).
 - The editor compiles for Linux again, and exports games for Linux, Windows and browsers there (SHIP-11). `installer/players.sh` builds the
   players for the last two on Linux. Windows still exports for Windows and browsers. A game
   whose name has a dot, such as "My game 1.5", finds its pack without `.exe` too. `linux.yml` builds and tests everything on Linux, apart from releases.

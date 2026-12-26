@@ -1,14 +1,16 @@
 #!/bin/sh
-# Builds on Linux what the editor needs to export for other systems:
+# Builds on Linux what the editor needs to export games to give away:
 #   installer/players.sh web        for browsers, into dist/web_player
 #   installer/players.sh windows    for Windows, into dist/windows_player
-#   installer/players.sh            both
+#   installer/players.sh linux      for Linux, into dist/linux_player
+#   installer/players.sh            all of them
 # An editor that was built from source finds them there. Build them again after
 # changes to the engine. On Windows, web\build.ps1 -Player makes the first one.
 #
 # Needs Rust from rustup. For browsers also wasm-bindgen in the version of
-# Cargo.lock, the .NET SDK if games have C# scripts, and for Windows the compiler of MinGW-w64 (mingw-w64-gcc on Arch,
-# gcc-mingw-w64-x86-64 on Debian and Ubuntu).
+# Cargo.lock, and the .NET SDK if games have C# scripts. For Windows the
+# compiler of MinGW-w64 (mingw-w64-gcc on Arch, gcc-mingw-w64-x86-64 on Debian
+# and Ubuntu).
 set -eu
 cd "$(dirname "$0")/.."
 root=$(pwd)
@@ -41,10 +43,19 @@ build() {
         --bin real_player --target "$system" --target-dir target/players
 }
 
+# Lua and JavaScript are written in C, whose compiler has a flag of its own for
+# the names of folders. The quotes are for folders with spaces.
+hide_folders_in_c() {
+    export CC_SHELL_ESCAPED_FLAGS=1
+    export "CFLAGS_$(echo "$1" | tr - _)='-ffile-prefix-map=$HOME=home' '-ffile-prefix-map=$root=engine'"
+}
+
 # Stops if a file contains the user's folder, and must not be given away.
+# MinGW writes _ instead of / and other signs into the names of its symbols.
 check() {
+    symbol=$(printf '%s/' "$HOME" | tr -c 'A-Za-z0-9' _)
     for file in "$@"; do
-        if grep -qaF "$HOME/" "$file"; then
+        if grep -qaF -e "$HOME/" -e "$symbol" "$file"; then
             fail "$file contains $HOME and must not be given away."
         fi
         ls -lh "$file"
@@ -93,10 +104,7 @@ csharp() {
 windows() {
     command -v x86_64-w64-mingw32-gcc >/dev/null ||
         fail "The compiler for Windows is missing: install mingw-w64-gcc (Arch) or gcc-mingw-w64-x86-64 (Debian, Ubuntu)."
-    # Lua and JavaScript are written in C, whose compiler has a flag of its own
-    # for the names of folders. The quotes are for folders with spaces.
-    export CC_SHELL_ESCAPED_FLAGS=1
-    export CFLAGS_x86_64_pc_windows_gnu="'-ffile-prefix-map=$HOME=home' '-ffile-prefix-map=$root=engine'"
+    hide_folders_in_c x86_64-pc-windows-gnu
     # With the libraries of the compiler inside, which Windows does not have, and
     # with room for drivers that translate shaders (see real_runtime/build.rs).
     build x86_64-pc-windows-gnu -Ctarget-feature=+crt-static -Clink-arg=-Wl,--stack,16777216
@@ -105,16 +113,28 @@ windows() {
         fail "$program needs a library that Windows does not have."
     fi
     mkdir -p dist/windows_player
-    cp "$program" dist/windows_player/
+    # The names of its symbols contain the user's folder, and nobody needs them.
+    x86_64-w64-mingw32-strip -o dist/windows_player/real_player.exe "$program"
     check dist/windows_player/real_player.exe
 }
 
-case "${1:-both}" in
+linux() {
+    here=$(rustc -vV | sed -n 's/^host: //p')
+    hide_folders_in_c "$here"
+    build "$here"
+    mkdir -p dist/linux_player
+    cp "target/players/$here/release/real_player" dist/linux_player/
+    check dist/linux_player/real_player
+}
+
+case "${1:-all}" in
     web) web ;;
     windows) windows ;;
-    both)
+    linux) linux ;;
+    all)
         web
         windows
+        linux
         ;;
-    *) fail "usage: installer/players.sh [web|windows]" ;;
+    *) fail "usage: installer/players.sh [web|windows|linux]" ;;
 esac

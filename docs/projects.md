@@ -169,19 +169,21 @@ called `My game`, without an ending, and has no icon of its own.
 - Pack the folder as `.tar.gz` to give it away. That keeps the program startable,
   which some programs for `.zip` do not.
 - An editor that was built from source needs the player next to it:
-  `cargo build --release -p real_editor -p real_runtime` makes both.
+  `cargo build --release -p real_editor -p real_runtime` makes both. That player contains the
+  names of your folders, and so your user name. For a game to give away, run
+  `installer/players.sh linux` first, and again after changes to the engine.
 - A game runs on systems that are as new as the one it was exported on, or newer.
 
 ### Exporting on Linux
 
-An editor on Linux exports for Linux, Windows and browsers. The players for the
-last two are built once, and again after changes to the engine:
+An editor on Linux exports for Linux, Windows and browsers. The players for games
+to give away are built once, and again after changes to the engine:
 
 ```
 installer/players.sh
 ```
 
-Add `web` or `windows` to build only one of them. It needs Rust from
+Add `web`, `windows` or `linux` to build only one of them. It needs Rust from
 [rustup](https://rustup.rs), `wasm-bindgen` in the version that it names, and the
 compiler for Windows: `mingw-w64-gcc` on Arch, `gcc-mingw-w64-x86-64` on Debian and
 Ubuntu. For games with C# scripts in browsers, it also needs the .NET SDK, and fetches

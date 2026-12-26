@@ -13,6 +13,7 @@ mod logging;
 pub mod model;
 mod model_file;
 pub mod pace;
+pub mod remembered;
 pub mod render;
 #[cfg(not(target_arch = "wasm32"))]
 mod starting;

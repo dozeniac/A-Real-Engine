@@ -440,7 +440,8 @@ impl Text {
     pub fn draw(&mut self, quads: &mut Vec<OverlayQuad>, laid: &Laid, look: &Look, at: &TextBox) {
         let align = look.align;
         let top = (at.min.y + (at.size.y - laid.size.y) * align.y).round();
-        let mut letters: Vec<(Vec2, Glyph, Option<Vec4>)> = Vec::new();
+        let count = laid.lines.iter().map(|line| line.glyphs.len()).sum();
+        let mut letters: Vec<(Vec2, Glyph, Option<Vec4>)> = Vec::with_capacity(count);
         let corner = Vec2::new(at.min.x, top);
         self.each_aligned(
             laid,

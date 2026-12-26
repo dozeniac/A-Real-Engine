@@ -341,6 +341,17 @@ impl Mesh {
         mesh
     }
 
+    /// Empty, with room for so many blades of grass and the flowers among them.
+    fn with_room_for_blades(count: usize) -> Self {
+        // A blade has 7 and 15 of them, and a flower more.
+        const EACH: [usize; 2] = [8, 17];
+        Self {
+            vertices: Vec::with_capacity(count * EACH[0]),
+            indices: Vec::with_capacity(count * EACH[1]),
+            ..Default::default()
+        }
+    }
+
     /// Grass blades scattered over a square, standing on `ground(x, z)`.
     /// Blades where `ground` returns `None` are left out.
     ///
@@ -352,7 +363,7 @@ impl Mesh {
         blade_height: f32,
         ground: impl Fn(f32, f32) -> Option<f32>,
     ) -> Self {
-        let mut mesh = Self::default();
+        let mut mesh = Self::with_room_for_blades(blades as usize);
         let mut random = Random(0x9E37_79B9);
         for _ in 0..blades {
             let x = (random.next() - 0.5) * size;
@@ -391,7 +402,7 @@ impl Mesh {
     /// Grass blades and flowers that stand on the given places, each as tall as
     /// its number says, where 1 is `blade_height`. One in about 45 is a flower.
     pub fn grass_at(places: &[(Vec3, f32)], blade_height: f32) -> Self {
-        let mut mesh = Self::default();
+        let mut mesh = Self::with_room_for_blades(places.len());
         for (place, size) in places {
             // The same place always gets the same blade.
             let seed = place.to_array().map(f32::to_bits);

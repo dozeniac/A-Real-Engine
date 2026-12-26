@@ -9,6 +9,7 @@ use bevy_ecs::prelude::*;
 use real_engine::background::{alone, Task, Worker};
 use real_engine::clean::{clean_up, CleanUp, Part};
 use real_engine::prelude::*;
+use real_engine::remembered::Remembered;
 
 use crate::shape::Skin;
 use crate::{Garage, Key};
@@ -47,16 +48,22 @@ struct Work {
 
 impl Task for Work {
     fn step(&mut self) -> bool {
+        /// By the vehicle, and which of its parts it is.
+        static KNOWN: Remembered<(Key, usize), Vec<(usize, Mesh)>> = Remembered::new();
         let Some(covers) = self.parts.pop() else {
             return true;
         };
-        self.cleaned.extend(alone(|| clean(&covers)));
+        let key = (self.key, self.parts.len());
+        let cleaned = KNOWN.get(key, || alone(|| clean(&covers)));
+        let placed = cleaned.into_iter().map(|(at, mesh)| (covers[at].1, mesh));
+        self.cleaned.extend(placed);
         self.parts.is_empty()
     }
 }
 
-/// Every part only looks at itself: what moves can lay open what is behind it.
-fn clean(covers: &Covers) -> Vec<(Handle<Mesh>, Mesh)> {
+/// Every part only looks at itself: what moves can lay open what is behind it. Gives
+/// the new meshes with their places in `covers`.
+fn clean(covers: &Covers) -> Vec<(usize, Mesh)> {
     let parts = covers.iter().enumerate().map(|(index, (skin, _, mesh))| {
         let mut part = Part::new(Mesh::clone(mesh), index as u32);
         part.both_sides = matches!(skin, Skin::Cloth | Skin::Flag | Skin::Skull | Skin::Blur);
@@ -68,10 +75,9 @@ fn clean(covers: &Covers) -> Vec<(Handle<Mesh>, Mesh)> {
     });
     let parts: Vec<Part> = parts.collect();
     let (meshes, _) = clean_up(&parts, &CleanUp::light());
-    let place = |material: u32| covers[material as usize].1;
     let meshes = meshes.into_iter();
     meshes
-        .map(|cleaned| (place(cleaned.material), cleaned.mesh))
+        .map(|cleaned| (cleaned.material as usize, cleaned.mesh))
         .collect()
 }
 

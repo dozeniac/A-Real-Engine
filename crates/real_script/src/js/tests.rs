@@ -291,3 +291,37 @@ fn letters_reach_lua_and_come_back() {
     }
     assert_eq!(notes(&mut app), ["back 6"]);
 }
+
+/// The presets of the editor are written in TypeScript, and a tool makes those in
+/// JavaScript from them. Only one of both is played in every project.
+#[test]
+fn presets_in_javascript_are_those_in_typescript_without_the_types() {
+    let folder = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../real_editor/templates/scripts"
+    );
+    let read = |path: std::path::PathBuf| std::fs::read_to_string(path).unwrap();
+    // The tool leaves out spaces, lines and semicolons where types were.
+    let tight = |code: String| {
+        let is_seen = |letter: &char| !letter.is_whitespace() && *letter != ';';
+        code.chars().filter(is_seen).collect::<String>()
+    };
+    let mut names = Vec::new();
+    for file in std::fs::read_dir(format!("{folder}/typescript")).unwrap() {
+        let path = file.unwrap().path();
+        let name = path.file_stem().unwrap().to_str().unwrap().to_string();
+        let own = read(format!("{folder}/javascript/{name}.js").into());
+        let made = prepare(&read(path), true, false)
+            .unwrap()
+            .replace(".ts", ".js");
+        let own = prepare(&own, false, false).unwrap();
+        assert_eq!(
+            tight(made),
+            tight(own),
+            "{name}: run templates/scripts/tools/javascript.mjs"
+        );
+        names.push(name);
+    }
+    let all = std::fs::read_dir(format!("{folder}/javascript")).unwrap();
+    assert_eq!(all.count(), names.len());
+}

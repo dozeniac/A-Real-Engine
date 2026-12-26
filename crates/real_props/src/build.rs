@@ -1,6 +1,7 @@
 //! What a thing is made of: pieces that stay together, some of which move.
 
 use real_engine::prelude::*;
+use real_engine::remembered::Remembered;
 
 use crate::shape::SKINS;
 use crate::{boxes, metal, stone, wood, Prop, PropKind};
@@ -39,6 +40,7 @@ pub enum Solid {
     Hull(Vec<Vec3>),
 }
 
+#[derive(Clone)]
 pub struct Piece {
     pub name: &'static str,
     pub motion: Motion,
@@ -69,6 +71,11 @@ impl Piece {
 
 /// Everything of a thing, closed.
 pub fn pieces(prop: &Prop) -> Vec<Piece> {
+    static KNOWN: Remembered<Prop, Vec<Piece>> = Remembered::new();
+    KNOWN.get(*prop, || make(prop))
+}
+
+fn make(prop: &Prop) -> Vec<Piece> {
     match prop.kind {
         PropKind::Crate => boxes::crate_box(prop),
         PropKind::Chest => boxes::chest(prop),

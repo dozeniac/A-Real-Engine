@@ -3,6 +3,16 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-26: Tests take a quarter of the time
+
+- The editor's tests took 378 seconds and take 100 now, with all of them still there. The computer was only a third busy: they waited for each other.
+- `real_engine::remembered` shares what is built from code (walls, plants, figures, cleaned vehicles) between the games of one program. Only tests switch it on
+  (`remember_between_games`): a real game has one store and would only need more memory.
+- The interface made its list of letters anew in every picture and grew it letter by letter. It takes over that of the last picture now, which helps games too.
+- Long tests of the presets have six parts each (`in_parts!`). What Lua shows is played once and compared with both other languages. JavaScript is compared with
+  TypeScript as text (`presets_in_javascript_are_those_in_typescript_without_the_types`), and TypeScript plays one project of each game instead of all.
+- Checked: all tests, clippy, fmt. Tried without a gain, so not in: optimizing `real_props` more, all systems on one thread, the segment heap of Windows. Not measured: GitHub.
+
 ## 2026-12-26
 
 - Games and the editor go on after the graphics card was taken away (Taskitty 259, REND-1): a driver that starts again, a browser that cleans up, a phone that needs

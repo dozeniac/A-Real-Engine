@@ -14,6 +14,7 @@ use bevy_ecs::prelude::*;
 use bevy_ecs::world::DeferredWorld;
 use real_engine::model::{Model, ModelNode};
 use real_engine::prelude::*;
+use real_engine::remembered::Remembered;
 use real_engine::render::{Bone, BoneWeights, Skin as Bones};
 use serde::{Deserialize, Serialize};
 
@@ -700,6 +701,11 @@ fn register(world: &mut World, figure: &Figure) {
 
 /// The meshes of a figure, ready to follow its bones.
 pub(crate) fn meshes(key: &Figure) -> Vec<(Skin, [Mesh; 2])> {
+    static KNOWN: Remembered<Figure, Vec<(Skin, [Mesh; 2])>> = Remembered::new();
+    KNOWN.get(*key, || make_meshes(key))
+}
+
+fn make_meshes(key: &Figure) -> Vec<(Skin, [Mesh; 2])> {
     let bones = key.bones();
     let plain = key.body(false);
     let both = key.body(true).into_iter().map(|(skin, mut mesh, weights)| {

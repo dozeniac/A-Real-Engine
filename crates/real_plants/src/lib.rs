@@ -17,6 +17,7 @@ use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::prelude::*;
 use bevy_ecs::world::DeferredWorld;
 use real_engine::prelude::*;
+use real_engine::remembered::Remembered;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use paint::Shades;
@@ -341,6 +342,27 @@ fn matte(toon: bool) -> Material {
     material
 }
 
+/// The trunk, if there is one, and the crown, each fine and plain.
+type Meshes = (Option<[Mesh; 2]>, [Mesh; 2]);
+
+fn meshes(plant: &Plant) -> Meshes {
+    let wood = Shades::wood(plant.wood_color);
+    let leaves = Shades::leaves(plant.leaf_color);
+    match plant.kind {
+        PlantKind::Fir => (
+            Some([fir::trunk(plant), fir::plain_trunk(plant, &wood)]),
+            [fir::crown(plant), fir::plain_crown(plant, &leaves)],
+        ),
+        kind => {
+            let blossom = Shades::wood(plant.blossom_color);
+            let plain = leafy::plain_crown(plant, &leaves, &blossom);
+            let trunk = (kind == PlantKind::Leafy)
+                .then(|| [leafy::trunk(plant), leafy::plain_trunk(plant, &wood)]);
+            (trunk, [leafy::crown(plant), plain])
+        }
+    }
+}
+
 impl Garden {
     fn shape(&mut self, world: &mut World, plant: &Plant) -> Kept {
         // These change nothing about the shape.
@@ -353,21 +375,8 @@ impl Garden {
         if let Some(known) = self.shapes.iter().find(|kept| kept.plant == key) {
             return known.clone();
         }
-        let wood = Shades::wood(plant.wood_color);
-        let leaves = Shades::leaves(plant.leaf_color);
-        let (trunk, crown) = match plant.kind {
-            PlantKind::Fir => (
-                Some([fir::trunk(plant), fir::plain_trunk(plant, &wood)]),
-                [fir::crown(plant), fir::plain_crown(plant, &leaves)],
-            ),
-            kind => {
-                let blossom = Shades::wood(plant.blossom_color);
-                let plain = leafy::plain_crown(plant, &leaves, &blossom);
-                let trunk = (kind == PlantKind::Leafy)
-                    .then(|| [leafy::trunk(plant), leafy::plain_trunk(plant, &wood)]);
-                (trunk, [leafy::crown(plant), plain])
-            }
-        };
+        static KNOWN: Remembered<Plant, Meshes> = Remembered::new();
+        let (trunk, crown) = KNOWN.get(key, || meshes(&key));
         // One that nothing shows any more, with the same parts.
         let mut spare = None;
         if self.shapes.len() >= SPARE {
@@ -407,10 +416,11 @@ impl Garden {
             return *material;
         }
         let shades = Shades::leaves(look.color);
-        let picture = match needles {
+        static KNOWN: Remembered<LeafLook, Image> = Remembered::new();
+        let picture = KNOWN.get(look, || match needles {
             true => paint::boughs(&shades, look.snow),
             false => paint::bunches(&shades, look.snow, look.blossoms, look.blossom_color),
-        };
+        });
         let mut old = None;
         if self.leaves.len() >= SPARE {
             let used = used_materials(world);
@@ -444,7 +454,8 @@ impl Garden {
             let spare = self.woods.iter().position(|kept| !used.contains(&kept.1));
             old = spare.map(|index| self.woods.swap_remove(index));
         }
-        let (bark, bumps) = paint::bark(&Shades::wood(color));
+        static KNOWN: Remembered<Vec3, (Image, Image)> = Remembered::new();
+        let (bark, bumps) = KNOWN.get(color, || paint::bark(&Shades::wood(color)));
         let images = &mut world.resource_mut::<Assets<Image>>();
         let bark = put(images, bark, old.as_ref().map(|old| old.2[0]));
         let bumps = put(images, bumps, old.as_ref().map(|old| old.2[1]));

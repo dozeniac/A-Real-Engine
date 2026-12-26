@@ -3,6 +3,7 @@
 use std::cell::RefCell;
 
 use real_engine::prelude::*;
+use real_engine::remembered::{remember_between_games, Remembered};
 use real_vehicles::{Car, CarKind};
 
 use super::options::{Angle, Camera, Game, Kind, Language, Platform, Recipe};
@@ -52,6 +53,7 @@ fn no_problems(recipe: &Recipe, when: &str) {
 
 /// The game of a recipe, ready to run without a window or sound.
 fn game(recipe: &Recipe) -> App {
+    remember_between_games();
     let texts = files(recipe).expect("the recipe is valid");
     let mut files: Vec<(String, Vec<u8>)> = super::binary_files(&texts)
         .into_iter()
@@ -91,19 +93,78 @@ fn recipe(kind: Kind, game: Game, language: Language) -> Recipe {
     recipe
 }
 
+/// Long tests are split into so many, which run at the same time.
+const PARTS: usize = 6;
+
+/// What one part of a long test has to do. Neighbors are alike and take as long, so
+/// each part gets some of all.
+fn share<T>(all: Vec<T>, part: usize) -> impl Iterator<Item = T> {
+    all.into_iter().skip(part).step_by(PARTS)
+}
+
+/// C# is only checked where the .NET SDK is.
+fn can_check(language: Language) -> bool {
+    let can = language != Language::CSharp || real_script::dotnet::can_compile();
+    if !can {
+        println!("C# is not checked, because the .NET SDK is missing");
+    }
+    can
+}
+
 /// Tests in one language, in a module of their own.
 macro_rules! in_language {
     ($module:ident, $language:ident, $($test:ident),*) => {
         mod $module {
-            use super::Language;
+            use super::{can_check, Language};
 
             $(#[test]
             fn $test() {
-                if Language::$language == Language::CSharp && !real_script::dotnet::can_compile() {
-                    println!("C# is not checked, because the .NET SDK is missing");
-                    return;
+                if can_check(Language::$language) {
+                    super::$test(Language::$language);
                 }
-                super::$test(Language::$language);
+            })*
+        }
+    };
+}
+
+/// The same for long tests, each in as many parts as [`PARTS`] says.
+macro_rules! in_parts {
+    ($module:ident, $language:ident, $($test:ident),* $(,)?) => {
+        mod $module {
+            $(mod $test {
+                use super::super::{can_check, Language, PARTS};
+
+                fn part(part: usize) {
+                    const { assert!(PARTS == 6, "there is a test for each part") };
+                    if can_check(Language::$language) {
+                        super::super::$test(Language::$language, part);
+                    }
+                }
+
+                #[test]
+                fn part_1() {
+                    part(0);
+                }
+                #[test]
+                fn part_2() {
+                    part(1);
+                }
+                #[test]
+                fn part_3() {
+                    part(2);
+                }
+                #[test]
+                fn part_4() {
+                    part(3);
+                }
+                #[test]
+                fn part_5() {
+                    part(4);
+                }
+                #[test]
+                fn part_6() {
+                    part(5);
+                }
             })*
         }
     };
@@ -117,39 +178,42 @@ macro_rules! in_every_language {
     };
 }
 
-// JavaScript is made from TypeScript, so this one is about the types.
-in_language!(
-    typescript,
-    TypeScript,
-    every_project_runs_and_its_player_can_be_moved
-);
-in_language!(
-    lua_phones,
+in_parts!(
+    lua_long,
     Lua,
-    phones_are_played_with_several_fingers,
-    every_project_for_phones_runs_too
+    every_project_runs_and_its_player_can_be_moved,
+    every_project_for_phones_runs_too,
+    planes_take_off_and_come_back_after_a_crash,
+    players_jump_where_there_is_gravity,
 );
-in_language!(
-    javascript_phones,
+in_parts!(
+    javascript_long,
     JavaScript,
-    phones_are_played_with_several_fingers,
-    every_project_for_phones_runs_too
+    every_project_runs_and_its_player_can_be_moved,
+    every_project_for_phones_runs_too,
+    planes_take_off_and_come_back_after_a_crash,
+    players_jump_where_there_is_gravity,
+    plays_like_lua,
 );
-in_language!(
-    csharp_phones,
+in_parts!(
+    csharp_long,
     CSharp,
-    phones_are_played_with_several_fingers,
-    every_project_for_phones_runs_too
+    every_project_runs_and_its_player_can_be_moved,
+    every_project_for_phones_runs_too,
+    planes_take_off_and_come_back_after_a_crash,
+    players_jump_where_there_is_gravity,
+    plays_like_lua,
 );
-in_language!(javascript_alike, JavaScript, plays_like_lua);
-in_language!(csharp_alike, CSharp, plays_like_lua);
+in_parts!(
+    nodes_long,
+    Nodes,
+    a_jump_and_run_made_of_nodes_plays_like_the_one_in_lua
+);
 
 in_every_language![
-    every_project_runs_and_its_player_can_be_moved,
+    phones_are_played_with_several_fingers,
     karts_roll_and_steer,
-    planes_take_off_and_come_back_after_a_crash,
     players_choose_their_car,
-    players_jump_where_there_is_gravity,
     shooters_remove_targets,
     crates_are_pushed_until_something_is_in_the_way,
     coins_are_collected,
@@ -190,16 +254,28 @@ fn with_touch(mut recipe: Recipe) -> Recipe {
     recipe
 }
 
-fn every_project_runs_and_its_player_can_be_moved(language: Language) {
-    let recipes = all(language);
-    // Every kind has every game, and nothing is offered twice.
+/// Every kind has every game, and nothing is offered twice.
+#[test]
+fn every_project_is_offered_once() {
     let without_scripts = 2;
-    assert_eq!(recipes.len(), 55 + without_scripts);
-    can_be_played(recipes);
+    assert_eq!(all(Language::Lua).len(), 55 + without_scripts);
 }
 
-fn every_project_for_phones_runs_too(language: Language) {
-    can_be_played(all(language).into_iter().map(with_touch));
+fn every_project_runs_and_its_player_can_be_moved(language: Language, part: usize) {
+    can_be_played(share(all(language), part));
+}
+
+fn every_project_for_phones_runs_too(language: Language, part: usize) {
+    can_be_played(share(all(language), part).map(with_touch));
+}
+
+/// The scripts in JavaScript are those in TypeScript without the types, which a test in
+/// `real_script` compares. So one project of each game is enough here.
+#[test]
+fn every_game_runs_in_typescript() {
+    let mut recipes = all(Language::TypeScript);
+    recipes.dedup_by_key(|recipe| (recipe.kind, recipe.game));
+    can_be_played(recipes);
 }
 
 fn can_be_played(recipes: impl IntoIterator<Item = Recipe>) {
@@ -286,12 +362,16 @@ fn seen_while_playing(recipe: &Recipe) -> Vec<String> {
     seen
 }
 
-fn plays_like_lua(language: Language) {
+fn plays_like_lua(language: Language, part: usize) {
+    /// What the projects in Lua show, for all languages that are compared with it.
+    static LUA: Remembered<String, Vec<String>> = Remembered::new();
     watch_problems();
-    for other in all(language) {
+    remember_between_games();
+    for other in share(all(language), part) {
         let mut lua = other.clone();
         lua.language = Language::Lua;
-        let (wanted, found) = (seen_while_playing(&lua), seen_while_playing(&other));
+        let wanted = LUA.get(lua.slug(), || seen_while_playing(&lua));
+        let found = seen_while_playing(&other);
         let differ: Vec<_> = wanted.iter().zip(&found).filter(|(a, b)| a != b).collect();
         assert!(
             differ.is_empty() && wanted.len() == found.len(),
@@ -304,20 +384,17 @@ fn plays_like_lua(language: Language) {
     }
 }
 
-#[test]
-fn a_jump_and_run_made_of_nodes_plays_like_the_one_in_lua() {
+fn a_jump_and_run_made_of_nodes_plays_like_the_one_in_lua(language: Language, part: usize) {
     watch_problems();
     let mut recipes = Recipe::all(Platform::Desktop);
     recipes.retain(|recipe| Language::Nodes.problem(recipe.game).is_none());
     // From the side in 2D, first person, from three angles, and those with both.
     assert_eq!(recipes.len(), 8);
-    for lua in recipes
-        .iter()
-        .cloned()
-        .chain(recipes.iter().cloned().map(with_touch))
-    {
+    let phones = recipes.clone().into_iter().map(with_touch);
+    recipes.extend(phones);
+    for lua in share(recipes, part) {
         let mut nodes = lua.clone();
-        nodes.language = Language::Nodes;
+        nodes.language = language;
         for (name, _) in files(&nodes).unwrap() {
             assert!(!name.ends_with(".lua"), "{name}");
         }
@@ -437,46 +514,46 @@ fn karts_roll_and_steer(language: Language) {
     }
 }
 
-fn planes_take_off_and_come_back_after_a_crash(language: Language) {
+fn planes_take_off_and_come_back_after_a_crash(language: Language, part: usize) {
     watch_problems();
-    for recipe in all(language) {
-        if recipe.game != Game::Flying {
-            continue;
-        }
+    let mut recipes = all(language);
+    recipes.retain(|recipe| recipe.game == Game::Flying);
+    let flights = recipes
+        .iter()
+        .flat_map(|recipe| (0..4).map(move |changes| (recipe, changes)));
+    for (recipe, changes) in share(flights.collect(), part) {
         let slug = recipe.slug();
-        for changes in 0..4 {
-            let mut app = game(&recipe);
-            run(&mut app, 30);
-            for _ in 0..changes {
-                hold(&mut app, KeyCode::KeyC, 2);
-                run(&mut app, 60);
-            }
-            let start = player(&mut app);
-            let key = |app: &mut App, key, on| app.world.resource_mut::<Input>().set_key(key, on);
-            key(&mut app, KeyCode::KeyW, true);
-            run(&mut app, 170);
-            assert!(player(&mut app).y - start.y < 1.5, "{slug}: flies alone");
-            key(&mut app, KeyCode::ArrowUp, true);
-            run(&mut app, 130);
-            let up = player(&mut app).y - start.y;
-            assert!(up > 8.0, "{slug} {changes}: only {up} m high");
-            // Straight down into the sea or the ground, and home again.
-            key(&mut app, KeyCode::ArrowUp, false);
-            key(&mut app, KeyCode::KeyW, false);
-            key(&mut app, KeyCode::ArrowDown, true);
-            run(&mut app, 420);
-            // A loop may come first, when it is held for so long in 2D.
-            for _ in 0..60 {
-                if player(&mut app).distance(start) > 3.0 {
-                    run(&mut app, 20);
-                }
-            }
-            key(&mut app, KeyCode::ArrowDown, false);
-            no_problems(&recipe, "while crashing");
-            let far = player(&mut app).distance(start);
-            assert!(far < 3.0, "{slug} {changes}: {far} m from home");
-            no_problems(&recipe, "while flying");
+        let mut app = game(recipe);
+        run(&mut app, 30);
+        for _ in 0..changes {
+            hold(&mut app, KeyCode::KeyC, 2);
+            run(&mut app, 60);
         }
+        let start = player(&mut app);
+        let key = |app: &mut App, key, on| app.world.resource_mut::<Input>().set_key(key, on);
+        key(&mut app, KeyCode::KeyW, true);
+        run(&mut app, 170);
+        assert!(player(&mut app).y - start.y < 1.5, "{slug}: flies alone");
+        key(&mut app, KeyCode::ArrowUp, true);
+        run(&mut app, 130);
+        let up = player(&mut app).y - start.y;
+        assert!(up > 8.0, "{slug} {changes}: only {up} m high");
+        // Straight down into the sea or the ground, and home again.
+        key(&mut app, KeyCode::ArrowUp, false);
+        key(&mut app, KeyCode::KeyW, false);
+        key(&mut app, KeyCode::ArrowDown, true);
+        run(&mut app, 420);
+        // A loop may come first, when it is held for so long in 2D.
+        for _ in 0..60 {
+            if player(&mut app).distance(start) > 3.0 {
+                run(&mut app, 20);
+            }
+        }
+        key(&mut app, KeyCode::ArrowDown, false);
+        no_problems(recipe, "while crashing");
+        let far = player(&mut app).distance(start);
+        assert!(far < 3.0, "{slug} {changes}: {far} m from home");
+        no_problems(recipe, "while flying");
     }
 }
 
@@ -621,9 +698,9 @@ fn phones_are_played_with_several_fingers(language: Language) {
     }
 }
 
-fn players_jump_where_there_is_gravity(language: Language) {
+fn players_jump_where_there_is_gravity(language: Language, part: usize) {
     watch_problems();
-    for recipe in all(language) {
+    for recipe in share(all(language), part) {
         let jumps = match recipe.game {
             Game::Platformer => true,
             Game::Shooter | Game::Blocks => !recipe.two_d() || recipe.angle == Some(Angle::Side),

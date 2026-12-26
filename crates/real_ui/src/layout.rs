@@ -1554,11 +1554,15 @@ pub fn arrange(world: &mut World) {
         .map(|(entity, popup)| (entity, popup.owner))
         .collect();
 
+    // The list of the last picture has room for this one already. Letters are many,
+    // and a new list would have to grow again each time.
+    let mut quads = std::mem::take(&mut world.resource_mut::<Overlay>().0);
     world.resource_scope(|world, mut text: Mut<Text>| {
         text.begin();
         let mut attempt = 0;
         let done = loop {
             attempt += 1;
+            quads.clear();
             let state = world.resource::<UiState>();
             let mut layout = Layout {
                 world,
@@ -1566,7 +1570,10 @@ pub fn arrange(world: &mut World) {
                 text: &mut text,
                 scale,
                 screen: screen / scale,
-                done: Arranged::default(),
+                done: Arranged {
+                    quads: std::mem::take(&mut quads),
+                    ..Default::default()
+                },
             };
             for &(_, _, entity) in &roots {
                 let element = layout.element(entity);
@@ -1608,6 +1615,7 @@ pub fn arrange(world: &mut World) {
                 text.overflow = false;
                 break done;
             }
+            quads = done.quads;
             text.grow();
         };
         text.finish(&mut world.resource_mut());

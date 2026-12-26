@@ -119,8 +119,8 @@ LIB-1 to LIB-4 are useful on their own, with the files inside the installer. Tha
 - The builder is the editor: `--library <folder> [ids]` checks entries, takes pictures and writes `index.json`. Our entries come from `games/tools/library/build.py`.
 - Files lie flat in `library/<id>/`, not in `models/`, `prefabs/` and so on. Existing files are never replaced.
 - "Open in A Real Engine" is a link such as `arealengine://library/locked-door`. The installer registers it, `links.rs` follows it: in the editor that is open, or in a new one,
-  where it waits in the hub until a project opens. A link only shows an entry and never adds it. The page shows the button on Windows as soon as a version
-  after 0.5.0 is out (`LIBRARY_AFTER` in `update.mjs`), because 0.5.0 has neither the tab nor the link.
+  where it waits in the hub until a project opens. A link only shows an entry and never adds it. The page shows the button on Windows. Until a version
+  after 0.5.0 is out (`LIBRARY_AFTER` in `update.mjs`) it only says that it comes with the next one, because 0.5.0 has neither the tab nor the link.
 - No turning clips and no 3D view yet.
 - Horses need a version after 0.5.0, although their entries say 0.5.0. No version has both the tab and no horses, so nobody meets this in the editor, only with ZIP files.
 

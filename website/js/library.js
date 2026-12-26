@@ -267,14 +267,20 @@
 
   // The installer teaches Windows what these links mean. A page cannot see whether
   // something opened, so it says what is needed either way.
-  const canOpen = () => shop.dataset.library === "tab" && navigator.userAgent.includes("Windows");
-  const openButton = (entry) => make("a", {
-    class: "button", href: `arealengine://library/${entry.id}`,
-    onclick: () => { sheet.querySelector(".not-opened").hidden = false; },
-  }, icon("open"), "Open in A Real Engine");
-  const notOpened = () => make("p", { class: "not-opened", role: "status", hidden: true },
-    "Nothing opened? It needs the newest version of A Real Engine. ",
-    make("a", { href: `${isOwnHost ? HOME : "../"}#start` }, "Get it for free"), ", then click again.");
+  const canOpen = () => navigator.userAgent.includes("Windows");
+  // Until a version that knows the links is out, the button only says so.
+  const opens = () => shop.dataset.library === "tab";
+  const openButton = (entry) => {
+    const onclick = () => { sheet.querySelector(".not-opened").hidden = false; };
+    const words = [icon("open"), "Open in A Real Engine"];
+    return opens()
+      ? make("a", { class: "button", href: `arealengine://library/${entry.id}`, onclick }, ...words)
+      : make("button", { type: "button", class: "button second", onclick }, ...words);
+  };
+  const notOpened = () => make("p", { class: "not-opened", role: "status", hidden: true }, ...(opens()
+    ? ["Nothing opened? It needs the newest version of A Real Engine. ",
+      make("a", { href: `${isOwnHost ? HOME : "../"}#start` }, "Get it for free"), ", then click again."]
+    : ["This comes with the next version of A Real Engine. Until then, download it and unpack it in the folder of your project."]));
 
   const shown = () => byId(decodeURIComponent(location.hash.slice(1)));
   const line = (name, ...words) => make("li", {}, icon(name), make("span", {}, ...words));
@@ -284,7 +290,9 @@
     const needs = (card.needs ?? []).map(byId).filter(Boolean);
     const bytes = [...withNeeds(entry)].flatMap(({ files }) => files).reduce((sum, file) => sum + file.bytes, 0);
     const size = bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1e6).toFixed(1)} MB`;
-    const get = make("button", { type: "button", class: canOpen() ? "button second" : "button", onclick: () => download(entry, get) }, icon("download"), "Download");
+    const get = make("button", { type: "button", class: canOpen() && opens() ? "button second" : "button", onclick: () => download(entry, get) }, icon("download"), "Download");
+    const open = canOpen() ? openButton(entry) : null;
+    const listen = isHeard(entry) ? listenButton(entry, "Listen", "button second") : null;
     sheet.replaceChildren(
       make("button", { type: "button", class: "leave", "aria-label": "Close", onclick: () => sheet.close() }, icon("close")),
       make("div", { class: "entry-picture" }, make("div", { class: "picture" }, picture(entry, false)), looks(entry)),
@@ -292,7 +300,7 @@
         make("p", { class: "label" }, icon(KINDS[card.kind]?.[1] ?? "cube"), KINDS[card.kind]?.[0] ?? card.kind),
         make("h2", { id: "entry-name" }, card.name),
         make("p", { class: "about" }, card.about),
-        make("div", { class: "actions" }, canOpen() ? openButton(entry) : null, get, isHeard(entry) ? listenButton(entry, "Listen", "button second") : null),
+        make("div", { class: "actions" }, ...(opens() ? [open, get, listen] : [get, listen, open])),
         canOpen() ? notOpened() : null,
         make("ul", { class: "entry-lines" },
           shop.dataset.library === "soon"

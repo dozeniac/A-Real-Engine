@@ -87,6 +87,26 @@ pub fn search(context: &mut Context, arguments: &Value) -> Answer {
     })
 }
 
+pub fn show(context: &mut Context, arguments: &Value) -> Answer {
+    let id = text(arguments, "entry");
+    let id = id.ok_or("Say which `entry`, by its name from library_search.")?;
+    let id = id.to_string();
+    context.workspace()?.show_entry(&id);
+    Ok(Outcome::When(Box::new(move |editor| {
+        let workspace = match workspace_of(editor) {
+            Ok(workspace) => workspace,
+            Err(problem) => return Some(Err(problem)),
+        };
+        if workspace.library.is_finding() {
+            return None;
+        }
+        let index = workspace.library.index.as_ref();
+        let entry = index.and_then(|index| index.get(&id));
+        let none = || format!("The library has no `{id}`. library_search tells the names.");
+        Some(entry.ok_or_else(none).map(|entry| row(workspace, entry)))
+    })))
+}
+
 /// What was added, and how it is used.
 fn told(workspace: &Workspace, added: &Added) -> String {
     let mut answer = match added.files.is_empty() {

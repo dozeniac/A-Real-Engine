@@ -82,6 +82,42 @@ pub fn tour(robot: &mut Robot, shop: &Path, folder: &Path) -> Result<(), String>
     std::fs::remove_dir_all(&made).map_err(|error| error.to_string())
 }
 
+/// What links of the website lead to: the hub without a project, the entry in
+/// one, and one that is not there.
+pub fn link(robot: &mut Robot, shop: &Path, folder: &Path) -> Result<(), String> {
+    let made = folder.join(format!("projects-{}", std::process::id()));
+    std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
+    let sizes = [(1600, 900), (1000, 700)];
+    for size in sizes {
+        robot.size = size;
+        robot.editor.follow("arealengine://library/melt-gun");
+        robot.wait(5);
+        robot.save_picture(&folder.join(format!("hub-{}.png", size.0)))?;
+    }
+    robot.editor.hub.problem = Some("There is no project in this folder. ".repeat(6));
+    robot.wait(5);
+    robot.save_picture(&folder.join("hub-long.png"))?;
+    let recipe = Recipe::new("Library", Dimension::ThreeD, Game::Empty);
+    robot.editor.create(&made.join("Library"), &recipe);
+    robot.workspace().library.read_from(shop.into());
+    for (what, link) in [
+        ("melt-gun", "arealengine://library/melt-gun"),
+        ("last", "arealengine://library/wood-sound"),
+        ("missing", "arealengine://library/zebra"),
+        ("nonsense", "arealengine://zebra"),
+    ] {
+        for size in sizes {
+            robot.size = size;
+            robot.editor.follow(link);
+            robot.wait(2);
+            robot.until(|workspace| !workspace.library.is_finding())?;
+            all_pictures(robot)?;
+            robot.save_picture(&folder.join(format!("{what}-{}.png", size.0)))?;
+        }
+    }
+    std::fs::remove_dir_all(&made).map_err(|error| error.to_string())
+}
+
 /// What the pictures of the guide and the website show: nothing but entries of
 /// the library on an empty island, with how far each is turned.
 const CAMP: [(&str, [f32; 2], f32); 19] = [

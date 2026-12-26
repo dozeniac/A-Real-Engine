@@ -68,7 +68,18 @@ pub fn show(hub: &mut Hub, ui: &mut Ui) -> Option<Outcome> {
     ui.add_space(18.0);
 
     if let Some(problem) = hub.problem.clone() {
-        problem_banner(hub, ui, &problem);
+        if banner(ui, icons::WARNING, &problem, ERROR) {
+            hub.problem = None;
+        }
+    }
+    if let Some(id) = &hub.kept_entry {
+        let words = format!(
+            "Open or make a project to see “{}” in its library.",
+            id.replace('-', " ")
+        );
+        if banner(ui, icons::STOREFRONT, &words, GREEN) {
+            hub.kept_entry = None;
+        }
     }
     if empty {
         ui.add_space((ui.available_height() * 0.5 - 150.0).max(20.0));
@@ -137,9 +148,11 @@ pub fn show(hub: &mut Hub, ui: &mut Ui) -> Option<Outcome> {
     outcome
 }
 
-fn problem_banner(hub: &mut Hub, ui: &mut Ui, problem: &str) {
+/// A line over the whole page. Whether it was closed.
+fn banner(ui: &mut Ui, icon: &str, words: &str, color: egui::Color32) -> bool {
+    let mut closed = false;
     let frame = egui::Frame::new()
-        .fill(mix(CARD, ERROR, 0.12))
+        .fill(mix(CARD, color, 0.12))
         .corner_radius(RADIUS)
         .inner_margin(egui::Margin::symmetric(14, 10));
     frame.show(ui, |ui| {
@@ -149,18 +162,23 @@ fn problem_banner(hub: &mut Hub, ui: &mut Ui, problem: &str) {
         let row = vec2(ui.available_width(), close);
         ui.allocate_ui_with_layout(row, Layout::left_to_right(Align::Center), |ui| {
             let room = ui.available_width() - close - 8.0;
-            ui.scope(|ui| {
+            let middle = Layout::left_to_right(Align::Center);
+            ui.allocate_ui_with_layout(vec2(room, close), middle, |ui| {
                 ui.set_width(room);
-                widgets::note(ui, icons::WARNING, problem, ERROR);
+                ui.spacing_mut().item_spacing.x = 8.0;
+                ui.label(egui::RichText::new(icon).font(solid(17.0)).color(color));
+                let words = egui::RichText::new(words).size(SMALL).color(color);
+                ui.add(egui::Label::new(words).selectable(false).wrap());
             });
             let (rect, _) = ui.allocate_exact_size(vec2(close, close), Sense::hover());
-            let id = ui.scope_id().with("close problem");
+            let id = ui.scope_id().with(("close", icon));
             if widgets::icon_button(ui, rect, id, icons::X, "Close").clicked() {
-                hub.problem = None;
+                closed = true;
             }
         });
     });
     ui.add_space(14.0);
+    closed
 }
 
 enum Click {

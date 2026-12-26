@@ -3,6 +3,15 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-26: Open in A Real Engine
+
+- The page of the library has a button "Open in A Real Engine" (Taskitty 286, LIB-12). It is a link such as `arealengine://library/locked-door`, which the installer registers and
+  `links.rs` follows. An open editor gets it and comes to the front, otherwise a new one opens. Without a project, the hub says what waits, and the project that opens shows it.
+  A link only shows an entry, it never adds one. Assistants have `library_show` for the same.
+- The button shows by itself with the next release, on Windows only: 0.5.0 has neither the Library tab nor the link. It has a hint for whoever has no editor yet.
+- Checked: tests; two real editors that hand over a link, also to a minimized window; pictures of the hub and the tab (`"library-link <folder>"`); the page in a browser at three sizes, with the
+  state after the release set by hand; the installer's script compiles. Not checked: an installed version whose link is clicked in a real browser.
+
 ## 2026-12-26: Tests take a quarter of the time
 
 - The editor's tests took 378 seconds and take 100 now, with all of them still there. The computer was only a third busy: they waited for each other.

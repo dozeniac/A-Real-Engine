@@ -836,6 +836,12 @@ Looks into the free asset library of the engine: things that work at once (doors
 - `kind`: Ready to play, Systems, Models, Effects, Materials, Sounds or Music. Models has the parts Things, Nature, Figures and Vehicles, which can be asked for alone.
 - `text`: One or a few words, such as door or winter. All of a kind if left out.
 
+## library_show
+
+Shows one thing from the asset library to the user, in the Library tab with its picture and what it is, without adding it. For letting them choose.
+
+- `entry`, needed: The name from library_search, such as locked-door.
+
 ## library_add
 
 Adds something from the asset library to the project, with everything it needs, into the folder library/<entry>, and puts it into the scene. Materials, sounds and music only come into the project: use them by the name in the answer. Files that are there already are never replaced. Undo takes the object away again.
@@ -4137,7 +4143,9 @@ names, so you never have to collect them.
 ## On the website
 
 The same things are on [the page of the library](https://arealengine.com/library/), where they can be
-searched, heard and downloaded as a ZIP file. The files themselves are in a
+searched, heard and downloaded as a ZIP file. On Windows, **Open in A Real Engine** shows a thing in the
+Library tab of the project that is open. If none is, open or make one, and it shows there. Nothing is
+added before you say so. The files themselves are in a
 [repository of their own](https://github.com/sysoutch/A-Real-Engine-Assets).
 
 An [assistant](https://arealengine.com/docs/assistant.md) uses the library as well: ask for "a camp by the lake with a locked

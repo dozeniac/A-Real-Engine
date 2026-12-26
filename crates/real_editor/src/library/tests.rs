@@ -179,6 +179,29 @@ fn without_a_connection_the_last_list_does() {
 }
 
 #[test]
+fn a_link_shows_an_entry_and_adds_nothing() {
+    let mut test = Test::new("link");
+    test.robot.editor.follow("arealengine://library/door");
+    test.until(|library| !library.is_finding());
+    assert_eq!(test.library().shown.picked.as_deref(), Some("door"));
+    assert!(!test.folder.join("project/library/door").exists());
+    // One that is not in the list: it is looked for once more, then said.
+    test.robot.editor.follow("arealengine://library/zebra");
+    test.until(|library| !library.is_finding());
+    assert_eq!(test.library().shown.picked, None);
+
+    // In the hub it waits for a project.
+    let project = test.folder.join("project");
+    test.robot.editor.workspace = None;
+    test.robot.editor.follow("arealengine://library/door");
+    test.robot.wait(1);
+    assert_eq!(test.robot.editor.hub.kept_entry.as_deref(), Some("door"));
+    test.robot.editor.open(&project);
+    assert_eq!(test.robot.editor.hub.kept_entry, None);
+    assert!(test.library().is_finding());
+}
+
+#[test]
 fn an_assistant_finds_and_adds() {
     let mut test = Test::new("assistant");
     let mut ask = |tool: &str, arguments: Value| {

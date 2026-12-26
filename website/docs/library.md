@@ -86,7 +86,9 @@ names, so you never have to collect them.
 ## On the website
 
 The same things are on [the page of the library](https://arealengine.com/library/), where they can be
-searched, heard and downloaded as a ZIP file. The files themselves are in a
+searched, heard and downloaded as a ZIP file. On Windows, **Open in A Real Engine** shows a thing in the
+Library tab of the project that is open. If none is, open or make one, and it shows there. Nothing is
+added before you say so. The files themselves are in a
 [repository of their own](https://github.com/sysoutch/A-Real-Engine-Assets).
 
 An [assistant](assistant.md) uses the library as well: ask for "a camp by the lake with a locked

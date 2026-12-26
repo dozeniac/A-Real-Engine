@@ -463,6 +463,14 @@ pub(super) const TOOLS: &[Tool] = &[
         run: library::search,
     },
     Tool {
+        name: "library_show",
+        about: "Shows one thing from the asset library to the user, in the Library tab with its picture and what it is, without adding it. For letting them choose.",
+        input: r#""properties": {
+            "entry": {"type": "string", "description": "The name from library_search, such as locked-door."}
+        }, "required": ["entry"]"#,
+        run: library::show,
+    },
+    Tool {
         name: "library_add",
         about: "Adds something from the asset library to the project, with everything it needs, into the folder library/<entry>, and puts it into the scene. Materials, sounds and music only come into the project: use them by the name in the answer. Files that are there already are never replaced. Undo takes the object away again.",
         input: r#""properties": {
@@ -1193,6 +1201,12 @@ fn status(context: &mut Context, _: &Value) -> Answer {
             format!("A Real Engine {version}. No project is open, the editor shows its hub.");
         if let Some(problem) = &context.editor.hub.problem {
             let _ = write!(text, "\nThe hub says: {problem}");
+        }
+        if let Some(entry) = &context.editor.hub.kept_entry {
+            let _ = write!(
+                text,
+                "\nThe user came from a link to `{entry}` of the library. It is shown when a project is open."
+            );
         }
         if let Some(news) = context.editor.hub.updates.borrow().for_assistant() {
             let _ = write!(text, "\n{news}");

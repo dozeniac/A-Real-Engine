@@ -168,6 +168,7 @@ impl Editor {
                 self.dock = layout();
                 self.dock_size = None;
                 self.hub.opened(folder, made);
+                self.show_kept_entry();
             }
             Err(problem) => {
                 log::error!("{problem}");

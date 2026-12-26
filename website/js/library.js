@@ -265,6 +265,17 @@
     button.disabled = false;
   }
 
+  // The installer teaches Windows what these links mean. A page cannot see whether
+  // something opened, so it says what is needed either way.
+  const canOpen = () => shop.dataset.library === "tab" && navigator.userAgent.includes("Windows");
+  const openButton = (entry) => make("a", {
+    class: "button", href: `arealengine://library/${entry.id}`,
+    onclick: () => { sheet.querySelector(".not-opened").hidden = false; },
+  }, icon("open"), "Open in A Real Engine");
+  const notOpened = () => make("p", { class: "not-opened", role: "status", hidden: true },
+    "Nothing opened? It needs the newest version of A Real Engine. ",
+    make("a", { href: `${isOwnHost ? HOME : "../"}#start` }, "Get it for free"), ", then click again.");
+
   const shown = () => byId(decodeURIComponent(location.hash.slice(1)));
   const line = (name, ...words) => make("li", {}, icon(name), make("span", {}, ...words));
   function show(entry) {
@@ -273,7 +284,7 @@
     const needs = (card.needs ?? []).map(byId).filter(Boolean);
     const bytes = [...withNeeds(entry)].flatMap(({ files }) => files).reduce((sum, file) => sum + file.bytes, 0);
     const size = bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1e6).toFixed(1)} MB`;
-    const get = make("button", { type: "button", class: "button", onclick: () => download(entry, get) }, icon("download"), "Download");
+    const get = make("button", { type: "button", class: canOpen() ? "button second" : "button", onclick: () => download(entry, get) }, icon("download"), "Download");
     sheet.replaceChildren(
       make("button", { type: "button", class: "leave", "aria-label": "Close", onclick: () => sheet.close() }, icon("close")),
       make("div", { class: "entry-picture" }, make("div", { class: "picture" }, picture(entry, false)), looks(entry)),
@@ -281,7 +292,8 @@
         make("p", { class: "label" }, icon(KINDS[card.kind]?.[1] ?? "cube"), KINDS[card.kind]?.[0] ?? card.kind),
         make("h2", { id: "entry-name" }, card.name),
         make("p", { class: "about" }, card.about),
-        make("div", { class: "actions" }, get, isHeard(entry) ? listenButton(entry, "Listen", "button second") : null),
+        make("div", { class: "actions" }, canOpen() ? openButton(entry) : null, get, isHeard(entry) ? listenButton(entry, "Listen", "button second") : null),
+        canOpen() ? notOpened() : null,
         make("ul", { class: "entry-lines" },
           shop.dataset.library === "soon"
             ? line("storefront", "The next version of the editor puts it into your game with two clicks, in its Library tab.")

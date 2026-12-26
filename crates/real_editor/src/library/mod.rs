@@ -24,13 +24,13 @@ use serde::{Deserialize, Serialize};
 
 pub use build::build;
 use entry::Index;
-pub use entry::{Entry, Kind, Shelf};
+pub use entry::{is_id, Entry, Kind, Shelf};
 use entry::{Listed, FOLDER};
 use fetch::{Job, Source, Store, Wanted};
 pub use view::DraggedEntry;
 
 use crate::document::Id;
-use crate::workspace::Workspace;
+use crate::workspace::{Tab, Workspace};
 
 const CREDITS: &str = "credits.json";
 /// The file with the credits that lies beside an exported game.
@@ -87,7 +87,15 @@ pub struct Library {
     /// Those that are on their way.
     asked: Vec<Wanted>,
 
+    /// An entry that is shown as soon as the list has it.
+    looked_for: Option<LookedFor>,
     pub shown: view::Shown,
+}
+
+struct LookedFor {
+    id: String,
+    /// The list was not new enough, so it was asked for once more.
+    again: bool,
 }
 
 /// What was added.
@@ -151,6 +159,7 @@ impl Library {
             getting: None,
             given_up: HashSet::new(),
             asked: Vec::new(),
+            looked_for: None,
             shown: Default::default(),
         }
     }
@@ -181,6 +190,36 @@ impl Library {
 
     pub fn problem(&self) -> Option<&str> {
         self.problem.as_deref()
+    }
+
+    /// Whether an entry is still looked for, to be shown.
+    pub fn is_finding(&self) -> bool {
+        self.looked_for.is_some()
+    }
+
+    /// Picks the entry that is looked for, or says why that does not work.
+    fn find(&mut self) -> Option<String> {
+        if self.is_looking() {
+            return None;
+        }
+        let LookedFor { id, again } = self.looked_for.take()?;
+        if self
+            .index
+            .as_ref()
+            .is_some_and(|index| index.get(&id).is_some())
+        {
+            self.shown.reveal = true;
+            self.shown.picked = Some(id);
+            return None;
+        }
+        // The tab itself says why there is no list.
+        self.index.as_ref()?;
+        if !again {
+            self.look_again();
+            self.looked_for = Some(LookedFor { id, again: true });
+            return None;
+        }
+        Some(format!("The library has no {id}"))
     }
 
     /// The entry that is on its way, and how much of it is here, from 0 to 1.
@@ -406,6 +445,20 @@ impl Workspace {
         self.project.path(&entry.main()).exists()
     }
 
+    /// Opens the Library tab with this entry in it.
+    pub fn show_entry(&mut self, id: &str) {
+        self.show = Some(Tab::Library);
+        let shown = &mut self.library.shown;
+        shown.shelf = Shelf::Everything;
+        shown.search.clear();
+        shown.picked = None;
+        self.library.open();
+        self.library.looked_for = Some(LookedFor {
+            id: id.into(),
+            again: false,
+        });
+    }
+
     /// Adds an entry with everything it needs. Files that are not on this
     /// computer yet are fetched first, so it may take a moment: then
     /// `library.added` tells what became of it.
@@ -436,6 +489,9 @@ impl Workspace {
     /// Goes on with what is under way. Called with every frame.
     pub fn work_on_library(&mut self, context: &Context, delta: f32) {
         self.library.finish_look();
+        if let Some(problem) = self.library.find() {
+            self.say(problem);
+        }
         self.library.get_pictures(context);
         self.library.keep_playing(delta);
         let end = self.library.adding.as_ref();

@@ -147,6 +147,7 @@ things that already work: `locked-door`, `key`, `coin`, `treasure-chest`, `movin
 `melt-gun` is a stand from which the player takes a gun that melts rock in four ways, with crosshair, buttons for fingers and both
 camera views. `library/melt-gun/gun.prefab.ron` is the gun alone, for a player who has it from the start. All of it may be used in games that are sold.
 
+- `library_show` with an `entry` shows it to the user with its picture and adds nothing, for when they should choose.
 - `library_add` with the `entry` and a `position` copies the files into `library/<entry>/` and puts the thing there, with all it
   needs. Its answer names the files and the new object. Materials, sounds and songs only come into the project: use the name from the answer.
 - The ready-made scripts look for an object named `Player`. Set `who` in the object's `Scripts` values for another one.

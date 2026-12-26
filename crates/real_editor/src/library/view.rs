@@ -42,6 +42,8 @@ pub struct Shown {
     pub shelf: Shelf,
     pub search: String,
     pub picked: Option<String>,
+    /// The picked one comes into sight.
+    pub reveal: bool,
     /// How wide the pictures are.
     pub size: f32,
     /// The low-poly look instead of the stylized one.
@@ -54,6 +56,7 @@ impl Default for Shown {
             shelf: Shelf::Everything,
             search: String::new(),
             picked: None,
+            reveal: false,
             size: 144.0,
             low: false,
         }
@@ -286,8 +289,11 @@ impl Workspace {
         self.spots.push((format!("entry {}", entry.id), rect));
         let name = &entry.card.name;
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
+        let chosen = self.library.shown.picked.as_deref() == Some(&entry.id);
+        if chosen && std::mem::take(&mut self.library.shown.reveal) {
+            ui.scroll_to_rect(rect, Some(egui::Align::Center));
+        }
         if ui.is_rect_visible(rect) {
-            let chosen = self.library.shown.picked.as_deref() == Some(&entry.id);
             self.paint_card(ui, rect, &response, entry, chosen);
         }
         if response.drag_started() {

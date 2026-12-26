@@ -79,6 +79,13 @@ Source: "..\games\coin_rush\*"; DestDir: "{app}\examples\Coin rush"; Excludes: "
 [Icons]
 Name: "{autoprograms}\A Real Engine"; Filename: "{app}\real_editor.exe"; Comment: "Make 2D and 3D games"
 Name: "{autodesktop}\A Real Engine"; Filename: "{app}\real_editor.exe"; Tasks: desktopicon
+
+; Links of the website, such as arealengine://library/locked-door, open the editor.
+[Registry]
+Root: HKA; Subkey: "Software\Classes\arealengine"; ValueType: string; ValueData: "A Real Engine"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\arealengine"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\arealengine\DefaultIcon"; ValueType: string; ValueData: "{app}\real_editor.exe,0"
+Root: HKA; Subkey: "Software\Classes\arealengine\shell\open\command"; ValueType: string; ValueData: """{app}\real_editor.exe"" --link ""%1"""
 #endif
 
 [Run]

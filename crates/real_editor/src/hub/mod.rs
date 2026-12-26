@@ -62,6 +62,9 @@ pub struct Hub {
     pub place: String,
     /// Why a project could not be opened or made.
     pub problem: Option<String>,
+    /// Something from the library that a link leads to. It is shown as soon as
+    /// a project is open.
+    pub kept_entry: Option<String>,
     pub search: String,
     /// A choice that was clicked although it does not fit, and why it does not.
     refused: Option<(&'static str, &'static str)>,
@@ -97,6 +100,7 @@ impl Hub {
             recent,
             recipe: Recipe::new(&name, Kind::ThreeD, Game::Platformer),
             problem: None,
+            kept_entry: None,
             search: String::new(),
             refused: None,
             summary: None,
@@ -135,6 +139,12 @@ impl Hub {
     /// Shows this picture with the project from now on.
     pub fn picture_of(&mut self, project: &Path, picture: image::RgbaImage) {
         self.portraits.keep(project, picture, self.recent.quiet);
+    }
+
+    /// Asks for a project to show this entry in.
+    pub fn keep_entry(&mut self, id: String) {
+        self.kept_entry = Some(id);
+        self.page = Page::Projects;
     }
 
     /// Back from the editor.

@@ -481,6 +481,10 @@ pub fn save_part(folder: &Path, part: &str, setup: fn(&mut App)) -> Result<(), S
             let shop = Path::new(&some["library-camp ".len()..]);
             library::camp(&mut robot, shop, folder)
         }
+        some if some.starts_with("library-link ") => {
+            let shop = Path::new(&some["library-link ".len()..]);
+            library::link(&mut robot, shop, folder)
+        }
         some if some.starts_with("library-systems ") => {
             let shop = Path::new(&some["library-systems ".len()..]);
             library_systems::tour(&mut robot, shop, folder)

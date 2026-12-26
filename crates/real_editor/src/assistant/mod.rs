@@ -40,6 +40,7 @@ use real_mcp::{text_result, tools_file, Door};
 use serde_json::{json, Value};
 
 use crate::editor::Editor;
+use crate::links;
 use crate::opening::Opening;
 use crate::screen::{photo, Screen};
 
@@ -197,6 +198,8 @@ pub struct Assistant {
     later: Vec<(Instant, String, Sender<Value>)>,
     pictures: Vec<Wanted>,
     waiting: Vec<(Waiting, Sender<Value>)>,
+    /// A link was opened, and the user wants to see where it leads.
+    pub wants_front: bool,
 }
 
 fn random_key() -> String {
@@ -244,6 +247,7 @@ impl Assistant {
             later: Vec::new(),
             pictures: Vec::new(),
             waiting: Vec::new(),
+            wants_front: false,
         })
     }
 
@@ -305,6 +309,13 @@ impl Assistant {
             called();
         }
         while let Ok(request) = self.requests.try_recv() {
+            // The user clicked on it, so it does not count as the assistant's work.
+            if request.tool == links::CALL {
+                editor.follow(request.arguments["link"].as_str().unwrap_or_default());
+                self.wants_front = true;
+                request.answer.send(text_result("It is shown.", false)).ok();
+                continue;
+            }
             called();
             let outcome = call(editor, &mut self.state, &request.tool, &request.arguments);
             match outcome {

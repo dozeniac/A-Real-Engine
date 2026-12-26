@@ -93,13 +93,16 @@ struct Shell {
     splash: Option<(Splash, u32)>,
 }
 
-pub fn run(setup: fn(&mut App), project: Option<&Path>) -> Result<(), String> {
+pub fn run(setup: fn(&mut App), project: Option<&Path>, link: Option<&str>) -> Result<(), String> {
     let context = egui::Context::default();
     style(&context);
     let mut editor = Editor::new(setup, false);
     let splash = Splash::show(editor.hub.look_of_logo.hue);
     if let Some(folder) = project {
         editor.begin(folder, None);
+    }
+    if let Some(link) = link {
+        editor.follow(link);
     }
     let assistant = Assistant::open()
         .map_err(|problem| log::warn!("{problem}"))
@@ -501,6 +504,12 @@ impl ApplicationHandler for Shell {
         // is minimized and nothing is drawn.
         if let Some(assistant) = &mut self.assistant {
             assistant.work(&mut self.editor);
+            let wanted = std::mem::take(&mut assistant.wants_front);
+            if let (true, Some(graphics)) = (wanted, &self.graphics) {
+                graphics.window.set_minimized(false);
+                graphics.window.focus_window();
+                self.touched = Instant::now();
+            }
         }
         // An assistant can close a minimized editor, which draws no frame
         // that would notice.

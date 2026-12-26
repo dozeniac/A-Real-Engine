@@ -32,6 +32,7 @@ mod inspector;
 mod interface;
 mod kinds;
 mod library;
+mod links;
 mod live;
 mod logo;
 mod new_model;
@@ -90,20 +91,20 @@ pub fn run_alone() {
 /// <folder>` writes the project as a game for Windows without opening a
 /// window, and with `web` as a last word as one for browsers. `--updated` is
 /// what the installer opens the editor with after an update: the project that
-/// was open before opens again.
+/// was open before opens again. `--link <address>` shows what a link of the
+/// website leads to, in the editor that is open if there is one.
 pub fn run(setup: fn(&mut App)) {
     HAS_OWN_RUST.store(true, Ordering::Relaxed);
     start(setup);
 }
 
 /// Opens the window. If that is not possible, a message says why.
-fn open(setup: fn(&mut App), project: Option<&Path>) -> Result<(), String> {
-    real_engine::start_safely(env!("CARGO_PKG_VERSION"), || shell::run(setup, project)).map_err(
-        |error| {
-            let text = format!("The editor could not start.\n\n{error}");
-            real_engine::end_with("A Real Engine", &text)
-        },
-    )
+fn open(setup: fn(&mut App), project: Option<&Path>, link: Option<&str>) -> Result<(), String> {
+    let run = || shell::run(setup, project, link);
+    real_engine::start_safely(env!("CARGO_PKG_VERSION"), run).map_err(|error| {
+        let text = format!("The editor could not start.\n\n{error}");
+        real_engine::end_with("A Real Engine", &text)
+    })
 }
 
 fn start(setup: fn(&mut App)) {
@@ -129,10 +130,12 @@ fn start(setup: fn(&mut App)) {
         ["--updated"] => {
             let note = real_mcp::Update::read();
             let project = note.and_then(|note| note.project);
-            open(setup, project.as_deref().map(Path::new))
+            open(setup, project.as_deref().map(Path::new), None)
         }
-        [project] => open(setup, Some(Path::new(project))),
-        [] => open(setup, None),
+        // From the website, see `installer/real-engine.iss`.
+        ["--link", link] => links::open(setup, link),
+        [project] => open(setup, Some(Path::new(project)), None),
+        [] => open(setup, None, None),
         _ => Err(
             "usage: real_editor [project folder], or real_editor --export <project folder> <folder> [web]"
                 .into(),

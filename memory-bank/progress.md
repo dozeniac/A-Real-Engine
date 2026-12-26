@@ -8,8 +8,8 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 - The editor and games run on a real Linux with Wayland (SHIP-11). Wayland can name formats with 16 bits per color first, and the window took one: colors
   were pale, and the editor stopped soon after a project was opened, when it made the picture for the hub. Windows now take a format with four bytes per pixel.
   The editor also crashed whenever it was closed, because the clipboard outlived the connection to Wayland. Fixed.
-  Checked on Arch Linux with Hyprland and Intel graphics: the editor with and without a project, also over X11, closing it, and Coin rush in the player.
-  Not checked: other desktops and graphics cards, sound, gamepads, and the same change on Windows.
+  Checked on Arch Linux with Hyprland and Intel graphics: the editor with and without a project, also over X11, closing it, Play with music and sounds, and Coin rush in the player.
+  Not checked: other desktops and graphics cards, gamepads, and the same change on Windows.
 - Exports from Linux were tried for the first time (SHIP-11), after merging `main`. `installer/players.sh` also fetches .NET for browsers, and the paths in the
   C code of Lua and JavaScript no longer name the user's folder in the player for Windows. The library works on Linux: its checksums came from Windows only.
   Checked: Coin rush in Lua and in C# exported for Linux and started, and for browsers and played in Chrome with WebGL. Coin rush for Windows is built with MinGW.

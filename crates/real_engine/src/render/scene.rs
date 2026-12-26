@@ -114,6 +114,11 @@ pub struct Camera {
     pub clear: Option<Vec4>,
     /// Draw the environment's sky instead of the clear color.
     pub sky: bool,
+    /// Shows only what is above this plane of the world, such as what lies behind a
+    /// portal. The camera has to be below it. Effects that need the depth of the
+    /// scene are left out then. For the numbers see [`Material::cuts`].
+    #[serde(skip)]
+    pub near_plane: Option<Vec4>,
 }
 
 impl Default for Camera {
@@ -133,6 +138,7 @@ impl Camera {
             order: 0,
             clear: Some(Vec4::new(0.0, 0.0, 0.0, 1.0)),
             sky: true,
+            near_plane: None,
         }
     }
 
@@ -146,7 +152,27 @@ impl Camera {
             order: 0,
             clear: Some(srgb(0.1, 0.11, 0.14)),
             sky: false,
+            near_plane: None,
         }
+    }
+
+    /// From the world to the picture, for a camera at `place`. With a
+    /// [`Self::near_plane`], that is where the picture begins.
+    pub(super) fn sight(&self, aspect: f32, place: Mat4) -> Mat4 {
+        let plain = self.matrix(aspect) * place.inverse();
+        let Some(plane) = self.near_plane else {
+            return plain;
+        };
+        // The farthest corner of the picture stays the farthest.
+        let seen = place.transpose() * plane;
+        let corner = Vec4::new(seen.x.signum(), seen.y.signum(), 1.0, 1.0);
+        let reach = plane.dot(plain.inverse() * corner);
+        if reach <= 0.0 {
+            return plain;
+        }
+        let mut rows = plain.transpose();
+        rows.z_axis = plane / reach;
+        rows.transpose()
     }
 
     pub fn matrix(&self, aspect: f32) -> Mat4 {
@@ -265,7 +291,7 @@ pub enum Transparency {
     None,
     /// Holes where alpha is below this limit, for leaves and fences.
     Cutout(f32),
-    /// See-through, for glass. Casts no shadow.
+    /// See-through, for glass. Casts no shadow without [`FullShadow`].
     Blend,
 }
 
@@ -348,6 +374,19 @@ pub struct Material {
     /// here is as the file says.
     pub values: BTreeMap<String, ShaderValue>,
     pub images: BTreeMap<String, Handle<Image>>,
+    /// What a [`ShaderProgram`](super::ShaderProgram) reads, in its own order.
+    pub numbers: Vec<Vec4>,
+    /// See-through things add their light to what is behind them, instead of
+    /// covering it. Only for those with a [`ShaderProgram`](super::ShaderProgram).
+    pub adds: bool,
+    /// See-through things hide what is drawn after them and lies behind them,
+    /// also their own back. Others show all their sides through each other.
+    pub covers: bool,
+    /// Its shadow is that of the shape without its own shader, whatever that
+    /// moves or cuts away.
+    pub plain_shadow: bool,
+    /// No shadow falls on it, not even its own.
+    pub no_shadows: bool,
     /// How often its images repeat across and down, and how far they are
     /// moved, as shares of their size.
     pub uv: Vec4,
@@ -357,10 +396,18 @@ pub struct Material {
     /// Drawn over everything else, even what is in front of it. For
     /// [`Surface::Lit`] and [`Surface::Toon`].
     pub on_top: bool,
+    /// Planes that cut it, for [`Surface::Lit`] and [`Surface::Toon`]: what is below
+    /// one of them is left out, such as the drink above its level in a glass. X, Y and
+    /// Z are the direction of a plane in the world, and W is how far the world's
+    /// middle is above it. The first [`Material::MOST_CUTS`] count.
+    pub cuts: Vec<Vec4>,
+    /// Pulls it nearer to the camera when both lie in the same place, such as a mark on
+    /// a wall: by its slope, and by the smallest steps of depth. Below zero is nearer.
+    pub depth_offset: Vec2,
 }
 
 /// Surfaces rougher than this mirror nothing. Also in `shader.wgsl`.
-const MIRROR_ROUGHEST: f32 = 0.45;
+pub(super) const MIRROR_ROUGHEST: f32 = 0.45;
 
 impl Material {
     /// Whether it shows mirror images of other things, and so must be drawn
@@ -382,7 +429,8 @@ impl Material {
             self.surface,
             Surface::Lit | Surface::Toon | Surface::SnowIce | Surface::Rock | Surface::Melt
         );
-        solid && self.outline.w > 0.0 && self.transparency == Transparency::None
+        let whole = self.transparency == Transparency::None && !self.is_cut();
+        solid && self.outline.w > 0.0 && whole
     }
 
     /// Drawn like a cartoon: a light color, a colored shade with a crisp edge,
@@ -446,10 +494,25 @@ impl Material {
             shader: None,
             values: BTreeMap::new(),
             images: BTreeMap::new(),
+            numbers: Vec::new(),
+            adds: false,
+            covers: false,
+            plain_shadow: false,
+            no_shadows: false,
             uv: Vec4::new(1.0, 1.0, 0.0, 0.0),
             uv_slant: Vec2::ZERO,
             on_top: false,
+            cuts: Vec::new(),
+            depth_offset: Vec2::ZERO,
         }
+    }
+
+    /// How many planes can cut a material.
+    pub const MOST_CUTS: usize = 4;
+
+    /// Whether planes cut it.
+    pub(super) fn is_cut(&self) -> bool {
+        matches!(self.surface, Surface::Lit | Surface::Toon) && !self.cuts.is_empty()
     }
 
     /// Turns its images around their middle, counterclockwise, in radians.
@@ -578,6 +641,11 @@ impl Material {
             shader: None,
             values: BTreeMap::new(),
             images: BTreeMap::new(),
+            numbers: Vec::new(),
+            adds: false,
+            covers: false,
+            plain_shadow: false,
+            no_shadows: false,
             ..self.clone()
         }
     }
@@ -684,6 +752,28 @@ impl Default for Sprite {
             flip_y: false,
             unlit: false,
         }
+    }
+}
+
+/// For worlds seen from above: of the sprites with this at the same Z, whoever stands
+/// lower in the picture is in front. So one walks behind a tree and in front of it.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+#[require(Sprite)]
+#[serde(default)]
+pub struct SpriteFoot {
+    /// How far below the middle of the object it stands on the ground, in meters.
+    pub below: f32,
+}
+
+impl SpriteFoot {
+    /// By how much Z it can move at most, so that it stays in its layer.
+    pub const MOST: f32 = 0.2;
+    /// For every meter up.
+    const STEP: f32 = 0.001;
+
+    /// How much further back a sprite is drawn whose object is at this height.
+    pub(super) fn back(self, y: f32) -> f32 {
+        ((y - self.below) * Self::STEP).clamp(-Self::MOST, Self::MOST)
     }
 }
 
@@ -808,6 +898,22 @@ pub struct Tint(pub Vec4);
 /// An object that is shown but casts no shadow.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
 pub struct NoShadow;
+
+/// A see-through object that casts the shadow of a solid one, such as a bottle
+/// of dark glass. Others that are see-through cast none.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
+pub struct FullShadow;
+
+/// An object that casts a shadow but is not shown itself: a simple shape in
+/// place of many small ones, or a player who only sees the own shadow.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
+pub struct OnlyShadow;
+
+/// An object that keeps all its triangles however far away it is. Others get
+/// fewer of them, see [`Culling::steps`]. For what lies right below something
+/// else, such as a can and its label: a rougher can would poke through.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
+pub struct AllTriangles;
 
 /// Light from everywhere and fog that do not come from the [`Environment`]'s
 /// sky. For worlds with rules of their own, such as those of three.js scripts.
@@ -1305,6 +1411,11 @@ pub enum ArtStyle {
     /// theirs. Everything else looks as in [`ArtStyle::Stylized`].
     PixelArt,
 }
+
+/// Whether the finished picture is made of colored letters, as on an old terminal. It
+/// goes with every [`ArtStyle`]. The interface stays as it is, so that it can be read.
+#[derive(Resource, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Ascii(pub bool);
 
 impl ArtStyle {
     pub const ALL: [Self; 3] = [Self::Stylized, Self::LowPoly, Self::PixelArt];

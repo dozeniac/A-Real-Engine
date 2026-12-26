@@ -53,7 +53,8 @@ fn no_problems(recipe: &Recipe, when: &str) {
 /// The game of a recipe, ready to run without a window or sound.
 fn game(recipe: &Recipe) -> App {
     let texts = files(recipe).expect("the recipe is valid");
-    let mut files: Vec<(String, Vec<u8>)> = super::files::tiles(&texts)
+    let mut files: Vec<(String, Vec<u8>)> = super::binary_files(&texts)
+        .into_iter()
         .map(|(name, bytes)| (name.into(), bytes.into()))
         .collect();
     let texts = texts.into_iter();
@@ -72,6 +73,90 @@ fn game(recipe: &Recipe) -> App {
     }
     app
 }
+
+/// Every project that can be chosen for computers, with scripts of this language.
+fn all(language: Language) -> Vec<Recipe> {
+    let mut recipes = Recipe::all(Platform::Desktop);
+    for recipe in &mut recipes {
+        if recipe.game != Game::Empty {
+            recipe.language = language;
+        }
+    }
+    recipes
+}
+
+fn recipe(kind: Kind, game: Game, language: Language) -> Recipe {
+    let mut recipe = Recipe::new("Test", kind, game);
+    recipe.language = language;
+    recipe
+}
+
+/// Tests in one language, in a module of their own.
+macro_rules! in_language {
+    ($module:ident, $language:ident, $($test:ident),*) => {
+        mod $module {
+            use super::Language;
+
+            $(#[test]
+            fn $test() {
+                if Language::$language == Language::CSharp && !real_script::dotnet::can_compile() {
+                    println!("C# is not checked, because the .NET SDK is missing");
+                    return;
+                }
+                super::$test(Language::$language);
+            })*
+        }
+    };
+}
+
+macro_rules! in_every_language {
+    ($($test:ident),* $(,)?) => {
+        in_language!(lua, Lua, $($test),*);
+        in_language!(javascript, JavaScript, $($test),*);
+        in_language!(csharp, CSharp, $($test),*);
+    };
+}
+
+// JavaScript is made from TypeScript, so this one is about the types.
+in_language!(
+    typescript,
+    TypeScript,
+    every_project_runs_and_its_player_can_be_moved
+);
+in_language!(
+    lua_phones,
+    Lua,
+    phones_are_played_with_several_fingers,
+    every_project_for_phones_runs_too
+);
+in_language!(
+    javascript_phones,
+    JavaScript,
+    phones_are_played_with_several_fingers,
+    every_project_for_phones_runs_too
+);
+in_language!(
+    csharp_phones,
+    CSharp,
+    phones_are_played_with_several_fingers,
+    every_project_for_phones_runs_too
+);
+in_language!(javascript_alike, JavaScript, plays_like_lua);
+in_language!(csharp_alike, CSharp, plays_like_lua);
+
+in_every_language![
+    every_project_runs_and_its_player_can_be_moved,
+    karts_roll_and_steer,
+    planes_take_off_and_come_back_after_a_crash,
+    players_choose_their_car,
+    players_jump_where_there_is_gravity,
+    shooters_remove_targets,
+    crates_are_pushed_until_something_is_in_the_way,
+    coins_are_collected,
+    a_hybrid_changes_everything_while_it_is_played,
+    the_level_of_tiles_can_be_finished,
+    a_slime_finds_the_player_behind_a_wall,
+];
 
 fn run(app: &mut App, frames: u32) {
     for _ in 0..frames {
@@ -105,17 +190,21 @@ fn with_touch(mut recipe: Recipe) -> Recipe {
     recipe
 }
 
-#[test]
-fn every_project_runs_and_its_player_can_be_moved() {
-    watch_problems();
-    let recipes = Recipe::all(Platform::Desktop);
+fn every_project_runs_and_its_player_can_be_moved(language: Language) {
+    let recipes = all(language);
     // Every kind has every game, and nothing is offered twice.
-    assert_eq!(recipes.len(), 50);
-    for recipe in recipes
-        .iter()
-        .cloned()
-        .chain(recipes.iter().cloned().map(with_touch))
-    {
+    let without_scripts = 2;
+    assert_eq!(recipes.len(), 55 + without_scripts);
+    can_be_played(recipes);
+}
+
+fn every_project_for_phones_runs_too(language: Language) {
+    can_be_played(all(language).into_iter().map(with_touch));
+}
+
+fn can_be_played(recipes: impl IntoIterator<Item = Recipe>) {
+    watch_problems();
+    for recipe in recipes {
         let mut app = game(&recipe);
         run(&mut app, 90);
         no_problems(&recipe, "while standing still");
@@ -157,20 +246,71 @@ fn every_project_runs_and_its_player_can_be_moved() {
     }
 }
 
+/// Every object with its place, and every text, after pressing a bit of everything.
+fn seen_while_playing(recipe: &Recipe) -> Vec<String> {
+    let mut app = game(recipe);
+    run(&mut app, 30);
+    let mut seen = Vec::new();
+    for key in [
+        KeyCode::KeyD,
+        KeyCode::Space,
+        KeyCode::KeyV,
+        KeyCode::KeyL,
+        KeyCode::KeyW,
+        KeyCode::KeyC,
+        KeyCode::Enter,
+        KeyCode::KeyR,
+    ] {
+        hold(&mut app, key, 14);
+        for button in [MouseButton::Left, MouseButton::Right] {
+            app.world.resource_mut::<Input>().set_mouse(button, true);
+            run(&mut app, 2);
+            app.world.resource_mut::<Input>().set_mouse(button, false);
+            run(&mut app, 1);
+        }
+        let world = &mut app.world;
+        let mut all = world.query::<(&Name, &Transform, Option<&real_ui::UiText>)>();
+        let mut now: Vec<String> = all
+            .iter(world)
+            .map(|(name, at, text)| {
+                // Not all languages count with the same accuracy.
+                let place = (at.translation * 10.0).round() / 10.0 + Vec3::ZERO;
+                let text = text.map(|text| text.text.as_str()).unwrap_or_default();
+                format!("{key:?} {} {place} {text}", name.as_str())
+            })
+            .collect();
+        now.sort();
+        seen.extend(now);
+    }
+    no_problems(recipe, "while comparing");
+    seen
+}
+
+fn plays_like_lua(language: Language) {
+    watch_problems();
+    for other in all(language) {
+        let mut lua = other.clone();
+        lua.language = Language::Lua;
+        let (wanted, found) = (seen_while_playing(&lua), seen_while_playing(&other));
+        let differ: Vec<_> = wanted.iter().zip(&found).filter(|(a, b)| a != b).collect();
+        assert!(
+            differ.is_empty() && wanted.len() == found.len(),
+            "{}: {} of {} differ, such as {:#?}",
+            other.slug(),
+            differ.len(),
+            wanted.len(),
+            &differ[..differ.len().min(6)]
+        );
+    }
+}
+
 #[test]
 fn a_jump_and_run_made_of_nodes_plays_like_the_one_in_lua() {
     watch_problems();
-    let fits = |recipe: &Recipe| {
-        Language::Nodes
-            .problem(recipe.game, recipe.camera)
-            .is_none()
-    };
-    let recipes: Vec<Recipe> = Recipe::all(Platform::Desktop)
-        .into_iter()
-        .filter(fits)
-        .collect();
-    // From the side in 2D, first person, and from three angles.
-    assert_eq!(recipes.len(), 5);
+    let mut recipes = Recipe::all(Platform::Desktop);
+    recipes.retain(|recipe| Language::Nodes.problem(recipe.game).is_none());
+    // From the side in 2D, first person, from three angles, and those with both.
+    assert_eq!(recipes.len(), 8);
     for lua in recipes
         .iter()
         .cloned()
@@ -189,6 +329,22 @@ fn a_jump_and_run_made_of_nodes_plays_like_the_one_in_lua() {
             seen.push(player(&mut app));
             hold(&mut app, KeyCode::Space, 14);
             seen.extend([player(&mut app), places(&mut app, "Camera")[0]]);
+            // To the other camera and back, where there are two.
+            for _ in 0..2 {
+                hold(&mut app, KeyCode::KeyV, 2);
+                // Cameras catch up in their own time.
+                run(&mut app, 150);
+                seen.push(places(&mut app, "Camera")[0]);
+                seen.push(places(&mut app, "Body").first().map_or(Vec3::ZERO, |_| {
+                    let world = &mut app.world;
+                    let mut all = world.query::<(&Name, &Transform)>();
+                    let mut all = all.iter(world);
+                    all.find(|(name, _)| name.as_str() == "Body")
+                        .unwrap()
+                        .1
+                        .scale
+                }));
+            }
             run(&mut app, 60);
             // One coin is right where the player is.
             let coin = places(&mut app, "Coin")[0];
@@ -221,15 +377,23 @@ fn a_jump_and_run_made_of_nodes_plays_like_the_one_in_lua() {
     }
 }
 
-#[test]
-fn karts_roll_and_steer() {
+fn karts_roll_and_steer(language: Language) {
     watch_problems();
     let turned = |app: &mut App, wanted: &str| {
         let world = &mut app.world;
-        let mut named = world.query::<(&Name, &Transform)>();
-        let (_, part) = named
+        // Parked cars have the same parts.
+        let players = |mut part: Entity| {
+            while let Some(parent) = world.get::<ChildOf>(part) {
+                part = parent.parent();
+            }
+            world
+                .get::<Name>(part)
+                .is_some_and(|name| name.as_str() == "Player")
+        };
+        let mut named = world.try_query::<(Entity, &Name, &Transform)>().unwrap();
+        let (.., part) = named
             .iter(world)
-            .find(|(name, _)| name.as_str() == wanted)
+            .find(|(part, name, _)| name.as_str() == wanted && players(*part))
             .unwrap_or_else(|| panic!("no {wanted}"));
         part.rotation
     };
@@ -240,7 +404,7 @@ fn karts_roll_and_steer() {
         "Back right wheel",
         "Steering wheel",
     ];
-    for recipe in Recipe::all(Platform::Desktop) {
+    for recipe in all(language) {
         if recipe.game != Game::Kart {
             continue;
         }
@@ -273,10 +437,9 @@ fn karts_roll_and_steer() {
     }
 }
 
-#[test]
-fn planes_take_off_and_come_back_after_a_crash() {
+fn planes_take_off_and_come_back_after_a_crash(language: Language) {
     watch_problems();
-    for recipe in Recipe::all(Platform::Desktop) {
+    for recipe in all(language) {
         if recipe.game != Game::Flying {
             continue;
         }
@@ -317,8 +480,7 @@ fn planes_take_off_and_come_back_after_a_crash() {
     }
 }
 
-#[test]
-fn players_choose_their_car() {
+fn players_choose_their_car(language: Language) {
     use real_engine::input::TouchPhase;
     use real_ui::UiState;
     watch_problems();
@@ -328,7 +490,7 @@ fn players_choose_their_car() {
         let found = named.iter(world).find(|(_, it)| it.as_str() == name);
         found.unwrap_or_else(|| panic!("no {name}")).0
     };
-    for recipe in Recipe::all(Platform::Desktop) {
+    for recipe in all(language) {
         if recipe.game != Game::Kart {
             continue;
         }
@@ -367,8 +529,7 @@ fn players_choose_their_car() {
 }
 
 /// Steers with one finger on a button while others look, shoot and jump.
-#[test]
-fn phones_are_played_with_several_fingers() {
+fn phones_are_played_with_several_fingers(language: Language) {
     use real_engine::input::TouchPhase;
     use real_ui::UiState;
     watch_problems();
@@ -389,7 +550,7 @@ fn phones_are_played_with_several_fingers() {
         let mut cameras = world.query_filtered::<&Transform, With<real_engine::prelude::Camera>>();
         cameras.single(world).unwrap().rotation
     };
-    for recipe in Recipe::all(Platform::Desktop) {
+    for recipe in all(language) {
         if !matches!(recipe.game, Game::Shooter | Game::Blocks) {
             continue;
         }
@@ -436,7 +597,7 @@ fn phones_are_played_with_several_fingers() {
                 Game::Shooter => "Shoot",
                 _ => "Build",
             };
-            if recipe.angle.is_none() {
+            if recipe.first_camera() == Some(Camera::FirstPerson) {
                 // Through the eyes: down, where there is ground within reach.
                 let at = start + Vec2::new(60.0, 230.0);
                 put(&mut app, 3, TouchPhase::Moved, at);
@@ -460,10 +621,9 @@ fn phones_are_played_with_several_fingers() {
     }
 }
 
-#[test]
-fn players_jump_where_there_is_gravity() {
+fn players_jump_where_there_is_gravity(language: Language) {
     watch_problems();
-    for recipe in Recipe::all(Platform::Desktop) {
+    for recipe in all(language) {
         let jumps = match recipe.game {
             Game::Platformer => true,
             Game::Shooter | Game::Blocks => !recipe.two_d() || recipe.angle == Some(Angle::Side),
@@ -490,12 +650,11 @@ fn players_jump_where_there_is_gravity() {
     }
 }
 
-#[test]
-fn shooters_remove_targets() {
+fn shooters_remove_targets(language: Language) {
     watch_problems();
     // The mouse is in the corner of the picture, so only some views aim at a
     // target. All of them must make bullets.
-    for recipe in Recipe::all(Platform::Desktop) {
+    for recipe in all(language) {
         if recipe.game != Game::Shooter {
             continue;
         }
@@ -514,9 +673,9 @@ fn shooters_remove_targets() {
         no_problems(&recipe, "while shooting");
     }
     // First person looks straight at a target from the start.
-    let mut recipe = Recipe::new("Test", Kind::ThreeD, Game::Shooter);
+    let mut recipe = recipe(Kind::ThreeD, Game::Shooter, language);
     recipe.camera = Some(Camera::FirstPerson);
-    recipe.angle = None;
+    recipe.settle();
     let mut app = game(&recipe);
     run(&mut app, 30);
     let targets = places(&mut app, "Target").len();
@@ -528,11 +687,10 @@ fn shooters_remove_targets() {
     no_problems(&recipe, "while hitting");
 }
 
-#[test]
-fn crates_are_pushed_until_something_is_in_the_way() {
+fn crates_are_pushed_until_something_is_in_the_way(language: Language) {
     watch_problems();
     for kind in Kind::ALL {
-        let recipe = Recipe::new("Test", kind, Game::Puzzle);
+        let recipe = recipe(kind, Game::Puzzle, language);
         let mut app = game(&recipe);
         run(&mut app, 10);
         let crates = places(&mut app, "Crate");
@@ -555,10 +713,9 @@ fn crates_are_pushed_until_something_is_in_the_way() {
     }
 }
 
-#[test]
-fn coins_are_collected() {
+fn coins_are_collected(language: Language) {
     watch_problems();
-    let recipe = Recipe::new("Test", Kind::TwoD, Game::Platformer);
+    let recipe = recipe(Kind::TwoD, Game::Platformer, language);
     let mut app = game(&recipe);
     run(&mut app, 30);
     assert_eq!(places(&mut app, "Coin").len(), 4);
@@ -577,11 +734,119 @@ fn coins_are_collected() {
     no_problems(&recipe, "while collecting");
 }
 
-/// Runs through the whole level of tiles, without getting stuck anywhere.
-#[test]
-fn the_level_of_tiles_can_be_finished() {
+/// Goes through every look and camera, stands on the same ground in all of them, and
+/// runs over all crates.
+fn a_hybrid_changes_everything_while_it_is_played(language: Language) {
     watch_problems();
-    let recipe = Recipe::new("Test", Kind::TwoD, Game::Platformer);
+    let chosen = |app: &mut App| {
+        let world = &mut app.world;
+        let mut texts = world.query::<(&Name, &real_ui::UiText)>();
+        let mut texts = texts.iter(world);
+        let found = texts.find(|(name, _)| name.as_str() == "Chosen");
+        found.unwrap().1.text.clone()
+    };
+    for kind in Kind::ALL {
+        let recipe = recipe(kind, Game::Hybrid, language);
+        let mut app = game(&recipe);
+        run(&mut app, 60);
+        let ground = player(&mut app).y;
+        let first = chosen(&mut app);
+        let mut seen = std::collections::BTreeSet::new();
+        for _ in 0..6 {
+            let before = chosen(&mut app);
+            for _ in 0..5 {
+                seen.insert(chosen(&mut app));
+                hold(&mut app, KeyCode::KeyV, 2);
+                run(&mut app, 20);
+                let now = player(&mut app).y;
+                assert!((now - ground).abs() < 0.15, "{}: {now}", chosen(&mut app));
+            }
+            hold(&mut app, KeyCode::KeyL, 2);
+            assert_ne!(chosen(&mut app), before);
+        }
+        // Four worlds with five cameras and two flat ones with two.
+        assert_eq!(seen.len(), 24, "{seen:?}");
+        assert_eq!(chosen(&mut app).split(',').next(), first.split(',').next());
+
+        // Letters belong to all worlds with depth, or to all flat ones.
+        let in_letters = |app: &mut App| {
+            let on = app.world.resource::<Ascii>().0;
+            assert_eq!(chosen(app).contains(", ASCII, "), on, "{}", chosen(app));
+            on
+        };
+        assert!(!in_letters(&mut app));
+        hold(&mut app, KeyCode::KeyT, 2);
+        assert!(in_letters(&mut app));
+        for flat_too in [false, true] {
+            for _ in 0..6 {
+                hold(&mut app, KeyCode::KeyL, 2);
+                let flat = ["2D, ", "Pixel art, "]
+                    .iter()
+                    .any(|look| chosen(&mut app).starts_with(look));
+                let expected = flat_too || flat == (kind == Kind::TwoD);
+                assert_eq!(in_letters(&mut app), expected, "{}", chosen(&mut app));
+            }
+            // Now in the other kind of world.
+            if !flat_too {
+                let wanted = if kind == Kind::TwoD { "3D, " } else { "2D, " };
+                while !chosen(&mut app).starts_with(wanted) {
+                    hold(&mut app, KeyCode::KeyL, 2);
+                }
+                hold(&mut app, KeyCode::KeyT, 2);
+            }
+        }
+        // The button says it too.
+        let button = |app: &mut App| {
+            let mut all = app.world.query::<(&Name, &real_ui::UiToggle)>();
+            let mut all = all.iter(&app.world);
+            all.find(|(name, _)| name.as_str() == "ASCII").unwrap().1.on
+        };
+        assert!(button(&mut app));
+        hold(&mut app, KeyCode::KeyT, 2);
+        assert!(!button(&mut app) && !in_letters(&mut app));
+
+        // From the side in a flat world: back from the water, which has no bottom there.
+        while !chosen(&mut app).starts_with("2D, ") {
+            hold(&mut app, KeyCode::KeyL, 2);
+        }
+        while !chosen(&mut app).ends_with("Side") {
+            hold(&mut app, KeyCode::KeyV, 2);
+        }
+        let world = &mut app.world;
+        let mut all = world.query::<(&Name, &mut Transform)>();
+        let mut all = all.iter_mut(world);
+        let (_, mut at) = all.find(|(name, _)| name.as_str() == "Player").unwrap();
+        at.translation = Vec3::new(10.6, 0.0, 3.0);
+        run(&mut app, 150);
+        let now = player(&mut app);
+        assert!(now.x < 0.0 && now.y > 0.0, "stays in the water at {now}");
+        // Over all the crates, in a flat world and in the other one.
+        if kind == Kind::ThreeD {
+            hold(&mut app, KeyCode::KeyL, 2);
+            hold(&mut app, KeyCode::KeyL, 2);
+        }
+        app.world
+            .resource_mut::<Input>()
+            .set_key(KeyCode::KeyD, true);
+        let mut farthest = 0.0_f32;
+        for frame in 0..700 {
+            let jump = frame % 20 < 10;
+            app.world
+                .resource_mut::<Input>()
+                .set_key(KeyCode::Space, jump);
+            run(&mut app, 1);
+            farthest = farthest.max(player(&mut app).x);
+        }
+        assert!(farthest > 38.0, "comes only to {farthest}");
+        assert!(places(&mut app, "Coin").len() < 6);
+        no_problems(&recipe, "while changing");
+    }
+}
+
+/// Runs through the whole level of tiles, without getting stuck anywhere.
+fn the_level_of_tiles_can_be_finished(language: Language) {
+    watch_problems();
+    let recipe = recipe(Kind::TwoD, Game::Platformer, language);
     let mut app = game(&recipe);
     run(&mut app, 30);
     let mut frames = 0;
@@ -603,10 +868,9 @@ fn the_level_of_tiles_can_be_finished() {
     no_problems(&recipe, "while running through");
 }
 
-#[test]
-fn a_slime_finds_the_player_behind_a_wall() {
+fn a_slime_finds_the_player_behind_a_wall(language: Language) {
     for kind in Kind::ALL {
-        let recipe = Recipe::new("Test", kind, Game::Adventure);
+        let recipe = recipe(kind, Game::Adventure, language);
         let mut app = game(&recipe);
         // The test is faster than any game, so it waits for the ground.
         let run = |app: &mut App, frames: u32| {
@@ -684,8 +948,34 @@ fn choices_that_do_not_fit_are_refused_and_settled() {
     recipe.camera = Some(Camera::Both);
     recipe.settle();
     assert_eq!(recipe.angle, Some(Angle::Free));
+    assert_eq!(recipe.first_camera(), Some(Camera::ThirdPerson));
 
     recipe.kind = Kind::TwoD;
     recipe.settle();
     assert_eq!((recipe.camera, recipe.angle), (None, Some(Angle::TopDown)));
+}
+
+/// Games with both cameras start with the one that was chosen, and V changes to the
+/// other one and back.
+#[test]
+fn games_with_both_cameras_start_with_the_chosen_one() {
+    watch_problems();
+    for language in [Language::Lua, Language::JavaScript, Language::Nodes] {
+        for camera in Camera::ONES {
+            let mut recipe = recipe(Kind::ThreeD, Game::Platformer, language);
+            assert_eq!(recipe.camera, Some(Camera::Both));
+            recipe.default_camera = Some(camera);
+            let mut app = game(&recipe);
+            let far = |app: &mut App| places(app, "Camera")[0].distance(player(app));
+            let mut seen = Vec::new();
+            for _ in 0..3 {
+                run(&mut app, 40);
+                seen.push(far(&mut app) < 1.0);
+                hold(&mut app, KeyCode::KeyV, 1);
+            }
+            let first = camera == Camera::FirstPerson;
+            assert_eq!(seen, [first, !first, first], "{language:?} {camera:?}");
+            no_problems(&recipe, "while changing the camera");
+        }
+    }
 }

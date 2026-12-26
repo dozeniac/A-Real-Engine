@@ -57,8 +57,10 @@ that tests and pictures can click them. Presets are in `real_editor/src/template
 and know nothing about the hub: `files(recipe)` gives all files of a project as
 text, which tests run without a disk. A game type says where things are
 (`games/*.rs`), `build.rs` makes them for 2D and 3D, `looks.rs` has their
-materials and colors, `scenery.rs` what stands around a level, and `figure.rs`
-the player and the kart.
+materials and colors, and `figure.rs` the player and the kart. Around that, `theme.rs` has the light,
+sky and plants of each game, `land.rs` the shape of its island, `things.rs` and `scenery.rs` what stands there in 3D, and
+`flat.rs` the grounds of tiles, the backdrop and the pictures of 2D. `art.rs` takes those pictures from 3D models:
+`real_editor --shot crates/real_editor/templates/pictures art [start of a name]`, then build again.
 
 Scripts: `ScriptApi` lists every function scripts can call, with its help, and
 knows nothing about the languages, so other languages use the same list. `real_script` has
@@ -70,14 +72,17 @@ add the C# version to `real_script/csharp/Api.cs` (a test in `real_demos` finds
 what is missing).
 
 C#: `dotnet.rs` finds .NET, calls its compiler directly and starts it inside the
-program. `csharp/unity` is the layer for scripts from Unity; `Run.cs` in it has the order
-of its calls, `Parts.cs` the table of components, and `prefer_unity` in `dotnet.rs` lets
-names that both sides have mean Unity's. `csharp.rs` and `csharp/Host.cs` are the two halves of the connection:
+program. `csharp.rs` and `csharp/Host.cs` are the two halves of the connection:
 one function in each direction, and one `Raw` value type. The world is lent to C#
 only while it runs. Every world has its own copy of the scripts, so the editor and
 the playing game do not share static fields. Compiled files are kept in the user's
 cache folder and reused. Calls between languages are `Letters`, because neither
 can run inside of the other.
+
+In browsers, .NET and the engine have a memory each. What is the same everywhere is in `csharp.rs` and `Host.cs`; the wire
+between them is `csharp/native.rs` and `Native.cs` on computers, and `csharp/browser.rs` and `Browser.cs` in browsers,
+where values are written as bytes and the editor's `web_csharp.js` copies them. The page starts .NET before the
+game. `BrowserStart.cs` registers the functions by hand, which .NET's own generator would do otherwise.
 
 Nodes: `real_script/src/nodes`. `graph.rs` is the file, `kind.rs` and `catalogue.rs` make a
 node of every script function, `builtin.rs` has those for flow and maths, `compile.rs` turns a graph
@@ -123,7 +128,7 @@ Clean-up: `real_engine::clean` has pure functions on meshes (join corners, close
 edges, cut where parts cross, take out what no ray from outside reaches, one mesh for each
 material, cut by a plane). `CleanUp::light()` is for games, `CleanUp::exact()` for closed shapes.
 `real_vehicles/src/clean.rs` runs it on a background thread and swaps the meshes when they are
-ready. `clean/shorten.rs` moves hidden ends of triangles along their own edges. In the editor, `clean/plan.rs` decides which objects may become one, `clean/window.rs`
+ready. `clean/shorten.rs` moves hidden ends of triangles along their own edges. `clean/fewer.rs` takes needless corners out after cutting. In the editor, `clean/plan.rs` decides which objects may become one, `clean/window.rs`
 shows it, and `assistant/cleaning.rs` is the tool.
 
 Models: `real_engine::model` reads a glTF file without knowing scenes.
@@ -162,6 +167,11 @@ known to be good it is not drawn with. Values that objects have of their own
 (`ShaderValues`) become one bind group for all with the same ones, so they are still drawn
 together. A lit surface with a shader file uses 16 images, which is all that WebGL2
 allows for corners and pixels together: a new one in the engine's own group needs one of them back.
+
+Shaders of three.js pages (`Shader::whole`) are whole programs instead. `three/programs.js` puts the GLSL together from the pieces in
+`three/chunks.js`, `js/glsl` in `real_script` translates it in one pass, and `whole_shader.wgsl` with `whole_picture.wgsl` or `whole_depth.wgsl`
+gives it light, fog, shadows and mirror images. They think as three.js does: the camera looks along -Z, and what they return is a display color.
+Values travel as numbers of the material (`Material.numbers`), so a change of them builds nothing anew. Numbers of corners are `Mesh.extras`.
 
 Updates: `real_editor::updates` is one object that the hub and the open project share. `look.rs` reads `latest.json`,
 `download.rs` runs `curl` in a thread and checks the file, `install.rs` hands over to the setup, `view.rs` draws the sign
@@ -250,6 +260,9 @@ to the game (`Game.dll`, `RealEngine.dll` and its settings), and
 `dotnet::use_compiled` makes the player take them from there instead of
 compiling: the computer then needs the .NET Runtime, not the SDK. A game that
 cannot start says why in a message box, because it has no console.
+For browsers, `dotnet::export_web` compiles them against .NET for browsers and packs them with
+the libraries that they use, which `Libraries.Needed` in `Native.cs` finds by following the references. `System.Text.Json`
+is left out unless a script uses `JsonUtility`, because it is large.
 `licenses.txt` is copied from next to the editor, where the installer puts it.
 
 Several sessions may work in this folder at once:
@@ -258,6 +271,12 @@ Several sessions may work in this folder at once:
 - Change only your own crate. Ask before touching `real_engine`.
 - Build and test with `-p <crate>`.
 - Write notes to `memory-bank/progress-<crate>.md`, not to shared files.
+
+Limbs and movements (`real_runtime`): `limbs.rs` bends arms and legs after the animation with `Limb` of `real_animation::ik`. `moves` turns
+the velocity that a walk script sets into swimming, climbing or riding, in `FixedPost` between `PhysicsSet::Drive` and `PhysicsSet::Step`: a y that the script
+changed counts as a wish, the rest is ours. A rider loses their controller, collider and body until they get off (`Riding` keeps them), and
+sits on the bone "Body" of the horse, whose places are `HORSE_PLACES`. In `PostUpdate`: values for the animation, `Animate`, `PhysicsSet::Show`,
+`climb::hold` and `ride::settle`, `BendLimbs`, transforms.
 
 Stage order: `Startup`, then per frame `FixedUpdate` and `FixedPost` (zero or
 more times), `PreUpdate`, `Update`, `PostUpdate`, draw. Physics writes smooth

@@ -12,8 +12,9 @@ use real_engine::prelude::*;
 use real_engine::render::{Eye, Renderer};
 use real_props::FigureKind;
 use real_runtime::{
-    full_name, low_poly_name, pack_file, read_materials, AssetKind, MaterialFile, Project,
-    BUILTIN_MATERIALS, BUILTIN_TERRAIN, BUILTIN_TILEMAP, MATERIAL_END, PREFAB_END, SCENE_END,
+    full_name, low_poly_name, pack_file, read_materials, AssetKind, MaterialFile, OnLayers,
+    Project, BUILTIN_MATERIALS, BUILTIN_TERRAIN, BUILTIN_TILEMAP, MATERIAL_END, PREFAB_END,
+    SCENE_END,
 };
 use real_scene::{Prefabs, RawValue, Registry, SaveStore, Scene, Value};
 use real_script::Saves;
@@ -58,6 +59,8 @@ pub enum Tab {
     Hierarchy,
     Inspector,
     Assets,
+    /// Free things to add, see `library`.
+    Library,
     /// Ready-made parts of interfaces, and their theme.
     Interface,
     Console,
@@ -136,6 +139,8 @@ pub enum Action {
     /// A ready-made part of an interface.
     Part(&'static str, Option<Id>),
     Rename(Id),
+    /// Takes objects out of the game, or brings them back.
+    Switch(Id),
     Duplicate,
     Delete,
     Focus,
@@ -255,7 +260,7 @@ pub struct Workspace {
     pub view_rect: egui::Rect,
 
     pub assets: Vec<(AssetKind, String)>,
-    pub stamps: HashMap<String, SystemTime>,
+    pub stamps: HashMap<String, Stamp>,
     looked: Instant,
     pub names: Names,
 
@@ -303,6 +308,7 @@ pub struct Workspace {
     pub thumbs: crate::thumbs::Thumbs,
     /// What the ready-made interface parts show.
     pub parts: crate::parts::PartsPanel,
+    pub library: crate::library::Library,
     pub nodes: crate::nodes::Nodes,
 
     pub dialog: Option<Dialog>,
@@ -325,6 +331,16 @@ impl Workspace {
         let project = Project::load(folder)?;
         let mut live = Live::new(setup);
         project.load_assets(&mut live.app.world);
+        Self::with(project, live, setup, silent)
+    }
+
+    /// Opens a project whose files are loaded into `live`.
+    pub fn with(
+        project: Project,
+        live: Live,
+        setup: fn(&mut App),
+        silent: bool,
+    ) -> Result<Self, String> {
         let materials: BTreeMap<_, _> = read_materials(&project)
             .into_iter()
             .map(|(name, file)| (name, Arc::new(file)))
@@ -402,6 +418,7 @@ impl Workspace {
             content: Default::default(),
             thumbs: Default::default(),
             parts: Default::default(),
+            library: crate::library::Library::new(silent),
             nodes: Default::default(),
             dialog: None,
             message: None,
@@ -582,6 +599,7 @@ impl Workspace {
                     self.place(node, parent);
                 }
             }
+            Action::Switch(id) => self.switch(id),
             Action::Rename(id) => {
                 if let Some(node) = self.document.get(id) {
                     self.rename = Some((id, node.name.clone()));
@@ -844,6 +862,21 @@ impl Workspace {
         }
     }
 
+    /// Takes an object out of the game or brings it back, and with it all others
+    /// that are selected.
+    pub fn switch(&mut self, id: Id) {
+        let Some(off) = self.document.get(id).map(|node| !node.is_off()) else {
+            return;
+        };
+        let ids = match self.selection.contains(&id) {
+            true => self.selection.clone(),
+            false => vec![id],
+        };
+        for id in ids {
+            self.document.edit(id, |node| node.set_off(off));
+        }
+    }
+
     pub fn add_component(&mut self, id: Id, name: &str) {
         let registry = self.registry();
         let text = match registry.close(name, &real_scene::Value::Default) {
@@ -888,12 +921,68 @@ impl Workspace {
 
     /// Puts a model into the scene, standing on the ground in front of the camera.
     pub fn put_model(&mut self, file: &str) {
-        let mut at = self.camera.focus();
-        // The camera looks at a point a little above the ground.
-        if at.y.abs() <= 2.0 {
-            at.y = 0.0;
-        }
+        let at = self.free_ground();
         self.drop_asset(AssetKind::Model, file, at, None);
+    }
+
+    /// A place on the ground in front of the camera where nothing stands yet.
+    pub fn free_ground(&mut self) -> Vec3 {
+        /// Things this large are ground, water or sky.
+        const GROUND: f32 = 12.0;
+        const GAP: f32 = 1.25;
+        const RINGS: i32 = 6;
+        let mut middle = self.camera.focus();
+        // The camera looks at a point a little above the ground.
+        if middle.y.abs() <= 2.0 {
+            middle.y = 0.0;
+        }
+        let flat = self.camera.two_d;
+        let seen = move |at: Vec3| Vec2::new(at.x, if flat { at.y } else { at.z });
+        let mut taken = Vec::new();
+        for &id in self.document.ids() {
+            let Some(entity) = self.live.entity(id) else {
+                continue;
+            };
+            let world = &self.live.app.world;
+            let place = world.get::<GlobalTransform>(entity).map(|place| place.0);
+            let bounds = self.picker.whole(world, entity);
+            if let (Some(place), Some(bounds)) = (place, bounds) {
+                let corners = bounds.corners(place).map(seen);
+                let low = corners.into_iter().reduce(Vec2::min).unwrap_or_default();
+                let high = corners.into_iter().reduce(Vec2::max).unwrap_or_default();
+                if (high - low).max_element() < GROUND {
+                    taken.push((low - GAP, high + GAP));
+                }
+            }
+        }
+        let places = (0..=RINGS).flat_map(|ring| {
+            let count = (ring * 8).max(1);
+            (0..count).map(move |step| {
+                let turn = std::f32::consts::TAU * step as f32 / count as f32;
+                let way = Vec2::from_angle(turn) * ring as f32 * GAP;
+                match flat {
+                    true => middle + way.extend(0.0),
+                    false => middle + Vec3::new(way.x, 0.0, way.y),
+                }
+            })
+        });
+        let is_free = |at: &Vec3| {
+            let at = seen(*at);
+            !taken
+                .iter()
+                .any(|(low, high)| at.cmpgt(*low).all() && at.cmplt(*high).all())
+        };
+        let mut at = places.into_iter().find(is_free).unwrap_or(middle);
+        if !flat {
+            let above = crate::camera::Ray {
+                origin: at + Vec3::Y * 30.0,
+                direction: Vec3::NEG_Y,
+            };
+            if let Some((_, ground, _)) = self.ground_at(&above) {
+                at.y = ground.y;
+            }
+        }
+        at
     }
 
     /// A project file dropped into the scene view.
@@ -1585,6 +1674,7 @@ impl Workspace {
         // Trying the game out does not touch what a player of it has saved.
         let store = SaveStore::new(self.project.path(".editor/saves"));
         live.app.insert_resource(Saves::new(Some(store)));
+        live.app.insert_resource(self.project.settings.frame_rate());
         self.play = Some(Play {
             live,
             paused: false,
@@ -1650,6 +1740,7 @@ impl Workspace {
             self.commit();
             self.save_theme();
         }
+        self.work_on_library(context, delta);
         self.finish_nodes();
         self.settle();
         let document = &self.document;
@@ -1676,6 +1767,9 @@ impl Workspace {
             }
             real_paths::refresh(world);
             real_tiles::refresh(world);
+            if real_runtime::refresh_pictures(world, delta) {
+                self.collect_names();
+            }
         }
         self.live.app.update_transforms();
 
@@ -1725,6 +1819,40 @@ impl Workspace {
         }
     }
 
+    /// Whether something moves in the views although nobody touches anything.
+    pub fn moves(&mut self) -> bool {
+        if self.play.as_ref().is_some_and(|play| !play.paused) {
+            return true;
+        }
+        if self.views.iter().all(|view| view.size.0 == 0) {
+            return false;
+        }
+        let animate = self.animate;
+        let world = &mut self.shown().app.world;
+        let sky = &world.resource::<Environment>().skybox;
+        if sky.clouds > 0.0 && sky.cloud_speed != 0.0 || sky.stars > 0.0 || sky.aurora > 0.0 {
+            return true;
+        }
+        let mut particles = world.query::<&real_particles::ParticleEmitter>();
+        if particles.iter(world).next().is_some() {
+            return true;
+        }
+        let mut figures = world.query::<&real_animation::AnimationPlayer>();
+        let mut sprites = world.query::<&real_animation::SpriteAnimation>();
+        if animate && (figures.iter(world).next().is_some() || sprites.iter(world).next().is_some())
+        {
+            return true;
+        }
+        let mut shapes = world.query::<&MeshRenderer>();
+        let materials = world.resource::<Assets<Material>>();
+        shapes.iter(world).any(|shape| {
+            materials.get(shape.material).is_some_and(|material| {
+                matches!(material.surface, Surface::Water | Surface::Grass)
+                    || material.shader.is_some()
+            })
+        })
+    }
+
     /// Brings the layer that shows where figures can walk up to date.
     fn show_walking(&mut self, context: &Context) {
         let (editing, two_d) = (self.play.is_none(), self.camera.two_d);
@@ -1771,6 +1899,7 @@ impl Workspace {
         real_terrain::refresh(&mut self.live.app.world, Some(eye));
         real_paths::refresh(&mut self.live.app.world);
         real_tiles::refresh(&mut self.live.app.world);
+        real_runtime::refresh_pictures(&mut self.live.app.world, 0.0);
         self.live.app.update_transforms();
         let world = &mut self.live.app.world;
         let mut cameras = world.query::<(&Camera, &GlobalTransform)>();
@@ -1828,7 +1957,7 @@ impl Workspace {
             transform: self.camera.transform(),
             lines: &self.lines,
             surroundings: true,
-            layers: Layers::FIRST | crate::walking::LAYER,
+            layers: OnLayers::ALL | crate::walking::LAYER,
         };
         let live = match &mut self.play {
             Some(play) => &mut play.live,
@@ -1900,10 +2029,12 @@ pub fn file_label(name: &str) -> String {
     file.split('.').next().unwrap_or(file).into()
 }
 
-fn stamp(path: &Path) -> Option<SystemTime> {
-    std::fs::metadata(path)
-        .and_then(|data| data.modified())
-        .ok()
+/// When a file was written, and its size: two quick changes can have the same time.
+pub type Stamp = (SystemTime, u64);
+
+pub fn stamp(path: &Path) -> Option<Stamp> {
+    let data = std::fs::metadata(path).ok()?;
+    Some((data.modified().ok()?, data.len()))
 }
 
 /// What makes a thing or a figure from numbers.

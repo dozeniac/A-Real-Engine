@@ -23,6 +23,9 @@
 <meta name="twitter:title" content="Gem digger – play it in the browser">
 <meta name="twitter:description" content="Dig tunnels into cliffs with a pickaxe and find the gems inside, right in the browser.">
 <meta name="twitter:image" content="https://arealengine.com/img/share/gem_digger.jpg">
+<link rel="alternate" type="text/markdown" title="For AI agents: start here" href="https://arealengine.com/agents.md">
+<link rel="alternate" type="text/markdown" title="Overview with links to all guides" href="https://arealengine.com/llms.md">
+<link rel="alternate" type="text/markdown" title="What is new in each version" href="https://arealengine.com/changelog.md">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"VideoGame","name":"Gem digger","description":"Dig tunnels into cliffs with a pickaxe and find the gems inside, right in the browser.","url":"https://arealengine.com/play/gem_digger/","image":"https://arealengine.com/img/share/gem_digger.jpg","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":0,"priceCurrency":"EUR"},"author":{"@type":"Organization","@id":"https://arealengine.com/#maker","name":"URage","url":"https://urage.net/","logo":"https://arealengine.com/img/urage.webp"}}]}</script>
 <link rel="icon" href="../favicon.ico" sizes="48x48">
 <link rel="icon" href="../img/favicon.svg" sizes="any" type="image/svg+xml">
@@ -117,6 +120,8 @@
     /* Beside what these games count in the corner. */
     @media (orientation: landscape) { #panel.right #row { max-width: calc(100% - 132px); justify-content: flex-end; } }
     @media (orientation: portrait) { #panel.right { inset: 84px 12px 12px; align-items: flex-start; } }
+    @media (orientation: landscape) { #panel.low { inset: 12px 96px 12px 188px; flex-direction: column; align-items: center; } #panel.low #row { max-width: none; justify-content: center; } }
+    @media (orientation: portrait) { #panel.low { inset: 12px 12px 136px; flex-direction: column; align-items: center; } #panel.low #row { justify-content: center; } #panel.low #speed > span + span { display: none; } }
   }
   #status .failed { max-width: 26em; margin: 0 16px; padding: 18px 24px; border-radius: 14px; background: rgb(10 14 20 / 0.86); color: #f3f6f8; font-size: 18px; line-height: 1.5; }
   @media (pointer: coarse) and (orientation: landscape) { #panel.half #row { max-width: 46vw; } }

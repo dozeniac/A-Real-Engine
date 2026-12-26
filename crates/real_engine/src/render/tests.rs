@@ -181,6 +181,59 @@ fn kept_shadows_look_like_new_ones() {
 }
 
 #[test]
+fn some_things_are_only_shadows() {
+    let Some(mut renderer) = renderer(false) else {
+        return;
+    };
+    let mut app = world(Look::default());
+    app.world.spawn((
+        DirectionalLight::default(),
+        Transform::default().looking_at(Vec3::new(0.0, -1.0, -0.6), Vec3::Y),
+    ));
+    let mut place = |size: Vec3, at: Vec3, color: Vec4| {
+        let world = &mut app.world;
+        let mesh = world.resource_mut::<Assets<Mesh>>().add(Mesh::cuboid(size));
+        let material = world
+            .resource_mut::<Assets<Material>>()
+            .add(Material::lit(color));
+        let place = Transform::from_translation(at);
+        world.spawn((MeshRenderer { mesh, material }, place)).id()
+    };
+    place(Vec3::new(60.0, 0.2, 60.0), Vec3::NEG_Y * 2.0, Vec4::ONE);
+    let red = Vec4::new(1.0, 0.0, 0.0, 1.0);
+    let caster = place(Vec3::ONE * 1.5, Vec3::new(0.0, 0.4, 0.0), red);
+    let count = |image: &Image, test: &dyn Fn([i32; 3]) -> bool| {
+        let all = (0..SIZE * SIZE).map(|at| pixel(image, at % SIZE, at / SIZE));
+        all.filter(|color| test(*color)).count()
+    };
+    let is_red = |[red, green, _]: [i32; 3]| red > green * 2 + 20;
+    let whole = picture(&mut renderer, &mut app);
+    assert!(count(&whole, &is_red) > 20);
+    app.world.entity_mut(caster).insert(OnlyShadow);
+    let shadow = picture(&mut renderer, &mut app);
+    assert_eq!(count(&shadow, &is_red), 0);
+    // Glass casts a shadow only if asked to.
+    let mut glass = Material::lit(red.with_w(0.1));
+    glass.transparency = Transparency::Blend;
+    let glass = app.world.resource_mut::<Assets<Material>>().add(glass);
+    let mut entity = app.world.entity_mut(caster);
+    entity.get_mut::<MeshRenderer>().unwrap().material = glass;
+    let clear = picture(&mut renderer, &mut app);
+    app.world.entity_mut(caster).insert(FullShadow);
+    let dark = picture(&mut renderer, &mut app);
+    app.world.despawn(caster);
+    let empty = picture(&mut renderer, &mut app);
+    let darker = |image: &Image| {
+        let both = image.rgba.chunks(4).zip(empty.rgba.chunks(4));
+        both.filter(|(with, without)| with[0] as i32 + 30 < without[0] as i32)
+            .count()
+    };
+    assert!(darker(&shadow) > 20, "the shadow is still there");
+    assert_eq!(darker(&clear), 0);
+    assert_eq!(darker(&dark), darker(&shadow));
+}
+
+#[test]
 fn shadows_do_not_crawl_when_the_camera_moves() {
     let (Some(mut one), Some(mut other)) = (renderer(false), renderer(false)) else {
         return;
@@ -569,6 +622,61 @@ fn shiny_things_show_up_in_mirrors_like_dull_ones() {
     assert!(dull > 100 && shiny * 10 > dull * 8, "{dull} {shiny}");
 }
 
+/// The side of a thing that faces a floor is not in the picture. Only the scene
+/// drawn from behind the floor shows it.
+#[test]
+fn floors_mirror_what_the_camera_does_not_see() {
+    let Some(mut renderer) = renderer(false) else {
+        return;
+    };
+    let mut app = world(Look::default());
+    app.world.resource_mut::<Quality>().level = QualityLevel::Ultra;
+    app.world.resource_mut::<Environment>().reflections = true;
+    let mut cameras = app.world.query_filtered::<&mut Transform, With<Camera>>();
+    for mut place in cameras.iter_mut(&mut app.world) {
+        *place = Transform::from_xyz(0.0, 6.0, 6.0).looking_at(Vec3::ZERO, Vec3::Y);
+    }
+    let mut put = |size: Vec3, height: f32, material: Material| {
+        let mesh = app.world.resource_mut::<Assets<Mesh>>();
+        let mesh = mesh.into_inner().add(Mesh::cuboid(size));
+        let materials = app.world.resource_mut::<Assets<Material>>();
+        let material = materials.into_inner().add(material);
+        let place = Transform::from_xyz(0.0, height, 0.0);
+        app.world.spawn((MeshRenderer { mesh, material }, place));
+    };
+    let mirror = Material {
+        params: Vec4::new(1.0, 0.05, 0.0, 0.0),
+        extra: Vec4::new(1.0, 0.0, 0.0, 0.0),
+        ..Material::lit(Vec4::new(0.0, 0.0, 0.0, 1.0))
+    };
+    put(Vec3::new(12.0, 0.4, 12.0), -0.2, mirror);
+    // White from above, and red from below.
+    put(Vec3::new(2.0, 0.1, 2.0), 1.55, plain(Vec3::ONE));
+    put(Vec3::new(1.9, 0.1, 1.9), 1.45, plain(Vec3::X));
+    let image = picture(&mut renderer, &mut app);
+    let all = (0..SIZE).flat_map(|y| (0..SIZE).map(move |x| (x, y)));
+    let red = |(x, y): (u32, u32)| {
+        let [r, g, b] = pixel(&image, x, y);
+        r > 120 && g < 60 && b < 60
+    };
+    let red: Vec<_> = all.filter(|at| red(*at)).collect();
+    // As wide as the thing is, and right below it.
+    let low = red.iter().map(|(x, _)| *x).min().unwrap_or(0);
+    let high = red.iter().map(|(x, _)| *x).max().unwrap_or(0);
+    println!("{} red pixels from {low} to {high}", red.len());
+    let mut quality = app.world.resource_mut::<Quality>();
+    quality.set_part(QualityPart::Reflections, Some(Detail::Medium));
+    let image = picture(&mut renderer, &mut app);
+    let searched = (0..SIZE * SIZE).filter(|at| {
+        let [r, g, b] = pixel(&image, at % SIZE, at / SIZE);
+        r > 120 && g < 60 && b < 60
+    });
+    let searched = searched.count();
+    assert!(searched * 4 < red.len(), "{searched} on the screen");
+    assert!(red.len() > 200, "{} red pixels", red.len());
+    assert!((low + high).abs_diff(SIZE - 1) <= 2, "{low} to {high}");
+}
+
 #[test]
 fn large_things_come_little_by_little_and_then_look_the_same() {
     let Some(mut quick) = renderer(false) else {
@@ -912,7 +1020,14 @@ fn things_on_top_hide_what_is_in_front_of_them() {
     let Some(mut renderer) = renderer(false) else {
         return;
     };
-    let mut app = world(Look::default());
+    // Also where the picture keeps true light.
+    for look in [Look::default(), glowing(0.001)] {
+        on_top(&mut renderer, look);
+    }
+}
+
+fn on_top(renderer: &mut Renderer, look: Look) {
+    let mut app = world(look);
     let on_top = Material {
         on_top: true,
         ..plain(Vec3::X)
@@ -927,11 +1042,166 @@ fn things_on_top_hide_what_is_in_front_of_them() {
     spawn_square(&mut app, 2.0, green, Vec3::new(0.0, 0.0, -1.0));
     let blue = material(&mut app, plain(Vec3::Z));
     spawn_square(&mut app, 3.0, blue, Vec3::new(0.0, 0.0, 2.0));
-    let shown = picture(&mut renderer, &mut app);
-    assert_eq!(pixel(&shown, SIZE / 2, SIZE / 2), [255, 0, 0]);
+    let shown = picture(renderer, &mut app);
+    let red = pixel(&shown, SIZE / 2, SIZE / 2);
+    assert!(red[0] > 250 && red[1] < 5, "{red:?}");
     app.world.entity_mut(first).insert(DrawOrder(-1));
+    let shown = picture(renderer, &mut app);
+    let green = pixel(&shown, SIZE / 2, SIZE / 2);
+    assert!(green[1] > 250 && green[0] < 5, "{green:?}");
+}
+
+/// Red in the middle and blue behind it, with a change to the red material.
+fn red_before_blue(renderer: &mut Renderer, red: Material, camera: Option<Vec4>) -> Image {
+    let mut app = world(Look::default());
+    let red = material(&mut app, red);
+    spawn_square(&mut app, 2.0, red, Vec3::ZERO);
+    let blue = material(&mut app, plain(Vec3::Z));
+    spawn_square(&mut app, 3.0, blue, Vec3::new(0.0, 0.0, -1.0));
+    let mut cameras = app.world.query::<&mut Camera>();
+    for mut found in cameras.iter_mut(&mut app.world) {
+        found.near_plane = camera;
+    }
+    picture(renderer, &mut app)
+}
+
+#[test]
+fn planes_cut_things_and_pictures() {
+    let Some(mut renderer) = renderer(false) else {
+        return;
+    };
+    let is = |shown: &Image, (x, y): (u32, u32), channel: usize| {
+        let color = pixel(shown, x, y);
+        assert!(color[channel] > 200, "{color:?} at {x} {y}");
+    };
+    let (middle, near) = (SIZE / 2, SIZE / 25);
+    // Only the left half stays, then only its upper part.
+    for transparency in [Transparency::None, Transparency::Blend] {
+        let mut red = Material {
+            cuts: vec![Vec4::new(-1.0, 0.0, 0.0, 0.0)],
+            transparency,
+            ..plain(Vec3::X)
+        };
+        let shown = red_before_blue(&mut renderer, red.clone(), None);
+        is(&shown, (middle - near, middle + near), 0);
+        is(&shown, (middle + near, middle + near), 2);
+        red.cuts.push(Vec4::Y);
+        let shown = red_before_blue(&mut renderer, red, None);
+        is(&shown, (middle - near, middle - near), 0);
+        is(&shown, (middle - near, middle + near), 2);
+    }
+    // A picture that begins behind the red square does not show it.
+    let begins = Some(Vec4::new(0.0, 0.0, -1.0, -0.5));
+    let shown = red_before_blue(&mut renderer, plain(Vec3::X), begins);
+    is(&shown, (middle, middle), 2);
+    let slanted = Vec3::new(-0.4, 0.0, -1.0).normalize().extend(0.0);
+    let shown = red_before_blue(&mut renderer, plain(Vec3::X), Some(slanted));
+    is(&shown, (middle - near, middle), 0);
+    is(&shown, (middle + near, middle), 2);
+}
+
+#[test]
+fn marks_lie_on_what_is_in_the_same_place() {
+    let Some(mut renderer) = renderer(false) else {
+        return;
+    };
+    for (offset, channel) in [(-4.0, 1), (4.0, 0)] {
+        let mut app = world(Look::default());
+        let red = material(&mut app, plain(Vec3::X));
+        spawn_square(&mut app, 3.0, red, Vec3::ZERO);
+        let mark = Material {
+            depth_offset: Vec2::splat(offset),
+            ..plain(Vec3::Y)
+        };
+        let mark = material(&mut app, mark);
+        spawn_square(&mut app, 2.0, mark, Vec3::ZERO);
+        let shown = picture(&mut renderer, &mut app);
+        let color = pixel(&shown, SIZE / 2, SIZE / 2);
+        assert!(color[channel] > 200, "{offset}: {color:?}");
+    }
+}
+
+#[test]
+fn who_stands_lower_is_in_front() {
+    let Some(mut renderer) = renderer(false) else {
+        return;
+    };
+    let mut app = world(Look::default());
+    let mut spawn = |color: Vec3, y: f32| {
+        let sprite = Sprite {
+            size: Vec2::splat(3.0),
+            color: color.extend(1.0),
+            ..Default::default()
+        };
+        let place = Transform::from_xyz(0.0, y, 0.0);
+        let foot = SpriteFoot { below: 1.0 };
+        app.world.spawn((sprite, foot, place)).id()
+    };
+    let red = spawn(Vec3::X, -0.2);
+    spawn(Vec3::Y, 0.2);
     let shown = picture(&mut renderer, &mut app);
-    assert_eq!(pixel(&shown, SIZE / 2, SIZE / 2), [0, 255, 0]);
+    let [r, g, _] = pixel(&shown, SIZE / 2, SIZE / 2);
+    assert!(r > 200 && g < 50, "{r} {g}");
+    // Walks up, behind the other one.
+    app.world.get_mut::<Transform>(red).unwrap().translation.y = 0.6;
+    let shown = picture(&mut renderer, &mut app);
+    let [r, g, _] = pixel(&shown, SIZE / 2, SIZE / 2);
+    assert!(g > 200 && r < 50, "{r} {g}");
+}
+
+#[test]
+fn sprites_can_stand_in_a_3d_world() {
+    let Some(mut renderer) = renderer(false) else {
+        return;
+    };
+    let mut app = world(Look::default());
+    // The left half of its picture is a hole.
+    let half = Image {
+        width: 2,
+        height: 1,
+        rgba: vec![255, 0, 0, 0, 255, 0, 0, 255],
+        nearest: true,
+    };
+    let image = app.world.resource_mut::<Assets<Image>>().add(half);
+    let sprite = Sprite {
+        image: Some(image),
+        size: Vec2::splat(4.0),
+        unlit: true,
+        ..Default::default()
+    };
+    app.world
+        .spawn((sprite, Standing::default(), Transform::default()));
+    let wall = app
+        .world
+        .resource_mut::<Assets<Material>>()
+        .add(plain(Vec3::Y));
+    let mesh = app
+        .world
+        .resource_mut::<Assets<Mesh>>()
+        .add(Mesh::cuboid(Vec3::splat(1.0)));
+    let behind = MeshRenderer {
+        mesh,
+        material: wall,
+    };
+    let behind = app
+        .world
+        .spawn((behind, Transform::from_xyz(0.0, 0.0, -5.0)))
+        .id();
+    // From wherever one looks, it shows its front, and what is behind the hole.
+    for (eye, wall) in [
+        (Vec3::new(0.0, 0.0, 10.0), Vec3::new(-1.0, 0.0, -5.0)),
+        (Vec3::new(10.0, 0.0, 0.0), Vec3::new(-5.0, 0.0, 1.0)),
+    ] {
+        let mut cameras = app.world.query::<(&Camera, &mut Transform)>();
+        let (_, mut camera) = cameras.iter_mut(&mut app.world).next().unwrap();
+        *camera = Transform::from_translation(eye).looking_at(Vec3::ZERO, Vec3::Y);
+        app.world.get_mut::<Transform>(behind).unwrap().translation = wall;
+        let shown = picture(&mut renderer, &mut app);
+        let [r, g, _] = pixel(&shown, SIZE / 2 + SIZE / 16, SIZE / 2);
+        assert!(r > 150 && g < 50, "{eye}: {r} {g}");
+        let [r, g, _] = pixel(&shown, SIZE / 2 - SIZE / 16, SIZE / 2);
+        assert!(g > 150 && r < 50, "{eye}: {r} {g}");
+    }
 }
 
 #[test]
@@ -947,4 +1217,52 @@ fn images_can_be_turned() {
     };
     assert!(place(Vec2::new(0.25, 0.5)).abs_diff_eq(Vec2::splat(0.5), 1e-5));
     assert!(place(Vec2::new(0.75, 0.5)).abs_diff_eq(Vec2::new(0.5, -0.5), 1e-5));
+}
+
+#[test]
+fn nothing_is_clear_in_an_image_with_a_sky() {
+    let Some(mut renderer) = renderer(false) else {
+        return;
+    };
+    // Unlit things say in the alpha that they are no light.
+    let mut app = world(glowing(0.001));
+    let camera = with_picture(&mut app, Drawing::Always);
+    app.world
+        .get_mut::<PictureCamera>(camera)
+        .unwrap()
+        .camera
+        .sky = true;
+    let green = material(&mut app, plain(Vec3::Y));
+    let only_there = spawn_square(&mut app, 2.0, green, Vec3::ZERO);
+    app.world.entity_mut(only_there).insert(Layers(2));
+    let red = material(&mut app, plain(Vec3::X));
+    spawn_square(&mut app, 9.0, red, Vec3::new(0.0, 0.0, -2.0));
+    let shown = picture(&mut renderer, &mut app);
+    let [red, green, _] = pixel(&shown, SIZE / 2, SIZE / 2);
+    assert!(red < 5 && green > 250, "{red} {green}");
+}
+
+#[test]
+fn a_picture_made_of_letters_keeps_its_colors_and_shows_dots() {
+    let Some(mut renderer) = renderer(false) else {
+        return;
+    };
+    let mut app = world(Look::default());
+    square(&mut app, 4.0, plain(Vec3::new(0.7, 0.1, 0.05)));
+    let usual = picture(&mut renderer, &mut app);
+    app.insert_resource(Ascii(true));
+    let letters = picture(&mut renderer, &mut app);
+    let middle = |image: &Image| -> Vec<[i32; 3]> {
+        let at = (56..72).flat_map(|y| (56..72).map(move |x| (x, y)));
+        at.map(|(x, y)| pixel(image, x, y)).collect()
+    };
+    let (usual, letters) = (middle(&usual), middle(&letters));
+    assert!(usual.iter().all(|now| *now == usual[0]), "one color before");
+    // Letters are bright on something darker, and all of it stays red.
+    let (least, most) = (
+        letters.iter().map(|now| now[0]).min().unwrap(),
+        letters.iter().map(|now| now[0]).max().unwrap(),
+    );
+    assert!(most > least + 60, "no letters: {least} to {most}");
+    assert!(letters.iter().all(|now| now[0] > now[1] * 2), "{letters:?}");
 }

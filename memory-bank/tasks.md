@@ -78,7 +78,7 @@ After that, when a game needs it: impostors and baked light (REND-24), phones.
 - [x] REND-16 Render to image, used for automated visual checks
 - [x] REND-17 Quality levels Low, Medium, High, Ultra with auto-tune (anti-aliasing is the same on all levels so far)
 
-- [~] REND-43 Cameras that draw into an image (`PictureCamera`), layers and drawing order: done in the engine and for three.js scripts, missing in scene files, scripts, the editor and its tools
+- [x] REND-43 Cameras that draw into an image (`PictureCamera`), layers and drawing order: in the engine, for three.js scripts, in scene files (`CameraPicture`, `Layers`, `DrawOrder`, `OwnLight`), scripts, the editor and its tools
 - [ ] REND-18 Camera viewports for split screen
 - [x] REND-20 Ambient occlusion from scene depth, with strength and reach settings
 - [x] REND-21 Blur for ambient occlusion, so it can reach further without grain
@@ -101,6 +101,7 @@ After that, when a game needs it: impostors and baked light (REND-24), phones.
   - [x] REND-39 Cheaper programs for Low, for weak computers (Taskitty 161)
   - [x] REND-36 Load models and images in the background while the game runs
 - [x] REND-23 Mirror images of what is off screen, from a small picture of the surroundings
+- [x] Mirror images of flat things and water from a camera behind them (`mirror.rs`, Taskitty 254)
 - [x] REND-19 Texture mipmaps
 
 ### Volumetrics
@@ -197,6 +198,7 @@ After that, when a game needs it: impostors and baked light (REND-24), phones.
 - [x] DEMO-6 Car maker and Ship maker: cars and ships from sliders, two demos. On the website together with Meltdown and Gem digger
 - [x] DEMO-7 Car maker and Ship maker: the player drives and sails, or watches the round. On the website after the next build of the games
 - [x] DEMO-5 Glyph Mine: a small 2D game made of letters only, also its menus and effects, three levels (`games/glyph_mine`). In `website/play` and on the first page, online with the next deploy
+- [x] DEMO-9 Hybrid: one course in every look, and every coin shows the next (`games/hybrid`)
 - [ ] DEMO-4 Bottlefield slice: list what the engine lacks for it, then one map and one drink, single player. The game stays in JavaScript, so this needs GAME-13
 
 **Milestone 1 is done when DEMO-1 and DEMO-2 are playable.**
@@ -212,6 +214,8 @@ After that, when a game needs it: impostors and baked light (REND-24), phones.
 - [x] EDIT-7 Play, pause, step, and restore on stop
 - [x] EDIT-8 Asset browser with import and drag into scene
 - [x] EDIT-13 Hub before the editor, with presets for kind, platform, game type, camera and angle
+- [x] Presets in JavaScript, TypeScript and C# too (Taskitty 243). Next: a start in Rust (244)
+- [x] Presets with worlds of their own in 2D and 3D, pictures of 2D presets from 3D models (Taskitty 252)
 - [ ] EDIT-9 Console and profiler panels (console done, profiler missing)
 - [~] EDIT-10 Tilemap, particle and animation editors (tilemaps done)
 - [x] EDIT-11 Autosave and crash recovery
@@ -220,6 +224,10 @@ After that, when a game needs it: impostors and baked light (REND-24), phones.
 - [x] EDIT-15 New versions from within the editor: found, downloaded, checked and installed with two clicks (Windows installer only;
   elsewhere a link to the release)
 - [ ] EDIT-16 Sign the installer and `latest.json`, so that a taken over website or GitHub account cannot send out programs (see `decisions.md`)
+- [x] EDIT-17 Hub and editor rest while nothing happens; new projects start with a frame limit and automatic quality
+- [x] EDIT-18 A card with the logo while the editor starts, and a loading screen while a project opens
+- [x] EDIT-19 Objects that start switched off: an eye in the hierarchy, the component `Off`
+- [x] EDIT-20 Game type Hybrid: every look and every camera in one project, changed while playing
 - [x] EDIT-12 A real icon set (Phosphor) in the whole editor instead of emojis
 
 ## 8b. Assistants (LLM first)
@@ -251,7 +259,9 @@ tool.
 - [x] GAME-5 Skeletal animation with blending
 - [x] GAME-6 Animation state machines
 - [x] GAME-7 Tweens and timers
-- [ ] GAME-15 More animation: shape keys, movement taken from the animation, feet that reach the ground
+- [ ] GAME-15 More animation: shape keys, movement taken from the animation
+- [x] GAME-16 Hands and feet that reach (IK): feet on steps and slopes, hands that hold on, heads that look
+- [x] GAME-17 Swimming, climbing, and riding a horse made from numbers
 - [x] GAME-8 Game UI: text, images, buttons, anchors, gamepad focus
 - [x] GAME-16 The same icon set for the interfaces of games
 - [x] GAME-17 Letters in the world: `Text2d`, with a color for each letter, pictures made of letters, light and shadows. `UiText` has the colors too, and the engine brings a monospace font
@@ -260,20 +270,23 @@ tool.
 - [x] GAME-9 Navigation and pathfinding (`real_nav`, `docs/walking.md`; Taskitty 200)
 - [x] GAME-10 C# scripts on desktop, same script API as Lua
 - [x] GAME-11 C# hot reload
-- [x] GAME-21 C# scripts written for Unity work as they are (`csharp/unity`, namespace `UnityEngine`)
+- [x] GAME-21 C# scripts written for Unity work as they are: removed again on 2026-12-26, not wanted (Taskitty 272)
 - [ ] GAME-12 C# on web and mobile
 - [x] GAME-13 JavaScript and TypeScript scripts, same script API, on computers (QuickJS) and in browsers
 - [x] GAME-22 Scripts written for three.js run in the engine (`docs/threejs.md`, `games/three_js`)
 - [x] GAME-23 three.js: canvases with everything they can do, pictures drawn into textures, skies of six images, turned textures, `depthTest: false`, `renderOrder`, more cameras on top (Taskitty 188)
-- [ ] GAME-24 three.js, what is left for Bottlefield: own shaders (`ShaderMaterial`, `onBeforeCompile`), clipping planes, `setViewport` and `setScissor`, `polygonOffset`, HTML
+- [x] GAME-24 three.js: clipping planes, `setViewport` and `setScissor`, `polygonOffset`, `alphaMap`, slanted near planes (Taskitty 192)
+- [ ] GAME-25 three.js, what is left for Bottlefield: `depthTexture`, numbers per copy in shaders, shaders for points, HTML
+- [x] GAME-26 three.js: own shaders (`ShaderMaterial`, `onBeforeCompile`), translated from GLSL (Taskitty 257)
 - [x] GAME-19 Footprints and dust that fit the ground (`Footsteps`)
 - [x] GAME-20 Paths and roads as one object (`Pathway`, crate `real_paths`)
+- [x] GAME-27 ASCII for any game, in every style (`style.set_ascii(true)`)
 - [x] GAME-18 Vehicles made from code: cars first, then a pirate ship, with settings and a seed, without ComfyUI
 
 ## 10. Shipping
 
 - [x] SHIP-1 One-click Windows build with packed assets (File → "Export…", tool `project_export`; the pack is compressed; open: the game's own icon)
-- [x] SHIP-2 Web build with one click: a page, the engine and the pack (File → "Export…", For browsers). WebGPU, with WebGL2 fallback. Open: C# scripts, a faster first start of 3D games with WebGL2
+- [x] SHIP-2 Web build with one click: a page, the engine and the pack (File → "Export…", For browsers). WebGPU, with WebGL2 fallback. C# scripts bring .NET along (Taskitty 245). Open: a faster first start of 3D games with WebGL2
 - [~] SHIP-3 Frame profiler and performance budgets (`FrameStats` and `Renderer::time_frames` done; no panel in the editor, no time per pass on the graphics card)
 - [x] SHIP-16 Windows installer of the engine itself, built locally (`installer\build.ps1`, Inno Setup)
 - [x] SHIP-18 The editor tells when a newer version is on the website
@@ -309,12 +322,15 @@ tool.
 The plan is in `asset-library.md`.
 
 - [x] LIB-1 Check the licenses of our models, images and sounds, list the first entries
-- [ ] LIB-2 Format of an entry, checker and builder, ten entries
-- [ ] LIB-3 Library tab in the editor: search, add with everything that belongs to it, undo
-- [ ] LIB-4 Tools for assistants, credits in exports
-- [ ] LIB-5 About 60 entries
-- [ ] LIB-6 Website of the library, guide, links that open the editor
-- [ ] LIB-7 Repository, server and address
+- [x] LIB-2 Format of an entry, checker and builder, ten entries
+- [x] LIB-3 Library tab in the editor: search, add with everything that belongs to it, undo
+- [x] LIB-4 Tools for assistants, credits in exports
+- [x] LIB-5 About 60 entries
+- [x] LIB-6 Website of the library, guide (left out: links that open the editor)
+- [x] LIB-7 Repository, server and address (the owner still has to deploy and run `assets_setup.ps1`)
+- [x] LIB-9 A shelf for complete systems, with the Melt Gun as the first one
+- [x] LIB-11 One shelf for models, with things, nature, figures and vehicles as its parts
+- [ ] LIB-10 More systems, each one tried in the presets: ask the owner which come next
 - [ ] LIB-8 Entries by others through pull requests
 
 ## Later, if a game needs it

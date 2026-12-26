@@ -81,6 +81,10 @@ toppings lie on a `Rock`, a `Jetty`, a `Raft`, an `IceBlock` and the foot of a `
 | `tufts` | How much of it, from 0 to 1 |
 | `join_left`, `join_right`, `join_front`, `join_back` | No edge on this side, because another block goes on there |
 
+Bricks, stones, slabs and boards are drawn, not built: pictures with bumps and depth lie on flat
+sides, as on the ground. A wall takes as few triangles as a box, however large it is. In the
+low poly look, bricks are thin plates in plain colors.
+
 Bricks, grass and drops keep their size when the block grows, so stretch it with `size`
 and not with the scale of the object.
 
@@ -120,7 +124,7 @@ To let a crate fall, give it a `RigidBody`.
 
 ![An explorer, a hiker, a farmer, a wizard, a child and a crab](../website/img/docs/figures.webp "People get their clothes, hair and hats from settings")
 
-The component `Figure` has three kinds: `Person`, `Crab` and `Chaser`, a ball with
+The component `Figure` has these kinds: `Person`, `Crab`, `Horse`, and `Chaser`, a ball with
 spikes that hides behind an iron mask.
 
 | Setting | What it does |
@@ -135,6 +139,7 @@ spikes that hides behind an iron mask.
 | `boots` | Tall ones instead of shoes |
 | `vest`, `scarf`, and `vest_color`, `scarf_color` | On or off, and their colors |
 | `bag`, `bag_color` | `None`, `Backpack` or `Satchel` |
+| `arms_only` | Shows only the arms, for a view out of someone's own eyes. [Hands that hold a tool](animation.md#arms-in-front-of-the-camera) |
 
 A figure stands on the ground at its object and looks along the blue arrow. It has no
 collision of its own: put it below a player with a `CharacterController`, half the
@@ -148,8 +153,15 @@ Figures have bones and bring their movements. Add an `AnimationPlayer` or
 "AnimationPlayer": (model: "Person", clip: "Walk", looping: true),
 ```
 
-`Person` knows `Idle`, `Walk`, `Run`, `Jump`, `Cheer`, `Sit` and `Wave`, and `Crab`
-knows `Idle`, `Walk` and `Snap`. How to switch between them is in
+`Person` knows `Idle`, `Walk`, `Run`, `Jump`, `Cheer`, `Sit`, `Wave`, `Swim`, `Float`, `Climb`
+and `Ride`. `Crab` knows `Idle`, `Walk` and `Snap`, and `Horse` knows `Idle`, `Walk`, `Trot`,
+`Gallop`, `Jump` and `Graze`.
+
+For a horse, `color` is its coat, `accent` its socks, `hair_color` its mane, `freckles` gives it
+spots, and `vest` a saddle with reins, in `vest_color`, on a blanket in `scarf_color`.
+[Someone can ride it](animation.md#swimming-climbing-and-riding).
+
+How to switch between them is in
 [Animation](animation.md).
 
 ## Save one as a model

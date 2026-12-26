@@ -20,8 +20,8 @@ use serde_json::{json, Map, Value};
 
 use super::ron_text::{merge, unknown};
 use super::{
-    animation, building, cleaning, generate, interface, melting, nodes, particles, prefabs, sight,
-    speed, sprites, terrain, tiles, walking,
+    animation, building, cleaning, generate, interface, library, melting, nodes, particles,
+    prefabs, sight, speed, sprites, terrain, tiles, walking,
 };
 use super::{Outcome, State, View};
 use crate::console;
@@ -57,7 +57,7 @@ const SPEC: &str = r#"
     "position": {"description": "x, y, z in meters, relative to its parent. Y is up.", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
     "rotation": {"description": "Degrees around x, y and z.", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
     "scale": {"description": "One number for all directions, or x, y, z.", "type": ["number", "array"], "items": {"type": "number"}},
-    "components": {"description": "Components by name, each written as in a scene file, for example {\"MeshRenderer\": \"(mesh: \\\"sphere\\\", material: \\\"water\\\")\", \"RigidBody\": \"()\"}. Only the fields that are named change. null removes a component. component_describe shows the fields.", "type": "object"},
+    "components": {"description": "Components by name, each written as in a scene file, for example {\"MeshRenderer\": \"(mesh: \\\"sphere\\\", material: \\\"water\\\")\", \"RigidBody\": \"()\"}. Only the fields that are named change. null removes a component. \"Off\": \"()\" switches the object off, with everything inside, until a script sets its `active`. component_describe shows the fields.", "type": "object"},
     "scripts": {"description": "Script files to add, such as scripts/player.lua.", "type": "array", "items": {"type": "string"}}
 "#;
 
@@ -91,10 +91,11 @@ pub(super) const TOOLS: &[Tool] = &[
             "folder": {"type": "string", "description": "The full path of the new project's folder."},
             "name": {"type": "string", "description": "The name of the game. The folder's name if left out."},
             "kind": {"enum": ["2D", "3D"]},
-            "game": {"enum": ["Empty", "Jump and run", "Shooter", "Kart", "Flying", "Blocks", "Adventure", "Puzzle"], "description": "Empty has a camera, a light and falling boxes, and no scripts."},
-            "camera": {"enum": ["First person", "Third person", "Both"], "description": "3D only. The usual one of the game if left out."},
-            "angle": {"enum": ["Free", "Side", "Top down", "Isometric"], "description": "Where a camera that is not in the player's head looks from. The usual one if left out."},
-            "scripts": {"enum": ["Lua", "Nodes"], "description": "What the scripts of the preset are made of. Lua if left out. Nodes are for people who do not write code, so far only for Jump and run with one camera."},
+            "game": {"enum": ["Empty", "Jump and run", "Shooter", "Kart", "Flying", "Blocks", "Adventure", "Puzzle", "Hybrid"], "description": "Empty has a camera, a light and falling boxes, and no scripts."},
+            "camera": {"enum": ["First person", "Third person", "Both"], "description": "3D only. Both if left out: the player changes between them with V."},
+            "default_camera": {"enum": ["First person", "Third person"], "description": "Which one a game with both cameras starts with. The usual one of the game if left out."},
+            "angle": {"enum": ["Free", "Sidescroller", "Top-down", "Isometric"], "description": "Where a camera that is not in the player's head looks from. The usual one if left out."},
+            "scripts": {"enum": ["Lua", "JavaScript", "TypeScript", "C#", "Nodes"], "description": "What the scripts of the preset are made of. Lua if left out. Ask the user which language they know. C# makes a game for browsers about 3.5 MB larger. Nodes are for people who do not write code, so far only for Jump and run."},
             "platforms": {"type": "array", "items": {"enum": ["Desktop", "Web", "Mobile"]}, "description": "Desktop if left out. Mobile adds buttons on the screen."},
             UNSAVED
         }, "required": ["folder", "kind", "game"]"#,
@@ -102,7 +103,7 @@ pub(super) const TOOLS: &[Tool] = &[
     },
     Tool {
         name: "project_settings",
-        about: "Shows the project's settings: name, the icon of the exported game (an image of the project, best square with 256 pixels or more), the scene the game starts with, pixel art, whether images on models are compressed on the graphics card (`compress_images`, a quarter of the memory) and which files are left out (`exact_images`, see image_exact), whether it is 2D, the fix for mouse jumps in browsers, whether a game in a phone's browser fills the screen from the first touch on (`full_screen_on_phones`), and the platforms. Changes them if `change` is given, and saves them. Pixel art applies when the project is opened again.",
+        about: "Shows the project's settings: name, the icon of the exported game (an image of the project, best square with 256 pixels or more), the scene the game starts with, pixel art, whether images on models are compressed on the graphics card (`compress_images`, a quarter of the memory) and which files are left out (`exact_images`, see image_exact), whether it is 2D, how many pictures a second the game draws at most (`most_frames`, and `most_frames_in_background` while another window is in front; 0 is no limit), whether the picture gets cheaper by itself where a computer cannot keep up (`auto_quality`), the fix for mouse jumps in browsers, whether a game in a phone's browser fills the screen from the first touch on (`full_screen_on_phones`), and the platforms. Changes them if `change` is given, and saves them. Pixel art applies when the project is opened again.",
         input: r#""properties": {"change": {"type": "string", "description": "Only the fields to change, for example (name: \"Racer\", platforms: [Desktop, Web])."}}"#,
         run: project_settings,
     },
@@ -120,7 +121,7 @@ pub(super) const TOOLS: &[Tool] = &[
     },
     Tool {
         name: "project_export",
-        about: "Exports the project as a game that runs without the engine. For Windows, and for Linux from an editor that runs there: a program named after the game, its files in a pack, and the licenses. For the web: a page with everything it loads, to upload to a website; only games with Lua scripts, not with C#. Uses the project as it is saved, so call scene_save first. Answers with the files it wrote and with what to know before giving the game away.",
+        about: "Exports the project as a game that runs without the engine. For Windows, and for Linux from an editor that runs there: a program named after the game, its files in a pack, and the licenses. For the web: a page with everything it loads, to upload to a website. C# scripts bring .NET along, and exporting them needs the .NET SDK. Uses the project as it is saved, so call scene_save first. Answers with the files it wrote and with what to know before giving the game away.",
         input: r#""properties": {"folder": {"description": "The folder to write the game into. It is created if needed.", "type": "string"}, "target": {"type": "string", "enum": ["windows", "linux", "web"], "description": "The system that the editor runs on if left out."}}, "required": ["folder"]"#,
         run: project_export,
     },
@@ -453,6 +454,25 @@ pub(super) const TOOLS: &[Tool] = &[
         run: walking::path,
     },
     Tool {
+        name: "library_search",
+        about: "Looks into the free asset library of the engine: things that work at once (doors with keys, coins, moving platforms, traps, checkpoints), props, plants, figures, vehicles, effects, materials, sounds and music. Look here before making something common yourself. All of it may be used in games that are sold. Shows what it found in the Library tab.",
+        input: r#""properties": {
+            "text": {"type": "string", "description": "One or a few words, such as door or winter. All of a kind if left out."},
+            "kind": {"type": "string", "description": "Ready to play, Systems, Models, Effects, Materials, Sounds or Music. Models has the parts Things, Nature, Figures and Vehicles, which can be asked for alone."}
+        }"#,
+        run: library::search,
+    },
+    Tool {
+        name: "library_add",
+        about: "Adds something from the asset library to the project, with everything it needs, into the folder library/<entry>, and puts it into the scene. Materials, sounds and music only come into the project: use them by the name in the answer. Files that are there already are never replaced. Undo takes the object away again.",
+        input: r#""properties": {
+            "entry": {"type": "string", "description": "The name from library_search, such as locked-door."},
+            "position": {"type": "array", "items": {"type": "number"}, "description": "Where it stands, [x, y, z]. In front of the camera if left out."},
+            "place": {"type": "boolean", "description": "false adds only the files."}
+        }, "required": ["entry"]"#,
+        run: library::add,
+    },
+    Tool {
         name: "melt_make",
         about: "Lets objects with a mesh melt: hit by a weapon from melt_weapon, or by the script functions melt.heat and melt.blast, they glow, run down and get holes that one can see and fall through, and cool down to scorched glass. For rocks, walls, pillars, floors and closed models up to about 10 meters. Costs nothing until something is hot. For a new rock, use objects_create with the kind Meltable rock. For a landscape that is dug, use terrain_make.",
         input: r#""properties": {
@@ -704,12 +724,12 @@ pub(super) const TOOLS: &[Tool] = &[
             "model": {"type": "string", "description": "A model or prefab, such as models/chest.glb."},
             "objects": {"type": "array", "items": OBJECT, "minItems": 1, "description": "Instead of `model`: objects of the scene, with everything inside them."},
             "only_look": {"type": "boolean", "description": "Only say what would come out, and change nothing."},
-            "closed": {"type": "boolean", "description": "Make one closed shape, for 3D printing, melting or other programs: turns on `cut` and `edges`. For games leave it out, which gives the fewest triangles."},
+            "closed": {"type": "boolean", "description": "Make one closed shape, for 3D printing, melting or other programs: makes every cut, however small. For games leave it out, which leaves cuts out that nobody can see and needs fewer triangles."},
             "inner": {"type": "boolean", "description": "Take out what nobody can see. True if left out. What shows through glass, holes and open sides stays."},
             "join": {"type": "boolean", "description": "One mesh for each material. True if left out."},
             "plain": {"type": "boolean", "description": "Forget where a picture would lie on parts whose material has none, so that more corners are shared. True if left out. Give false if it gets a texture later."},
-            "cut": {"type": "boolean", "description": "Cut triangles where parts cross, and leave only the outside. False if left out."},
-            "edges": {"type": "boolean", "description": "Close tiny gaps where a corner lies on an edge. False if left out."},
+            "cut": {"type": "boolean", "description": "Cut triangles where parts cross and join them there, so that only the outside is left. True if left out, but without `closed` faces stay whole where cuts need many more triangles, which the answer then says. False only makes hidden ends shorter, which gives the fewest triangles."},
+            "edges": {"type": "boolean", "description": "Close tiny gaps where a corner lies on an edge. True if left out."},
             "turn": {"type": "boolean", "description": "Turn closed parts that are inside out. False if left out."},
             "weld": {"type": "number", "description": "Join corners up to so many meters apart. Finds a distance itself if left out or 0."},
             "also": {"type": "boolean", "description": "With `model`: use the clean version for all objects of this scene that are made from it. With `objects`: save what they were as a prefab. True if left out."}
@@ -1302,14 +1322,22 @@ fn project_create(context: &mut Context, arguments: &Value) -> Answer {
     if let Some(camera) = text(arguments, "camera") {
         recipe.camera = Some(choice(camera, &Camera::ALL, Camera::label)?);
     }
+    // First person has no angle, and what the game starts with follows the rest.
+    recipe.default_camera = None;
+    if recipe.camera == Some(Camera::FirstPerson) {
+        recipe.angle = None;
+    }
+    if let Some(camera) = text(arguments, "default_camera") {
+        if recipe.camera != Some(Camera::Both) {
+            return Err("Only a game with both cameras has a default_camera.".into());
+        }
+        recipe.default_camera = Some(choice(camera, &Camera::ONES, Camera::label)?);
+    }
     if let Some(angle) = text(arguments, "angle") {
         recipe.angle = Some(choice(angle, &Angle::ALL, Angle::label)?);
     }
     if let Some(language) = text(arguments, "scripts") {
         recipe.language = choice(language, &Language::ALL, Language::label)?;
-        if let Some(problem) = recipe.language.problem(game, recipe.camera) {
-            return Err(problem.into());
-        }
     }
     if let Some(platforms) = arguments.get("platforms").and_then(Value::as_array) {
         recipe.platforms.clear();
@@ -1320,6 +1348,13 @@ fn project_create(context: &mut Context, arguments: &Value) -> Answer {
                 .push(choice(wanted, &PLATFORMS, platform_label)?);
         }
     }
+    if let Some(problem) = recipe.language_problem(recipe.language) {
+        // Lua is what nobody asked for, and an empty project just has none.
+        if text(arguments, "scripts").is_some() {
+            return Err(problem.into());
+        }
+    }
+    recipe.settle_default();
     if recipe.problem().is_some() {
         let cameras: Vec<&str> = recipe.cameras().into_iter().map(Camera::label).collect();
         let mut fitting = recipe.clone();

@@ -181,7 +181,7 @@ impl ScriptLanguage {
                 "For computers and browsers. In browsers, the browser itself runs it"
             }
             Self::TypeScript => "JavaScript with types, for more help from code editors",
-            Self::CSharp => "For Windows, Linux and macOS. Not in browsers and on phones yet",
+            Self::CSharp => "For computers, browsers and phones. Makes games for browsers larger",
         }
     }
 
@@ -420,8 +420,8 @@ impl Workspace {
         Some(file)
     }
 
-    /// What to suggest for a new script. The presets come with Lua, so any
-    /// other language is there because the user wanted it.
+    /// What to suggest for a new script. Without a choice the presets come with Lua,
+    /// so any other language is there because the user wanted it.
     pub fn usual_language(&self) -> ScriptLanguage {
         let scripts = self.assets.iter();
         let scripts = scripts.filter(|(kind, _)| *kind == AssetKind::Script);

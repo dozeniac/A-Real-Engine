@@ -2,12 +2,13 @@
 //! switches them by rules.
 
 mod blend;
+pub mod ik;
 mod player;
 mod sprite;
 mod states;
 
 pub use player::{find_clip, AnimationPlayer, Over, Playback};
-pub use sprite::{SpriteAnimation, SpriteClip, SpritePlayback};
+pub use sprite::{SpriteAnimation, SpriteClip, SpriteMoves, SpritePlayback};
 pub use states::{AnimationStates, Condition, State, StateClip, Test, Transition};
 
 use real_engine::prelude::*;

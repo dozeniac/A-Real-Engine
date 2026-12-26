@@ -6,8 +6,7 @@ use std::f32::consts::FRAC_PI_2;
 use real_engine::glam::EulerRot;
 use real_engine::prelude::*;
 
-use super::build::{sprite, Build};
-use super::looks::Look;
+use super::build::{Build, Plan};
 use super::scene::Object;
 
 /// The box that the car bumps into things with, without its wheels, and how high
@@ -20,31 +19,38 @@ pub(super) const CAR_SCALE_2D: f32 = 0.5;
 const DRIVER: Vec3 = Vec3::new(0.0, 0.52, 0.14);
 const DRIVER_SIZE: f32 = 0.66;
 
+/// Hands on the rim of the steering wheel, which turns them along.
+const HANDS_ON_WHEEL: &str = "(
+                    feet: false,
+                    reach: [
+                        (part: \"Hand left\", to: \"Steering wheel\", at: (-0.13, 0.03, 0.02)),
+                        (part: \"Hand right\", to: \"Steering wheel\", at: (0.13, 0.03, 0.02)),
+                    ],
+                )";
+
 const STATES: &str = "(
                     states: [
                         (name: \"Idle\"),
                         (name: \"Move\", clips: [(clip: \"Walk\", at: 1.5), (clip: \"Run\", at: 6)], speed: 1.3),
                         (name: \"Jump\", looping: false),
+                        (name: \"Swim\"), (name: \"Float\"), (name: \"Climb\"), (name: \"Ride\"),
                     ],
                     transitions: [
-                        (from: \"\", to: \"Jump\", when: [(value: \"grounded\", is: Below(0.5))], fade: 0.1),
+                        (from: \"\", to: \"Ride\", when: [(value: \"riding\", is: Above(0.5))], fade: 0.25),
+                        (from: \"\", to: \"Climb\", when: [(value: \"climbing\", is: Above(0.5))], fade: 0.15),
+                        (from: \"\", to: \"Swim\", when: [(value: \"swimming\", is: Above(0.5)), (value: \"speed\", is: Above(0.4))], fade: 0.4),
+                        (from: \"\", to: \"Float\", when: [(value: \"swimming\", is: Above(0.5)), (value: \"speed\", is: Below(0.4))], fade: 0.5),
+                        (from: \"\", to: \"Jump\", when: [(value: \"grounded\", is: Below(0.5)), (value: \"swimming\", is: Below(0.5)), (value: \"climbing\", is: Below(0.5)), (value: \"riding\", is: Below(0.5))], fade: 0.1),
+                        (from: \"Ride\", to: \"Idle\", when: [(value: \"riding\", is: Below(0.5))], fade: 0.25),
+                        (from: \"Climb\", to: \"Idle\", when: [(value: \"climbing\", is: Below(0.5))], fade: 0.15),
+                        (from: \"Swim\", to: \"Move\", when: [(value: \"swimming\", is: Below(0.5))], fade: 0.3),
+                        (from: \"Float\", to: \"Idle\", when: [(value: \"swimming\", is: Below(0.5))], fade: 0.3),
                         (from: \"Jump\", to: \"Move\", when: [(value: \"grounded\", is: Above(0.5)), (value: \"speed\", is: Above(0.3))], fade: 0.1),
                         (from: \"Jump\", to: \"Idle\", when: [(value: \"grounded\", is: Above(0.5))], fade: 0.15),
                         (from: \"Idle\", to: \"Move\", when: [(value: \"speed\", is: Above(0.3))], fade: 0.15),
                         (from: \"Move\", to: \"Idle\", when: [(value: \"speed\", is: Below(0.3))], fade: 0.2),
                     ],
                 )";
-
-/// The player from the front as flat pictures, as parts of the body's sprite:
-/// name, look, middle and size.
-const FLAT_FIGURE: [(&str, Look, [f32; 2], [f32; 2]); 6] = [
-    ("Head", Look::Skin, [0.0, 0.2], [0.84, 0.4]),
-    ("Hair", Look::Band, [0.0, 0.42], [0.92, 0.18]),
-    ("Eye", Look::Dark, [-0.2, 0.2], [0.13, 0.13]),
-    ("Eye", Look::Dark, [0.2, 0.2], [0.13, 0.13]),
-    ("Belt", Look::Trousers, [0.0, -0.22], [1.0, 0.08]),
-    ("Legs", Look::Trousers, [0.0, -0.42], [0.8, 0.16]),
-];
 
 /// Someone two meters tall, made from numbers. In the Inspector they get other
 /// clothes and hair.
@@ -74,21 +80,24 @@ impl Build<'_> {
             "(states: [(name: \"Idle\")])"
         };
         // Its feet are a meter below the middle of the player.
-        let model = person("Figure")
+        let mut model = person("Figure")
             .at(Vec3::NEG_Y)
             .part("AnimationStates", states);
+        if walks {
+            // Feet stand on steps and slopes, and hands hold on.
+            model = model.part("Limbs", "()");
+        }
         self.scene.add(model.inside(body));
     }
 
-    /// The body of a 2D player, whose own sprite is the shirt.
+    /// The body of a 2D player: pictures of someone, which follow how the player moves.
     pub(super) fn flat_figure(&mut self, player: usize) {
-        for (name, look, at, size) in FLAT_FIGURE {
-            let part = Object::new(name)
-                .at(Vec3::new(at[0], at[1], 0.02))
-                .scale(size[0], size[1], 1.0)
-                .part("Sprite", sprite(look.color()));
-            self.scene.add(part.inside(player));
-        }
+        let (name, foot) = match self.plan() {
+            Plan::Side => ("hero", 0.55),
+            Plan::Ground => ("walker", 0.36),
+        };
+        let shown = self.show(player, name, 1.0, foot);
+        self.scene.get(shown).add_part("SpriteMoves", "()");
     }
 
     /// A car around the middle of its collider, with someone at the wheel. It
@@ -115,7 +124,8 @@ impl Build<'_> {
         let driver = person("Driver")
             .at(DRIVER + Vec3::NEG_Y * DRIVER_SIZE)
             .scale(DRIVER_SIZE, DRIVER_SIZE, DRIVER_SIZE)
-            .part("AnimationStates", "(states: [(name: \"Sit\")])");
+            .part("AnimationStates", "(states: [(name: \"Sit\")])")
+            .part("Limbs", HANDS_ON_WHEEL);
         self.scene.add(driver.inside(car));
     }
 }

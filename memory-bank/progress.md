@@ -16,6 +16,167 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
   Checked: the types of all code for Linux from a Windows computer, exporting on Windows, and Coin rush in a browser with a player that
   `players.sh` built. Not checked: the player for Windows built with MinGW, linking, the window, sound, gamepads and an
   exported game on a real Linux, and the pages of the website for the changed guides. Not done: a setup, updates, and the game's own icon in programs for Windows that were exported on Linux.
+- Hands and feet that reach (IK) in the games that did not have them (Taskitty 277, GAME-16). The hero of Coin rush stands on slopes in all three languages. Gem digger and Meltdown show the
+  player's own arms, which hold the pickaxe and the weapons. In Car maker someone sits in the kart and turns its wheel, and in Ship maker someone stands at the helm (`makers/crew.rs`).
+  New for it: `arms_only` of a Figure leaves only sleeves and closed hands, finer than usual (`grip` in `figure/person.rs`), `Car::seat`, `Ship::helm`, and `real_runtime::people` for
+  games in Rust without scenes. Cars with a roof have dark glass and nobody in them. Glyph Mine and the Platformer are letters and pictures, and Sky garden has no figures.
+  Checked: a test holds a tool with both hands; pictures of all five games on a computer. All games of the website in Chrome at the size of a phone, with WebGPU and WebGL. Not checked: real phones.
+- Coin rush, Gem digger, Meltdown, Car maker and Ship maker are built again for browsers with it and uploaded. `publish_games.py` now asks the website which versions it loads and keeps
+  those: before, a second upload without a deploy in between would have removed them from GitHub.
+- A test of the editor failed on GitHub after the last push: a script that was written twice at the same moment counted as unchanged. The editor now also compares the size of files.
+  That this was the cause is a guess, as it never happened here.
+- The way to the Discord server of URage (Taskitty 276): a button in the hub, an entry in the **File** menu, and on the website in the opening, in Get started, in the foot of every page and in the
+  common questions. All of them use `https://urage.net/discord/`, which leads on to the invitation, so a new invitation needs no new version. `DISCORD` in `widgets.rs`, `discord` in `update.mjs`.
+  Checked: hub and menu in two sizes, also with a newer version; the website from narrow phones to wide windows. Not checked: a click in the real window.
+- ASCII is a switch of its own and goes with every style (Taskitty 274): `style.set_ascii(true)` and `style.is_ascii()` in place of `style.set("ascii")`, the resource
+  `Ascii` in Rust. In Hybrid, T, a button beside the looks or B on a gamepad switch it, and it is remembered for worlds with depth and flat ones separately (`ascii_3d`,
+  `ascii_2d`). The coins of the demo show every look, and ASCII once in a flat world and once in one with depth. Letters are calmer where nothing happens, so
+  that figures and edges stand out.
+- Letters keep their size when the window grows, and a larger one shows more of them (Taskitty 275): `letter_height` in `gpu.rs` goes by the pixel density of the
+  display. Pictures without a window name it with the size, such as `--shot <folder> 2880x1620@2`.
+- What is switched off is ready (also Taskitty 274): maps, ground, paths, texts and solid shapes are made while they are off, and `prepare_unseen` in `gpu.rs` brings their meshes
+  and images to the graphics card, those of the other styles too, with the programs for the kind of picture that is not shown yet. Games with a window
+  do it little by little; the editor does it when a game starts (`Preload`). Children that are made below something that is off are off too, and what makes trees, props and
+  vehicles solid sees those that are off as well.
+  `cargo run --release -p real_demos --example switching` measures it. Before, the first change to 2D took about 140 ms, the camera from above as well, and going from pixel
+  art back to a world with depth about 45 ms every time.
+  Checked: all tests, a bot that plays the demo to its end, and the owner played it on this computer. Hybrid in Chrome at the size of a phone, with WebGPU and WebGL, ASCII on and
+  off (`web/check.mjs`). Not checked: how long a switch takes now in numbers, speed at 4K, real phones.
+- New previews of Hybrid in the hub, new pictures of it on the website and for shared links, and all games of the website built again for browsers (Taskitty 278).
+- C# scripts with `using UnityEngine;` do not compile any more (Taskitty 272): the owner does not want them. The whole layer is gone, with its tests, notes, the part of the
+  C# guide and the page that led there. The engine's own functions that came with it stay (`active`, `copy`, `tune`, `find_with`, `physics.sweep`, `physics.overlap` and others),
+  and `crates/real_runtime/tests/languages.rs` tests them in all languages. **The next release notes have to say that this was removed**: 0.4.0 and 0.5.0 have it.
+- The library has a shelf **Models**, and things, nature, figures and vehicles are its parts (Taskitty 271, LIB-11): on the website, in the foot, in the editor and for assistants.
+  The files of the entries still name one of the parts, so nothing online had to change. `Shelf` in `library/entry.rs`, `GROUPS` in `js/library.js`, `LIBRARY_KINDS` in `update.mjs`.
+- The library has a shelf **Systems** for whole features, and the Melt Gun is the first on it (Taskitty 270, LIB-9): a stand, a gun with four ways to melt, crosshair, buttons
+  for fingers. It holds itself in front of the eyes or in the hand of the figure, whatever the view is. `cargo run -p real_editor -- --shot <folder> "library-systems <its
+  folder>"` plays it in two presets. Found on the way: `on_leave` came for things that were destroyed, and every script that asked for their name failed. It does not come any more.
+  The entry is online; a website that does not know the shelf yet leaves it out.
+  Checked: both views, all four ways, mouse, fingers on a wide and a high screen. Not checked: a real gamepad, a real phone, the sounds, 2D (it is for 3D only).
+- Hybrid, a game type for new projects and a demo (Taskitty 264): one course of crates that is 3D, low poly, 2D, pixel art, ASCII, 2D in 3D or pixel art in 3D, seen
+  in first person, third person, from the side, from above or isometric. L and V, a gamepad, or buttons that work with a finger change it while playing. The player always
+  moves in the same 3D world: groups in "World" are switched off and on (`hybrid.lua`, `.ts`, `Hybrid.cs`), so colliders never depend on the look. The demo
+  `games/hybrid` is written by `games/tools/hybrid/build.py` from the game type, and adds music, a pause menu, an end, and coins that each show the next look.
+  Checked: a test in every language goes through all looks and cameras and over the crates; a bot plays the demo to its end; all looks with all cameras looked
+  at in a window, on a phone upright and across. Not checked: real phones.
+- ASCII is a style of the engine: `style.set("ascii")` shows any game as colored letters (`ArtStyle::Ascii`, `in_letters` in `shader.wgsl`). The last pass draws them, so the
+  interface stays readable. Thick letters are bright, and lines follow edges. The size goes by the shorter side of the screen.
+  In the first version the whole look ran inside a loop, and with WebGL every game lost its graphics card at the start: compilers there write out each round of a loop.
+  Windows and WebGPU said nothing. Keep loops in the last pass small, and run `web/check.mjs`. Checked now with WebGPU and WebGL as a phone.
+- All games of the website are built again with this engine and were played by `web/check.mjs` in Chrome as a phone, with WebGPU and WebGL. Their pictures
+  showed that the website's bar covered the buttons of Hybrid on phones: `low` in `play.js` puts it between the buttons below. Uploaded to A-Real-Engine-Games and compared there, not deployed yet.
+- Objects can start switched off (Taskitty 264): the component `Off`, an eye in the hierarchy and a switch in the inspector, `object.active` in all languages.
+- New 3D projects have first and third person, and "Default camera" says which one is there at the start (Taskitty 266). A script made of nodes and
+  `switch_view` name a variable of one script as `follow.active`.
+- Clicks on buttons no longer catch the mouse in games that turn the view with it, and `follow` has a `height`.
+- Side sessions in a worktree: do not share `CARGO_TARGET_DIR` with another worktree. Cargo mixes their crates, and imports are then missing.
+- The guide "Scripts from Unity" is gone (Taskitty 268): the owner does not want a page about another engine. The C# guide has a short part about bringing scripts along, the old
+  address leads there, and the list of what works is in `scripts-from-unity.md`. The scripts still run as before.
+- The asset library (Taskitty 207 to 212, LIB-2 to LIB-7). The tab **Library** beside Assets (`crates/real_editor/src/library`) reads the list from assets.arealengine.com,
+  and from GitHub if that does not answer; files count only with the right size and checksum. Added things land in `library/<id>/` of the project with all they need, and
+  exports write `library-credits.txt`. Assistants have `library_search` and `library_add`. All entries are ours and written by `games/tools/library/build.py`; the editor
+  takes their pictures. Scripts in C# are refused, because they can reach every file of the computer.
+  Dragging one kind of thing over egui used to throw away the payload of any other: `widgets::dropped` is used everywhere now.
+  Checked: tests, one against the real library on GitHub (`cargo test -p real_editor online -- --ignored`); by mouse in pictures: search, shelves, both styles, offline, drag, double-click;
+  a course with key, door, chest, spring, checkpoint, spikes, portal and moving platform was played. Not checked: the lift, how the sounds sound.
+- Website: `library/` shows the same list, with search, both styles, listening and ZIP files made in the browser. Until a version after 0.5.0 is out it says that the tab is still
+  to come (`LIBRARY_AFTER` in `update.mjs`). For the server there are `fetch_library.sh` (every hour, from GitHub) and new nginx settings, which `assets_setup.ps1` installs.
+  Checked: the page on a phone and wide screens, a ZIP unpacked and compared, the script in Ubuntu with the real repository. Not checked: the nginx settings
+  (there is no nginx here; the setup takes them out again if nginx refuses them). Left out: links that open the installed editor.
+
+- Website: AI agents are told where to start (Taskitty 262). ChatGPT got the front page and knew nothing of `agents.md`, because no page linked it, and it could not open
+  the file with its address either, although the server answers well. So there is a page `agents/` with the same text, made like `changelog/`, and links at the top of the front
+  page, in the foot and in the head of every page. Not known: why ChatGPT refused the file.
+- Website: the foot goes down into a mine (Taskitty 263): gems, five groups, and URage at the bottom. The first groups made little sense to
+  the owner ("Bring it to life"), so they are now Engine, Guides, Scripting, Library and Demo games, in one row. Only the most wanted guides are there, `docs/` has all. Looked at on a phone, a tablet and wide screens.
+- Hub and editor rest (Taskitty 260): full speed for a moment after every touch, then 30 pictures a second where something in the scene moves, 5 where
+  nothing does, 4 behind another window (`shell.rs`, `rate`). An assistant is still heard at once. Games have a frame limit (`real_engine::pace`), in windows and
+  browsers: 60 in new projects, 15 in the background, and `auto_quality`. Old projects say nothing about it and stay as they were. A display that is not faster than the
+  limit sets the pace alone, otherwise it would stutter. Scripts: `quality.frame_limit` and `quality.set_frame_limit`. Measured on a display with 143 Hz, untouched: the
+  hub went from 15 to 1 % of the graphics card, Coin rush open in the editor from 37 to 23 % (water, grass and clouds move there).
+- The editor starts with a small card with the logo (`splash.rs`, Windows only) instead of a black and white window, which stays cloaked until its first pictures are
+  on the screen. Opening a project shows its picture, name and progress (`opening.rs`) and reads files in slices between frames; then the first picture of the scene is drawn
+  behind it, which takes longest after an update, and it fades (Taskitty 261). Assistant tools and tests still open at once. Pictures: `--shot <folder> opening`.
+- Shaders of three.js pages run (Taskitty 257): `ShaderMaterial` and `onBeforeCompile`. GLSL becomes the language of the engine in one pass (`js/glsl`), because
+  naga's own reader would have been a download. The pieces of three.js that pages look for are in `three/chunks.js`; light, fog and mirror images come from the engine
+  (`whole_shader.wgsl`, `whole_picture.wgsl`, `whole_depth.wgsl`). A shader with a mistake looks plain, and the console says why. Checked: tests, one of which draws
+  the same scene with usual materials and through page shaders and compares the pictures, and a picture with holes, outline, waves, added light and cuts. All shaders
+  that Bottlefield's Yard asks for in its first minute are translated without a complaint, without a window. `normalScale` used to change the shading instead of the bumps; fixed.
+  Then compared with the real three.js, for Bottlefield's drinks and for `three_pages/pages/shaders.js`, and in Chrome with WebGPU and WebGL, also with the size of a
+  phone. That found: glass casts whole shadows, things without `receiveShadow` get none, see-through things may hide each other (`covers`), images with hard pixels
+  stay sharp, shadows do not follow a page's shader unless it gives a `customDepthMaterial`, programs of pages have no plainer stand-in (Chrome refused it, and the
+  shader counted as broken), and a loop over the clipping planes took everything away with WebGL. With WebGL the programs take some seconds, and things appear one by one.
+  Not checked: real phones and speed. Missing: numbers per copy, images in the vertex shader, points, lists of lights, `depthTexture`.
+- No comparisons with other engines in visible text (Taskitty 258): the New project window and two guides had some.
+- Browsers refused the shader since the clipping planes: `&&` and `||` next to each other need parentheses there, and Windows says nothing. No game would have
+  shown anything with WebGPU. Fixed before any of it was pushed. A test looks for it in the engine's shaders, and a game's own shader files are told so in the console.
+- First slice of Bottlefield (Taskitty 6): its own scripts, unchanged, build the map Yard and its drinks with faces and guns in the engine, and a drink walks
+  with the game's own movement. For that, pages for three.js got `MutationObserver`, `URLSearchParams` and `Option`, a `performance.now()` that goes on during long
+  work, and a minute instead of ten seconds to begin. Things that a page shows only while `shadowMap.render` runs are shadows without the thing
+  itself: `OnlyShadow` in the engine, for all games written in Rust. Pages hear how many cores there are (it was always four, and Bottlefield chose its
+  lowest quality). Shapes are moved and measured in tight loops, about six times as fast. The project is made by `tools/real-engine/build.mjs` in
+  Bottlefield's own repository. It takes about half a minute to begin on this computer, nearly all of it Bottlefield painting its textures pixel by pixel.
+  Labels had stripes: the engine gives far things fewer triangles, and a rougher can pokes through the label a hair above it. Pages now keep all of
+  them (`AllTriangles`). In the editor it ran at 119 pictures a second, walking, running, jumping and walls work. Not checked: browsers and phones.
+  Missing: own shaders (liquid, damage, frost and outlines look plain), guns that shoot, bots, sounds, the HTML of its menus and HUD.
+- Better mirror images (Taskitty 254), after the owner's picture of the polished floor: the ball had a comb of gaps and stairs below it. Its lower half was
+  never on the screen, so looking there could not find it. Flat things and water now get a true image: the scene is drawn again from behind the one that
+  covers most of the picture (`mirror.rs`), with a slanted near plane, into the same texture as the surroundings, because browsers have no room for another.
+  Rough things see clouds and surroundings blurred, and thin things have no specks in round mirrors any more. The surroundings are finer.
+  Checked: tests (one looks at a red underside that only this shows), pictures before and after in both styles, cost: about a millisecond at 1920 x 1080 on this
+  computer, and nothing without a mirror or water in view. In Chrome with WebGPU and WebGL the plate and the lake show the same. Only one mirror at a time gets it. Water leaves itself out of its own image.
+- Rays no longer meet what was removed since the last step of physics (Taskitty 253). The rock of Glyph Mine met a crate that it had broken, its script failed and it
+  hung in its shaft, on screens faster than 60 pictures per second. Tests: physics in 2D and 3D, and the real level at 240 pictures per second.
+- three.js: `clippingPlanes`, `setViewport`, `setScissor`, `polygonOffset`, `alphaMap` and slanted near planes (Taskitty 192), for split screens, portals and
+  things cut open. Checked: tests, and the page `cuts` beside the real three.js, where four pixels differ clearly. Not checked: phones.
+- Cameras for screens, maps and mirrors in scene files, scripts and the editor (Taskitty 191). `CameraPicture` draws into the image `camera:<name>`, which
+  sprites, materials and the interface name like any other, also before that camera is there (`real_scene::camera_image`). `Layers` count for all that is
+  inside of an object, `on_top` in materials, `DrawOrder`, `OwnLight`, and `camera.draw` in all languages. The editor shows the pictures without
+  playing. Two mistakes of the engine came to light and are fixed, with tests: solid things that are always in front and need no light were
+  invisible where a picture keeps true light, and such things left holes in the images of cameras with a sky. New guide `cameras.md`.
+  Checked: tests, and a race with a mirror, a map and a screen beside the road in the editor and the game. Not checked: browsers, phones. Images are not flipped as in a
+  real mirror.
+- New projects are places instead of boxes on a plane (Taskitty 252), after the owner found the demo projects basic. Each game has its own island, light, sky,
+  plants and things in the air: a morning by the sea, an arena in autumn, a race track, an airfield, a meadow in blossom, gardens at night, a temple in snow.
+  In 3D the ground is a terrain, which `real_terrain::shaped` makes from a function. In 2D, levels are tiles (new set `island` for worlds seen from above), and
+  everything on them is a picture taken from one of the engine's own 3D models, with bumps and a version in pixel art. New for all games: `SpriteMoves` (the
+  pictures of a figure follow its movement), `SpriteFoot` (who stands lower is in front) and `Parallax`. Checked: tests make and play every
+  preset in each language, and pictures of all of them, wide and as on a phone. Not checked: real phones, how fast the new worlds run
+  there and in browsers, and riding, swimming and climbing in them by hand.
+- Bricks, boulders, slabs and boards of platforms are drawn instead of built (Taskitty 250), after the owner saw a long wall whose bricks were all
+  triangles. `covering.rs` puts pictures on flat sides, `surface.rs` draws color, bumps and depth once, and materials of the engine use the depth
+  like the ground does. A bare wall of 4 m has about 1300 triangles; grass on top is most of what is left. `.glb` files of the engine keep the depth in
+  the `extras` of a material (`real_engine_heights`), which other programs ignore. In the low poly look each brick is one thin plate. WebGL shows bumps without
+  depth. Checked: tests, and pictures of all bodies and toppings in both looks and of Coin rush. Not checked: browsers and phones; the
+  games on the website still have to be built again.
+- IK, swimming, climbing and horse riding (Taskitty 246 to 249). `Limbs` puts feet on steps and slopes and lets hands hold on and heads look (`reach`,
+  `let_go`, `watch`). `Swimming`, `Climbing`, `Climbable` and `Mount` need no script but the one that walks. A horse is a new kind of `Figure`, with
+  coats, a saddle, and idle, walk, trot, gallop, jump and graze. People got Swim, Float, Climb and Ride. In all script languages, the Create menu and
+  the players of new 3D projects; whoever drives a kart holds the wheel. Checked: tests, and pictures of all of it (`--example moves`, `--example limbs`).
+  Not checked: a glTF model from elsewhere in pictures, and phones. The scene view does not show IK, only the running game.
+
+- C# runs in browsers, also on phones (Taskitty 245). The export compiles the scripts against .NET for browsers and puts that next to the page: Microsoft's
+  files as they are, and one pack with the scripts and only the libraries that they use. `web\build.ps1 -Player` fetches .NET from nuget.org
+  (`web/dotnet`), and the installer brings it along, so people who make games only need the .NET SDK as before, and players nothing. .NET and the engine
+  have a memory each there: `web_csharp.js` copies between `csharp/browser.rs` and `Browser.cs`; computers keep the fast way (`native.rs`, `Native.cs`).
+  The presets in C# got buttons for fingers. A game is about 3.5 MB larger with it, compressed. In Chrome on this computer the scripts of a
+  preset take about 0.4 ms a picture, and 300 objects that a script moves 2 ms. Checked: every kind of preset, Coin rush in C# and a script from Unity in Chrome as
+  a phone, two of them also with WebGL and moved with a finger. In browsers, a mistake names the function and not the line. Not checked: real phones,
+  Firefox and Safari, a new installer, and the build on GitHub.
+- New projects can be written in Lua, JavaScript, TypeScript, C# or nodes (Taskitty 243), after the owner missed the other languages on that page.
+  The preset scripts exist in TypeScript, from which `tools/javascript.mjs` makes those in JavaScript, and in C#, where camera scripts share a class
+  `View` and `Entity.Scripts<T>()` is new. C# cannot be chosen for browsers and phones, and has no buttons for fingers. Rust is compiled, so the page
+  leads to its guide instead. Checked: tests make and play every preset in each language and compare objects and texts with Lua; TypeScript's
+  own checker finds nothing wrong in the scripts; one project per language made with the mouse in the hub and played in the editor. Kart in JavaScript and Flying in TypeScript,
+  exported, also run in Chrome. Not checked: real phones, and the page on a computer without .NET.
+- Clean-up cuts faces where parts meet and gives them common corners there, now also for games (Taskitty 242), after the owner saw the ragged opening
+  behind the car's mirror. `clean/fewer.rs` takes the corners out again that cutting made and nothing needs, so that car and plane still have fewer
+  triangles than before; the ship has a little more. `CleanUp::spare` leaves cuts out that are too small to see, such as between thin ropes; those faces only
+  get shorter. If cuts give over 1.1 times the triangles of before and 200 more, as in the chest of Coin rush,
+  nothing is cut. "One closed shape" makes every cut. Checked: shape and light the same from everywhere (tests with heaps and a small wheel), the vehicles in Blender before and after, the window in all sizes.
+  Open edges stay where sheets end. Not checked: a playing game.
+- Build on GitHub (Taskitty 239): with caches from `main` it took 20 minutes instead of 30, and the installer was ready after 7. The longest part was
+  "everything else" (11 minutes to compile, 8 to test), so the tests of the games are a part of their own now. That split has not run on GitHub yet.
 
 ## 2026-12-25
 

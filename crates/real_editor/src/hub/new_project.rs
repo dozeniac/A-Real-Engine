@@ -4,11 +4,10 @@ use std::path::PathBuf;
 
 use egui::{vec2, ScrollArea, Ui, UiBuilder};
 
-use real_runtime::{NODES_END, SCRIPT_END};
-
 use super::widgets::{self, Mark, Weight};
 use super::{previews, Hub, Outcome};
 use crate::icons;
+use crate::scripts::ScriptLanguage;
 use crate::templates::{self, Angle, Camera, Game, Kind, Language, Platform, Recipe, PLATFORMS};
 use crate::theme::*;
 
@@ -45,8 +44,7 @@ impl Summary {
         let files = templates::files(recipe).unwrap_or_default();
         let scripts = files.iter().filter_map(|(name, _)| {
             let name = name.strip_prefix("scripts/")?;
-            let end = [NODES_END, SCRIPT_END].into_iter();
-            let name = end.filter_map(|end| name.strip_suffix(end)).next()?;
+            let name = name.strip_suffix(ScriptLanguage::of(name).end())?;
             Some(name.to_string())
         });
         Self {
@@ -57,6 +55,12 @@ impl Summary {
         }
     }
 }
+
+const NO_DOTNET: &str =
+    "C# needs the .NET SDK 10 or newer. Install it, then start the editor again.";
+/// Rust cannot be a choice, because the installed editor has no compiler for it.
+const RUST: &str = "Rust is not a script. It is compiled into a program of its own:";
+const RUST_GUIDE: &str = "https://arealengine.com/docs/rust.html";
 
 fn is_used(folder: &std::path::Path) -> bool {
     std::fs::read_dir(folder).is_ok_and(|mut entries| entries.next().is_some())
@@ -275,10 +279,27 @@ fn choices(hub: &mut Hub, ui: &mut Ui) {
         chosen: recipe.angle == Some(angle),
         problem: angle.problem(recipe.kind, recipe.game, recipe.camera),
     });
+    let defaults = Camera::ONES.map(|camera| Choice {
+        icon: icons::of_camera(camera),
+        label: camera.label(),
+        about: match camera {
+            Camera::FirstPerson => "The game starts through the eyes of the player",
+            _ => "The game starts with the player in the picture",
+        },
+        chosen: recipe.default_camera == Some(camera),
+        problem: None,
+    });
     let camera = |hub: &mut Hub, ui: &mut Ui| {
         widgets::section(ui, "Camera");
         if let Some(index) = chips(hub, ui, "camera", &cameras) {
             hub.recipe.camera = Some(Camera::ALL[index]);
+        }
+        if recipe.camera == Some(Camera::Both) {
+            ui.add_space(SECTION_GAP);
+            widgets::section(ui, "Default camera");
+            if let Some(index) = chips(hub, ui, "default", &defaults) {
+                hub.recipe.default_camera = Some(Camera::ONES[index]);
+            }
         }
     };
     let angle = |hub: &mut Hub, ui: &mut Ui| {
@@ -304,11 +325,22 @@ fn choices(hub: &mut Hub, ui: &mut Ui) {
         label: language.label(),
         about: language.about(),
         chosen: recipe.language == language && recipe.game != Game::Empty,
-        problem: language.problem(recipe.game, recipe.camera),
+        problem: recipe.language_problem(language),
     });
     widgets::section(ui, "Scripts");
     if let Some(index) = chips(hub, ui, "scripts", &languages) {
         hub.recipe.language = Language::ALL[index];
+    }
+    if hub.recipe.language == Language::CSharp && !real_script::dotnet::can_compile() {
+        widgets::note(ui, icons::WARNING, NO_DOTNET, WARN);
+    }
+    if hub.recipe.game != Game::Empty {
+        ui.add_space(4.0);
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = 4.0;
+            widgets::text(ui, RUST, SMALL, WEAK);
+            ui.hyperlink_to(egui::RichText::new("Games in Rust").size(SMALL), RUST_GUIDE);
+        });
     }
 
     if hub.recipe != before {
@@ -400,12 +432,33 @@ fn promises(summary: &Summary) -> Vec<(&'static str, String)> {
         format!("{}: {}.", game.label(), lower_first(game.about())),
     )];
     match (recipe.camera, recipe.angle) {
+        _ if game == Game::Hybrid => {
+            let look = match recipe.kind {
+                Kind::TwoD => "2D",
+                Kind::ThreeD => "3D",
+            };
+            let start = match (recipe.default_camera, recipe.angle) {
+                (Some(Camera::FirstPerson), _) => "in first person",
+                (_, Some(Angle::Side)) => "from the side",
+                (_, Some(Angle::TopDown)) => "from above",
+                (_, Some(Angle::Isometric)) => "isometric",
+                _ => "in third person",
+            };
+            let words = format!(
+                "All cameras: first person, third person, from the side, from above and isometric. While playing, L changes the look, T shows it in ASCII, and V changes the camera. It starts in {look}, {start}."
+            );
+            lines.push((icons::SWAP, words));
+        }
         (Some(Camera::FirstPerson), _) => {
             lines.push((icons::EYE, "A camera in the eyes of the player.".into()));
         }
         (Some(Camera::Both), Some(angle)) => {
             let angle = lower_first(angle.about());
-            let words = format!("Two cameras: first person, and {angle}. V changes between them.");
+            let start = recipe.default_camera.map_or("", Camera::label);
+            let words = format!(
+                "Two cameras: first person, and {angle}. V changes between them, and the game starts in {}.",
+                lower_first(start)
+            );
             lines.push((icons::SWAP, words));
         }
         (_, Some(angle)) if game != Game::Puzzle => {
@@ -428,8 +481,8 @@ fn promises(summary: &Summary) -> Vec<(&'static str, String)> {
         0 => "No scripts.".to_string(),
         count => {
             let made = match recipe.language {
-                Language::Lua => "short Lua scripts to read and change",
                 Language::Nodes => "scripts made of nodes to look at and change",
+                code => &format!("short {} scripts to read and change", code.label()),
             };
             format!("{count} {made}: {}.", summary.scripts.join(", "))
         }

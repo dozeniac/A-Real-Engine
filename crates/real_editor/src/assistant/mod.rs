@@ -8,6 +8,7 @@ mod cleaning;
 mod files;
 mod generate;
 mod interface;
+mod library;
 mod melting;
 mod nodes;
 mod particles;
@@ -39,6 +40,7 @@ use real_mcp::{text_result, tools_file, Door};
 use serde_json::{json, Value};
 
 use crate::editor::Editor;
+use crate::opening::Opening;
 use crate::screen::{photo, Screen};
 
 pub use files::{is_set_up, set_up};
@@ -162,7 +164,12 @@ pub enum Outcome {
     Picture(View, Option<(u32, u32)>),
     /// A picture as PNG that is there already, and words about it.
     Shown(Vec<u8>, String),
+    /// Answers as soon as this gives something. It is asked with every frame.
+    When(Waiting),
 }
+
+/// What an answer waits for, such as files from the internet.
+pub type Waiting = Box<dyn FnMut(&mut Editor) -> Option<Result<String, String>>>;
 
 /// What tools change besides the editor itself.
 #[derive(Default)]
@@ -189,6 +196,7 @@ pub struct Assistant {
     state: State,
     later: Vec<(Instant, String, Sender<Value>)>,
     pictures: Vec<Wanted>,
+    waiting: Vec<(Waiting, Sender<Value>)>,
 }
 
 fn random_key() -> String {
@@ -235,13 +243,16 @@ impl Assistant {
             state: State::default(),
             later: Vec::new(),
             pictures: Vec::new(),
+            waiting: Vec::new(),
         })
     }
 
     /// Does what was asked since the last frame.
     pub fn work(&mut self, editor: &mut Editor) {
-        let project = editor.workspace.as_ref().map(|workspace| {
-            let folder = &workspace.project.folder;
+        let opening = editor.opening.as_ref().map(|opening| &opening.folder);
+        let folder = editor.workspace.as_ref();
+        let folder = folder.map(|workspace| &workspace.project.folder);
+        let project = opening.or(folder).map(|folder| {
             let real = std::fs::canonicalize(folder).unwrap_or_else(|_| folder.clone());
             real.to_string_lossy().into_owned()
         });
@@ -250,6 +261,10 @@ impl Assistant {
             if let Err(problem) = self.door.write() {
                 log::warn!("{problem}");
             }
+        }
+        if editor.opening.as_ref().is_some_and(Opening::is_reading) {
+            // What was asked waits until the project is there.
+            return;
         }
         self.release_keys(editor);
         let now = Instant::now();
@@ -271,8 +286,22 @@ impl Assistant {
                            ask the user to bring it back.";
             answer.send(text_result(problem, true)).ok();
         }
+        self.waiting
+            .retain_mut(|(wait, answer)| match wait(editor) {
+                None => true,
+                Some(result) => {
+                    let failed = result.is_err();
+                    let (Ok(text) | Err(text)) = result;
+                    if !failed {
+                        note(&text);
+                    }
+                    answer.send(text_result(text, failed)).ok();
+                    false
+                }
+            });
         // An answer that is still owed counts as work too.
-        if !self.later.is_empty() || !self.pictures.is_empty() {
+        let owed = !self.later.is_empty() || !self.waiting.is_empty();
+        if owed || !self.pictures.is_empty() {
             called();
         }
         while let Ok(request) = self.requests.try_recv() {
@@ -288,6 +317,7 @@ impl Assistant {
                     self.later
                         .push((Instant::now() + time, text, request.answer));
                 }
+                Ok(Outcome::When(wait)) => self.waiting.push((wait, request.answer)),
                 Ok(Outcome::Shown(png, text)) => {
                     note(&text);
                     request.answer.send(with_picture(png, &text)).ok();

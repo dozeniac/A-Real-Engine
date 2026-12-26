@@ -11,6 +11,7 @@ mod gpu;
 mod lamps;
 mod light_2d;
 mod mesh;
+mod mirror;
 mod mood;
 mod on_ground;
 mod overlay;
@@ -25,6 +26,7 @@ mod scene;
 mod shadow;
 mod skin;
 mod sky;
+mod standing;
 mod steps;
 mod terrain;
 #[cfg(test)]
@@ -35,7 +37,7 @@ mod trail;
 mod tune;
 mod water;
 
-pub use arrive::{Upload, Uploads};
+pub use arrive::{Preload, Upload, Uploads};
 pub use compress::ImageCompression;
 pub use decode::ImageReader;
 pub use gpu::{Eye, Renderer, WindowSurface};
@@ -45,8 +47,8 @@ pub use mood::Mood;
 pub use on_ground::{FineGround, PathPlaces, PathsNear};
 pub use overlay::{Overlay, OverlayQuad};
 pub use own_shader::{
-    Shader, ShaderField, ShaderImage, ShaderKind, ShaderProblem, ShaderValue, ShaderValues,
-    MAX_IMAGES, MAX_VALUES,
+    Shader, ShaderField, ShaderImage, ShaderKind, ShaderProblem, ShaderProgram, ShaderValue,
+    ShaderValues, MAX_IMAGES, MAX_VALUES,
 };
 pub use path_edge::{PathEdge, PathShape};
 pub use picture::{DrawOrder, Drawing, Layers, PictureCamera};
@@ -54,6 +56,8 @@ pub use scene::*;
 pub(crate) use skin::find_bones;
 pub use skin::{Bone, BoneWeights, Skin};
 pub use sky::{SkyPreset, Skybox};
+pub(crate) use standing::{dress_standing_sprites, StandingParts};
+pub use standing::{Standing, StandingLook};
 pub use tiles::TileBlock;
 pub(crate) use trail::leave_trails;
 pub use trail::{SnowTrail, SnowTrails, TrailKind};

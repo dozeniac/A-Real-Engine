@@ -1,3 +1,4 @@
+use bevy_ecs::entity_disabling::Disabled;
 use bevy_ecs::prelude::*;
 use bevy_ecs::schedule::{ScheduleLabel, Schedules};
 use bevy_ecs::system::ScheduleSystem;
@@ -6,8 +7,9 @@ use crate::animation::AnimationClip;
 use crate::assets::Assets;
 use crate::input::Input;
 use crate::render::{
-    find_bones, leave_trails, tune_quality, ArtStyle, Billboards, Environment, Image, Lines,
-    Material, Mesh, NormalImages, Overlay, PixelImages, Quality, Shader, SimpleMeshes, SnowTrails,
+    dress_standing_sprites, find_bones, leave_trails, tune_quality, ArtStyle, Ascii, Billboards,
+    Environment, Image, Lines, Material, Mesh, NormalImages, Overlay, PixelImages, Quality, Shader,
+    SimpleMeshes, SnowTrails, StandingParts,
 };
 use crate::time::Time;
 use crate::transform::propagate_transforms;
@@ -65,6 +67,7 @@ impl App {
         world.init_resource::<AppExit>();
         world.init_resource::<WindowConfig>();
         world.init_resource::<WindowState>();
+        world.init_resource::<crate::pace::FrameRate>();
         world.init_resource::<Environment>();
         world.init_resource::<Billboards>();
         world.init_resource::<Lines>();
@@ -74,6 +77,7 @@ impl App {
         world.init_resource::<SnowTrails>();
         world.init_resource::<Quality>();
         world.init_resource::<ArtStyle>();
+        world.init_resource::<Ascii>();
         world.init_resource::<SimpleMeshes>();
         world.init_resource::<crate::render::PathPlaces>();
         world.init_resource::<PixelImages>();
@@ -83,6 +87,19 @@ impl App {
         world.init_resource::<Assets<Material>>();
         world.init_resource::<Assets<Shader>>();
         world.init_resource::<Assets<AnimationClip>>();
+
+        // What is made below an object that is switched off is off too.
+        world.add_observer(
+            |new: On<Add<ChildOf>>,
+             parents: Query<&ChildOf, Allow<Disabled>>,
+             off: Query<(), With<Disabled>>,
+             mut commands: Commands| {
+                let parent = parents.get(new.entity).map(ChildOf::parent);
+                if parent.is_ok_and(|parent| off.contains(parent)) {
+                    commands.entity(new.entity).try_insert(Disabled);
+                }
+            },
+        );
 
         let mut app = Self {
             world,
@@ -107,6 +124,8 @@ impl App {
                 .in_set(EngineSet::Transforms),
         );
         app.add_systems(Stage::PostUpdate, leave_trails.after(EngineSet::Transforms));
+        app.world.init_resource::<StandingParts>();
+        app.add_systems(Stage::PostUpdate, dress_standing_sprites);
         app.add_systems(Stage::PostUpdate, tune_quality);
         app
     }
@@ -165,6 +184,9 @@ impl App {
         self.world
             .run_system_cached(propagate_transforms)
             .expect("only needs components that always exist");
+        self.world
+            .run_system_cached(dress_standing_sprites)
+            .expect("only needs assets that always exist");
     }
 
     pub fn should_exit(&self) -> bool {

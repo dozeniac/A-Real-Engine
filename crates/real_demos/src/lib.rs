@@ -5,6 +5,7 @@ pub mod custom_shaders;
 pub mod gem_digger;
 pub mod glyph_mine;
 pub mod guide;
+pub mod hybrid;
 pub mod interface_parts;
 pub mod knockdown;
 pub mod makers;
@@ -54,8 +55,11 @@ pub fn launch(title: &str, game: fn(&mut App), bot: Bot, pictures: &[(f32, &str)
             if let Some(sky) = sky {
                 sky.apply(&mut app.world);
             }
-            let size = arguments
-                .get(3)
+            // `2880x1620@2` is the same on a display with two pixels to a point.
+            let size = arguments.get(3).map(String::as_str).unwrap_or_default();
+            let (size, scale) = size.split_once('@').unwrap_or((size, "1"));
+            app.world.resource_mut::<WindowState>().scale_factor = scale.parse().unwrap_or(1.0);
+            let size = Some(size)
                 .and_then(|size| size.split_once('x'))
                 .and_then(|(width, height)| Some((width.parse().ok()?, height.parse().ok()?)))
                 .unwrap_or((1280, 720));

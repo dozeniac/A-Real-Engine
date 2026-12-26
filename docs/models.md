@@ -154,16 +154,18 @@ and it gives a game its low-poly style.
 Something put together from many shapes has faces that nobody ever sees: the end
 of a barrel inside its ring, the half of a wheel inside the wagon. They cost time
 all the same. **Clean up…** takes them out and makes one mesh of all parts with
-the same material. A post that goes on below a floor ends just under it afterwards.
-Right-click objects in the hierarchy, or a model or prefab in
-the assets.
+the same material. Where parts meet, faces are cut and get common corners, so a post
+ends at the floor it stands in. Right-click objects in the hierarchy, or a model or
+prefab in the assets.
 
 ![The window for cleaning up with a cannon made of many shapes, and its numbers before and after](../website/img/docs/clean-up.webp "The numbers are there before anything is changed.")
 
-1. Choose what it is for. **A game** gives the fewest triangles that look the
-   same. **One closed shape** also cuts parts where they cross and closes gaps,
-   for 3D printing, for melting and for other programs. It often has more
-   triangles.
+1. Choose what it is for. **A game** looks the same with few triangles, and
+   leaves out cuts that are too small to see, such as where thin ropes cross. If
+   cutting needs many more triangles, faces stay whole. **One
+   closed shape** makes every cut, for 3D printing, for melting and for other
+   programs. It often has more triangles. For the fewest triangles of all, turn off
+   **Cut where parts cross** and **Close gaps along edges**.
 2. Look at the numbers on the right: triangles, vertices and draw calls, before
    and after. They follow every choice.
 3. Choose **Clean up**.
@@ -252,7 +254,7 @@ medium, high and ultra, and `"auto"` lets the part go with the quality again.
 | `soft edges` | Colors run into each other where things touch. Low with every quality, because finer ones cost a lot, and off with Lowest |
 | `corner shade` | Darker corners, off or high |
 | `glow` | Bright things shine over their edges, off or high. Off also skips the picture that keeps true light |
-| `reflections` | Mirror images on water and polished things: off, medium (what is on the screen), high (also what is around the camera) or ultra (the same, finer) |
+| `reflections` | Mirror images on water and polished things: off, medium (what is on the screen), high (also a true image of the largest flat mirror or water, and what is around the camera) or ultra (the same, finer) |
 | `clouds` | How fine clouds are |
 | `models` | How far away models keep all their triangles |
 
@@ -303,6 +305,8 @@ A game can be drawn in two styles, and change between them while it runs:
 
 ![Coin rush in the stylized and in the low poly style](../website/img/docs/styles.webp "The same game in both styles.")
 
+`style.set_ascii(true)` draws the finished picture with colored letters, in each style and in 2D too, and leaves
+the interface as it is.
 Scripts change it with `style.set("low poly")` and `style.set("stylized")`, and
 `style.get()` says which one is on. The settings of Coin rush do it with two
 buttons. In Rust it is the resource `ArtStyle`, and `SimpleMeshes` says which

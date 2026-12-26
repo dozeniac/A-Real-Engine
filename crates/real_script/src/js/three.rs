@@ -11,6 +11,7 @@ use real_engine::prelude::*;
 use real_engine::render::{Bone, BoneWeights, Skin, Vertex};
 use real_scene::{Loading, Prefabs, SceneEntity};
 
+use super::glsl::{self, Picture};
 use crate::data::{map, Data};
 
 /// The files that scripts can import without having them.
@@ -24,6 +25,11 @@ pub(super) const FILES: &[(&str, &str)] = &[
         include_str!("three/animation.js"),
     ),
     ("engine:three/render.js", include_str!("three/render.js")),
+    ("engine:three/chunks.js", include_str!("three/chunks.js")),
+    (
+        "engine:three/programs.js",
+        include_str!("three/programs.js"),
+    ),
     ("engine:three/loaders.js", include_str!("three/loaders.js")),
     ("engine:three/addons.js", include_str!("three/addons.js")),
     ("engine:three/page.js", include_str!("three/page.js")),
@@ -103,9 +109,20 @@ const POINTS: i32 = 5;
 const BONES: i32 = 6;
 const VISIBLE: i32 = 7;
 const SHEET: i32 = 8;
+const NUMBERS: i32 = 9;
 
 const FLAT: u32 = 1;
 const INSIDE_OUT: u32 = 2;
+/// Its normals stay, because a shader of the page turns them.
+const KEEPS_NORMALS: u32 = 4;
+
+// What is known about an image that a shader of a page reads. The place of a
+// usual one comes after them. Also in `three/programs.js`.
+const FLIPPED: u32 = 1;
+const IS_DATA: u32 = 2;
+const USUAL: u32 = 4;
+const SHARP: u32 = 8;
+const PLACE_BITS: u32 = 4;
 
 /// Something that is shown.
 struct Thing {
@@ -120,6 +137,8 @@ struct Thing {
     bones: Vec<Entity>,
     /// Casts a shadow.
     shades: bool,
+    /// Only its shadow is shown.
+    unseen: bool,
     /// Only its copies are shown, never the thing itself.
     instanced: bool,
     instances: Vec<Entity>,
@@ -151,10 +170,13 @@ pub(super) struct Shown {
     meshes: HashMap<u32, Handle<Mesh>>,
     images: HashMap<u32, Handle<Image>>,
     materials: HashMap<u32, Handle<Material>>,
+    /// Shaders that pages write themselves.
+    programs: HashMap<u32, Handle<Shader>>,
     // Assets are never removed, so what is not needed any more is used again.
     spare_meshes: Vec<Handle<Mesh>>,
     spare_images: Vec<Handle<Image>>,
     spare_materials: Vec<Handle<Material>>,
+    spare_programs: Vec<Handle<Shader>>,
     things: HashMap<u32, Thing>,
     lines: HashMap<u32, LineSet>,
     points: HashMap<u32, PointSet>,
@@ -215,6 +237,15 @@ type Materials<'a> = (
 
 fn materials(shown: &mut Shown) -> Materials<'_> {
     (&mut shown.materials, &mut shown.spare_materials)
+}
+
+type Programs<'a> = (
+    &'a mut HashMap<u32, Handle<Shader>>,
+    &'a mut Vec<Handle<Shader>>,
+);
+
+fn programs(shown: &mut Shown) -> Programs<'_> {
+    (&mut shown.programs, &mut shown.spare_programs)
 }
 
 fn vectors(values: &[f32]) -> impl Iterator<Item = Vec3> + '_ {
@@ -303,6 +334,16 @@ pub(super) fn pour(world: &mut World, op: i32, lists: &[Numbers]) -> Result<Data
                 }
             }
         }
+        NUMBERS => {
+            let numbers = list(1);
+            let handle = shown(world).materials.get(&id).copied();
+            let mut all = world.resource_mut::<Assets<Material>>();
+            if let Some(material) = handle.and_then(|handle| all.get_mut(handle)) {
+                material.numbers.clear();
+                let slots = numbers.floats().chunks_exact(4).map(Vec4::from_slice);
+                material.numbers.extend(slots);
+            }
+        }
         VISIBLE => {
             let flags = list(1);
             for (id, visible) in head.iter().zip(flags.whole()) {
@@ -325,8 +366,9 @@ fn clear_dark(image: &mut Image) {
     }
 }
 
-/// Positions, normals, places on images, colors, triangles, and for characters
-/// the bones of every vertex, how much each one counts, and where they begin.
+/// Positions, normals, places on images, colors, triangles, for characters the
+/// bones of every vertex, how much each one counts, and where they begin, and
+/// last what a shader of the page reads besides.
 fn mesh_from(flags: u32, lists: &[Numbers]) -> Mesh {
     let floats = |index: usize| lists.get(index).map_or(&[][..], Numbers::floats);
     let whole = |index: usize| lists.get(index).map_or(&[][..], Numbers::whole);
@@ -380,8 +422,16 @@ fn mesh_from(flags: u32, lists: &[Numbers]) -> Mesh {
             bones: bones.collect(),
         });
     }
+    let each = match count {
+        0 => 0,
+        _ => floats(8).len() / 4 / count,
+    };
+    let extras = floats(8).as_chunks::<4>().0;
+    mesh.extras = extras[..each * count].to_vec();
     if flags & INSIDE_OUT != 0 {
         mesh.indices.chunks_exact_mut(3).for_each(|c| c.swap(1, 2));
+    }
+    if flags & INSIDE_OUT != 0 && flags & KEEPS_NORMALS == 0 {
         for vertex in &mut mesh.vertices {
             vertex.normal = vertex.normal.map(|part| -part);
         }
@@ -453,14 +503,20 @@ fn place(world: &mut World, id: u32, matrix: Mat4) {
 }
 
 fn instances(world: &mut World, id: u32, places: &[f32], colors: &[f32]) {
-    let Some((holder, (renderer, shades, layers, order), whole, mut entities)) =
+    let Some((holder, (renderer, shades, unseen, layers, order), whole, mut entities)) =
         shown(world).things.get_mut(&id).map(|thing| {
             let renderer = thing.renderer.filter(|_| thing.layers != 0);
             thing.places = matrices(places).collect();
             let entities = std::mem::take(&mut thing.instances);
             (
                 thing.holder,
-                (renderer, thing.shades, Layers(thing.layers), thing.order),
+                (
+                    renderer,
+                    thing.shades,
+                    thing.unseen,
+                    Layers(thing.layers),
+                    thing.order,
+                ),
                 thing.matrix,
                 entities,
             )
@@ -483,12 +539,22 @@ fn instances(world: &mut World, id: u32, places: &[f32], colors: &[f32]) {
                 }
             }
             None => {
-                let mut made = world.spawn((Generated, FixedMatrix(matrix), tint, ChildOf(holder)));
+                let part = (
+                    Generated,
+                    AllTriangles,
+                    FullShadow,
+                    FixedMatrix(matrix),
+                    tint,
+                );
+                let mut made = world.spawn((part, ChildOf(holder)));
                 if let Some(renderer) = renderer {
                     made.insert(renderer);
                 }
                 if !shades {
                     made.insert(NoShadow);
+                }
+                if unseen {
+                    made.insert(OnlyShadow);
                 }
                 if layers != Layers::default() {
                     made.insert(layers);
@@ -556,6 +622,17 @@ impl Fields<'_> {
         values.iter().map(number).collect()
     }
 
+    fn texts(&self, name: &str) -> Vec<String> {
+        let Some(Data::List(values)) = self.0.get(name) else {
+            return Vec::new();
+        };
+        let texts = values.iter().filter_map(|value| match value {
+            Data::Text(text) => Some(text.to_string()),
+            _ => None,
+        });
+        texts.collect()
+    }
+
     fn matrix(&self, name: &str) -> Mat4 {
         matrices(&self.numbers(name))
             .next()
@@ -588,9 +665,18 @@ pub(super) fn command(world: &mut World, data: &[Data]) -> Result<Data, String> 
         }
         "thing" => make_thing(world, &fields)?,
         "material" => {
-            let material = material(world, &fields);
+            let mut material = material(world, &fields);
+            let id = fields.id("id").unwrap_or(0);
+            let known = shown(world).materials.get(&id).copied();
+            let all = world.resource::<Assets<Material>>();
+            // Its numbers are only sent when they change.
+            let before = known.and_then(|known| all.get(known));
+            if let (Some(before), Some(_)) = (before, material.shader) {
+                material.numbers = before.numbers.clone();
+            }
             asset(world, materials, fields.id("id").unwrap_or(0), material);
         }
+        "program" => return Ok(program(world, &fields)),
         "scene" => scene(world, &fields),
         "over" => over(world, &fields),
         "target" => target(world, &fields)?,
@@ -605,6 +691,7 @@ pub(super) fn command(world: &mut World, data: &[Data]) -> Result<Data, String> 
         }
         "image" => return Ok(image(world, &fields)),
         "surface" => return surface(world, &fields),
+        "masked" => return masked(world, &fields),
         "model" => return model(world, fields.text("file")),
         "forget things" => ids().for_each(|id| forget(world, id)),
         "forget meshes" => ids().for_each(|id| {
@@ -644,6 +731,15 @@ pub(super) fn command(world: &mut World, data: &[Data]) -> Result<Data, String> 
     Ok(Data::Nil)
 }
 
+/// How much can be done at once. Pages choose their quality by it.
+fn cores() -> usize {
+    use std::sync::OnceLock;
+    static CORES: OnceLock<usize> = OnceLock::new();
+    // Browsers do not say it here. Most devices have at least this many.
+    const USUAL: usize = 8;
+    *CORES.get_or_init(|| std::thread::available_parallelism().map_or(USUAL, |all| all.get()))
+}
+
 fn window(world: &World) -> Data {
     let window = world.resource::<WindowState>();
     let scale = window.scale_factor.max(0.1);
@@ -654,6 +750,7 @@ fn window(world: &World) -> Data {
         ("locked", window.cursor_held.into()),
         ("touch", world.resource::<Input>().touch_device.into()),
         ("time", world.resource::<Time>().elapsed.into()),
+        ("cores", (cores() as f32).into()),
     ])
 }
 
@@ -744,6 +841,7 @@ fn make_thing(world: &mut World, fields: &Fields) -> Result<(), String> {
     if let Some(thing) = shown(world).things.get_mut(&id) {
         thing.renderer = renderer;
         thing.shades = fields.flag("shades");
+        thing.unseen = fields.flag("unseen");
         thing.order = order;
         layers = thing.layers;
         let same = thing.bones.len() == bones;
@@ -755,7 +853,15 @@ fn make_thing(world: &mut World, fields: &Fields) -> Result<(), String> {
     }
     let holder = world.spawn((Generated, Transform::default())).id();
     let matrix = fields.matrix("matrix");
-    let part = (Generated, FixedMatrix(matrix), ChildOf(holder));
+    // Pages have simpler versions of their own, if any.
+    let part = (
+        Generated,
+        AllTriangles,
+        // As in three.js, where glass shades like everything else.
+        FullShadow,
+        FixedMatrix(matrix),
+        ChildOf(holder),
+    );
     let entity = world.spawn(part).id();
     let bone = |at| {
         let name = Name::new(bone_name(at));
@@ -775,6 +881,7 @@ fn make_thing(world: &mut World, fields: &Fields) -> Result<(), String> {
         layers,
         order,
         shades: fields.flag("shades"),
+        unseen: fields.flag("unseen"),
         bones,
         instanced,
         instances: Vec::new(),
@@ -793,6 +900,7 @@ fn apply_renderer(world: &mut World, id: u32) {
     };
     let renderer = thing.renderer.filter(|_| thing.layers != 0);
     let (shades, layers, order) = (thing.shades, Layers(thing.layers), thing.order);
+    let unseen = thing.unseen;
     let mut entities = thing.instances.clone();
     if !thing.instanced {
         entities.push(thing.entity);
@@ -808,6 +916,10 @@ fn apply_renderer(world: &mut World, id: u32) {
         match shades {
             true => entity.remove::<NoShadow>(),
             false => entity.insert(NoShadow),
+        };
+        match unseen {
+            true => entity.insert(OnlyShadow),
+            false => entity.remove::<OnlyShadow>(),
         };
         match layers == Layers::default() {
             true => entity.remove::<Layers>(),
@@ -865,7 +977,7 @@ fn material(world: &mut World, fields: &Fields) -> Material {
         made.normal_texture = image("bumps");
         made.surface_texture = image("surface");
         made.emissive_texture = image("glow_map");
-        made.params.w = fields.number("bump_strength", 1.0);
+        made.params.z = fields.number("bump_strength", 1.0);
     }
     made.double_sided = fields.flag("both_sides");
     let holes = fields.number("holes", 0.0);
@@ -879,8 +991,85 @@ fn material(world: &mut World, fields: &Fields) -> Material {
         made.uv = Vec4::new(x, y, across, down);
         made.uv_slant = Vec2::new(slant_x, slant_y);
     }
+    let shader = fields.id("program");
+    made.shader = shader.and_then(|id| known.programs.get(&id)).copied();
+    made.no_shadows = fields.flag("no_shadows");
+    made.covers = fields.flag("covers");
+    made.plain_shadow = fields.flag("plain_shadow");
+    made.adds = made.shader.is_some() && fields.flag("adds");
+    let ids = fields.numbers("picture_ids").into_iter();
+    let named = fields.texts("picture_names").into_iter().zip(ids);
+    let named = named.filter_map(|(name, id)| Some((name, *known.images.get(&(id as u32))?)));
+    made.images = named.collect();
     made.on_top = fields.flag("on_top");
+    made.cuts = planes(&fields.numbers("cuts"));
+    if let [slope, steps] = fields.numbers("offset")[..] {
+        made.depth_offset = Vec2::new(slope, steps);
+    }
     made
+}
+
+/// Gets a shader of the page ready. Gives what its materials and shapes have to
+/// bring, or what is wrong with it.
+fn program(world: &mut World, fields: &Fields) -> Data {
+    let names = fields.texts("pictures");
+    let ways = fields.numbers("ways");
+    let pictures = names.into_iter().zip(ways).map(|(name, ways)| {
+        let ways = ways as u32;
+        let has = |way: u32| ways & way != 0;
+        Picture {
+            name,
+            // The usual ones say which one they are.
+            at: has(USUAL).then_some((ways >> PLACE_BITS) as usize),
+            flipped: has(FLIPPED),
+            data: has(IS_DATA),
+            usual: has(USUAL),
+            sharp: has(SHARP),
+        }
+    });
+    let made = glsl::translate(
+        fields.text("vertex"),
+        fields.text("fragment"),
+        pictures.collect(),
+    );
+    let failed = |message: String| map([("problem", message.into())]);
+    let mut made = match made {
+        Ok(made) => made,
+        Err(message) => return failed(message),
+    };
+    made.program.copies = fields.flag("copies");
+    let shader = Shader::whole(made.program);
+    if let Some(problem) = shader.problem {
+        return failed(problem.to_string());
+    }
+    asset(world, programs, fields.id("id").unwrap_or(0), shader);
+    let number = |value: usize| Data::Number(value as f64);
+    let values = made.values.into_iter().map(|value| {
+        map([
+            ("name", value.name.into()),
+            ("kind", value.kind.into()),
+            ("count", number(value.count.unwrap_or(1))),
+            ("slot", number(value.slot)),
+        ])
+    });
+    let extras = made.extras.into_iter().map(|(name, at, size)| {
+        map([
+            ("name", name.into()),
+            ("at", number(at)),
+            ("size", number(size)),
+        ])
+    });
+    map([
+        ("values", Data::List(values.collect())),
+        ("slots", number(made.slots)),
+        ("extras", Data::List(extras.collect())),
+    ])
+}
+
+/// Planes, four numbers for each.
+fn planes(numbers: &[f32]) -> Vec<Vec4> {
+    let planes = numbers.chunks_exact(4).map(Vec4::from_slice);
+    planes.filter(|plane| plane.is_finite()).collect()
 }
 
 /// The camera, the background, the fog and the light from everywhere.
@@ -931,6 +1120,7 @@ fn camera_of(fields: &Fields) -> Camera {
         order: 0,
         clear: Some(fields.vector("background").extend(alpha)),
         sky: fields.flag("sky"),
+        near_plane: planes(&fields.numbers("near_plane")).first().copied(),
     }
 }
 
@@ -1352,6 +1542,45 @@ fn surface(world: &mut World, fields: &Fields) -> Result<Data, String> {
     Ok(Data::Nil)
 }
 
+/// An image whose opacity comes from the green of another one.
+fn masked(world: &mut World, fields: &Fields) -> Result<Data, String> {
+    let id = fields.id("id").ok_or("this needs an id")?;
+    let known = shown(world);
+    let [color, mask] = ["color", "mask"].map(|name| known.images.get(&fields.id(name)?).copied());
+    let images = world.resource::<Assets<Image>>();
+    let filled =
+        |image: Option<Handle<Image>>| images.get(image?).filter(|image| !image.is_empty());
+    let Some(mask) = filled(mask) else {
+        return Ok(Data::Nil);
+    };
+    let color = filled(color);
+    let width = color.map_or(0, |image| image.width).max(mask.width);
+    let height = color.map_or(0, |image| image.height).max(mask.height);
+    let mut rgba = Vec::with_capacity((width * height * 4) as usize);
+    for y in 0..height {
+        for x in 0..width {
+            let at = |image: &Image| {
+                let (x, y) = (x * image.width / width, y * image.height / height);
+                let at = (y * image.width + x) as usize * 4;
+                <[u8; 4]>::try_from(image.rgba.get(at..at + 4)?).ok()
+            };
+            let [red, green, blue, alpha] = color.and_then(at).unwrap_or([255; 4]);
+            let [_, share, ..] = at(mask).unwrap_or([255; 4]);
+            let alpha = (u32::from(alpha) * u32::from(share) / 255) as u8;
+            rgba.extend([red, green, blue, alpha]);
+        }
+    }
+    let nearest = color.unwrap_or(mask).nearest;
+    let image = Image {
+        width,
+        height,
+        rgba,
+        nearest,
+    };
+    asset(world, self::images, id, image);
+    Ok(Data::Nil)
+}
+
 /// The parts of a model or prefab, or nothing while it is still loading.
 fn model(world: &mut World, wanted: &str) -> Result<Data, String> {
     let names = &world.resource::<Prefabs>().0;
@@ -1562,9 +1791,11 @@ fn leave(world: &mut World) {
         spare_meshes: old.spare_meshes,
         spare_images: old.spare_images,
         spare_materials: old.spare_materials,
+        spare_programs: old.spare_programs,
         ..Shown::default()
     };
     next.spare_materials.extend(old.materials.into_values());
+    next.spare_programs.extend(old.programs.into_values());
     let points = old.points.into_values().map(|set| set.mesh);
     let mut meshes = world.resource_mut::<Assets<Mesh>>();
     for mesh in old.meshes.into_values().chain(points) {

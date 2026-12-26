@@ -5,13 +5,15 @@
 
 mod builtin;
 mod loading;
+mod off;
 mod registry;
 mod save;
 mod scene;
 mod value;
 
-pub use builtin::{find, name_of};
+pub use builtin::{camera_image, find, name_of, CAMERA_IMAGE};
 pub use loading::{change_when_ready, show_next_scene, Loading, LoadingHooks};
+pub use off::{is_active, is_resting, set_active, show_active, Off, OFF};
 pub use registry::{Hint, LoadError, Registry};
 pub use save::{SaveError, SaveStore};
 pub use scene::{

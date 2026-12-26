@@ -25,19 +25,20 @@ Opens a project in the editor: a folder with a project.ron in it.
 
 Makes a new project from one of the editor's presets and opens it. The folder must be empty or not exist yet. The preset brings a scene, a player, a camera and scripts that can be played at once. It also writes the files an assistant needs: .mcp.json, the real-engine skill and AGENTS.md.
 
-- `angle`: Where a camera that is not in the player's head looks from. The usual one if left out. One of: Free, Side, Top down, Isometric.
-- `camera`: 3D only. The usual one of the game if left out. One of: First person, Third person, Both.
+- `angle`: Where a camera that is not in the player's head looks from. The usual one if left out. One of: Free, Sidescroller, Top-down, Isometric.
+- `camera`: 3D only. Both if left out: the player changes between them with V. One of: First person, Third person, Both.
+- `default_camera`: Which one a game with both cameras starts with. The usual one of the game if left out. One of: First person, Third person.
 - `folder`, needed: The full path of the new project's folder.
-- `game`, needed: Empty has a camera, a light and falling boxes, and no scripts. One of: Empty, Jump and run, Shooter, Kart, Flying, Blocks, Adventure, Puzzle.
+- `game`, needed: Empty has a camera, a light and falling boxes, and no scripts. One of: Empty, Jump and run, Shooter, Kart, Flying, Blocks, Adventure, Puzzle, Hybrid.
 - `kind`, needed: One of: 2D, 3D.
 - `name`: The name of the game. The folder's name if left out.
 - `platforms`: Desktop if left out. Mobile adds buttons on the screen.
-- `scripts`: What the scripts of the preset are made of. Lua if left out. Nodes are for people who do not write code, so far only for Jump and run with one camera. One of: Lua, Nodes.
+- `scripts`: What the scripts of the preset are made of. Lua if left out. Ask the user which language they know. C# makes a game for browsers about 3.5 MB larger. Nodes are for people who do not write code, so far only for Jump and run. One of: Lua, JavaScript, TypeScript, C#, Nodes.
 - `unsaved`: What to do with unsaved changes of the open scene, and of a prefab that is open for editing. Needed only if there are some. One of: save, discard.
 
 ## project_settings
 
-Shows the project's settings: name, the icon of the exported game (an image of the project, best square with 256 pixels or more), the scene the game starts with, pixel art, whether images on models are compressed on the graphics card (`compress_images`, a quarter of the memory) and which files are left out (`exact_images`, see image_exact), whether it is 2D, the fix for mouse jumps in browsers, whether a game in a phone's browser fills the screen from the first touch on (`full_screen_on_phones`), and the platforms. Changes them if `change` is given, and saves them. Pixel art applies when the project is opened again.
+Shows the project's settings: name, the icon of the exported game (an image of the project, best square with 256 pixels or more), the scene the game starts with, pixel art, whether images on models are compressed on the graphics card (`compress_images`, a quarter of the memory) and which files are left out (`exact_images`, see image_exact), whether it is 2D, how many pictures a second the game draws at most (`most_frames`, and `most_frames_in_background` while another window is in front; 0 is no limit), whether the picture gets cheaper by itself where a computer cannot keep up (`auto_quality`), the fix for mouse jumps in browsers, whether a game in a phone's browser fills the screen from the first touch on (`full_screen_on_phones`), and the platforms. Changes them if `change` is given, and saves them. Pixel art applies when the project is opened again.
 
 - `change`: Only the fields to change, for example (name: "Racer", platforms: [Desktop, Web]).
 
@@ -56,7 +57,7 @@ Lists the project's files that the engine uses: scenes, prefabs, materials, imag
 
 ## project_export
 
-Exports the project as a game that runs without the engine. For Windows, and for Linux from an editor that runs there: a program named after the game, its files in a pack, and the licenses. For the web: a page with everything it loads, to upload to a website; only games with Lua scripts, not with C#. Uses the project as it is saved, so call scene_save first. Answers with the files it wrote and with what to know before giving the game away.
+Exports the project as a game that runs without the engine. For Windows, and for Linux from an editor that runs there: a program named after the game, its files in a pack, and the licenses. For the web: a page with everything it loads, to upload to a website. C# scripts bring .NET along, and exporting them needs the .NET SDK. Uses the project as it is saved, so call scene_save first. Answers with the files it wrote and with what to know before giving the game away.
 
 - `folder`, needed: The folder to write the game into. It is created if needed.
 - `target`: The system that the editor runs on if left out. One of: windows, linux, web.
@@ -123,7 +124,7 @@ Adds objects to the scene, one or many at once. Each is made from a kind (see ca
 
 Changes one object: its name, its parent, where it is, its components and scripts. Only what is given changes.
 
-- `components`: Components by name, each written as in a scene file, for example {"MeshRenderer": "(mesh: \"sphere\", material: \"water\")", "RigidBody": "()"}. Only the fields that are named change. null removes a component. component_describe shows the fields.
+- `components`: Components by name, each written as in a scene file, for example {"MeshRenderer": "(mesh: \"sphere\", material: \"water\")", "RigidBody": "()"}. Only the fields that are named change. null removes a component. "Off": "()" switches the object off, with everything inside, until a script sets its `active`. component_describe shows the fields.
 - `name`
 - `object`, needed: An object of the scene: its number from scene_objects, or its name if only one object has it.
 - `parent`: The object it is inside of: a number or a name. In object_change, "none" moves it to the top level.
@@ -339,6 +340,21 @@ Asks for the way between two places: whether there is one, how long it is and ar
 - `from`, needed: An object, by number or name, or a place [x, y, z].
 - `to`, needed: An object, by number or name, or a place [x, y, z].
 
+## library_search
+
+Looks into the free asset library of the engine: things that work at once (doors with keys, coins, moving platforms, traps, checkpoints), props, plants, figures, vehicles, effects, materials, sounds and music. Look here before making something common yourself. All of it may be used in games that are sold. Shows what it found in the Library tab.
+
+- `kind`: Ready to play, Systems, Models, Effects, Materials, Sounds or Music. Models has the parts Things, Nature, Figures and Vehicles, which can be asked for alone.
+- `text`: One or a few words, such as door or winter. All of a kind if left out.
+
+## library_add
+
+Adds something from the asset library to the project, with everything it needs, into the folder library/<entry>, and puts it into the scene. Materials, sounds and music only come into the project: use them by the name in the answer. Files that are there already are never replaced. Undo takes the object away again.
+
+- `entry`, needed: The name from library_search, such as locked-door.
+- `place`: false adds only the files.
+- `position`: Where it stands, [x, y, z]. In front of the camera if left out.
+
 ## melt_make
 
 Lets objects with a mesh melt: hit by a weapon from melt_weapon, or by the script functions melt.heat and melt.blast, they glow, run down and get holes that one can see and fall through, and cool down to scorched glass. For rocks, walls, pillars, floors and closed models up to about 10 meters. Costs nothing until something is hot. For a new rock, use objects_create with the kind Meltable rock. For a landscape that is dug, use terrain_make.
@@ -492,9 +508,9 @@ Says how the model that model_generate makes is coming along, and shows the pict
 Cleans up a model or objects that were put together from parts, such as something built from many cubes: takes out faces that nobody can see because they are inside, joins corners, and makes one mesh for each material, so that it needs fewer draw calls. Says how many triangles, vertices and draw calls there were before and after. With `model`, writes a clean prefab next to it and keeps the file. With `objects`, they become one object, which edit_undo takes back, and what they were is saved as a prefab. Parts with physics, scripts, lights or other components, and those that an animation or a script names, stay objects of their own. Do it when something is finished, as single parts cannot be changed afterwards. Trees, cars, ships and grounds are made by the engine and need none of it.
 
 - `also`: With `model`: use the clean version for all objects of this scene that are made from it. With `objects`: save what they were as a prefab. True if left out.
-- `closed`: Make one closed shape, for 3D printing, melting or other programs: turns on `cut` and `edges`. For games leave it out, which gives the fewest triangles.
-- `cut`: Cut triangles where parts cross, and leave only the outside. False if left out.
-- `edges`: Close tiny gaps where a corner lies on an edge. False if left out.
+- `closed`: Make one closed shape, for 3D printing, melting or other programs: makes every cut, however small. For games leave it out, which leaves cuts out that nobody can see and needs fewer triangles.
+- `cut`: Cut triangles where parts cross and join them there, so that only the outside is left. True if left out, but without `closed` faces stay whole where cuts need many more triangles, which the answer then says. False only makes hidden ends shorter, which gives the fewest triangles.
+- `edges`: Close tiny gaps where a corner lies on an edge. True if left out.
 - `inner`: Take out what nobody can see. True if left out. What shows through glass, holes and open sides stays.
 - `join`: One mesh for each material. True if left out.
 - `model`: A model or prefab, such as models/chest.glb.

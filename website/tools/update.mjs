@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync as write } from "node:fs";
 import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { libraryFolder } from "./assets.mjs";
 import { faces, HUE as GEM_HUE, large, rust as gemForEditor, seams, small } from "./gem.mjs";
 
 const site = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -33,16 +34,17 @@ const pages = [
   ["javascript", "Scripting in JavaScript and TypeScript"],
   ["threejs", "Games written for three.js"],
   ["csharp", "Scripting in C#"],
-  ["unity", "Scripts from Unity"],
   ["rust", "Games in Rust"],
   ["script-api", "Script functions"],
   ["models", "3D models"],
+  ["library", "The library"],
   ["objects", "Things and figures"],
   ["2d", "2D games"],
   ["animation", "Animation"],
   ["landscape", "Landscapes"],
   ["terrain", "Ground to dig in"],
   ["melting", "Rock that melts"],
+  ["cameras", "Cameras for screens and maps"],
   ["walking", "Figures that find their way"],
   ["shaders", "Shaders"],
   ["worlds", "Worlds from text"],
@@ -60,16 +62,17 @@ const titles = {
   javascript: "Game scripting in JavaScript and TypeScript",
   threejs: "Run three.js games on computers, phones and the web",
   csharp: "Game scripting in C#",
-  unity: "Use C# scripts from Unity in another engine",
   rust: "Write a game in Rust, step by step",
   "script-api": "Lua, JavaScript and C# script functions",
   models: "3D models: glTF, low-poly versions and quality",
+  library: "Free game assets in the editor: models, sounds and working things",
   objects: "Crates, doors, rocks and people made from numbers",
   "2d": "2D games with lights, shadows and pixel art",
   animation: "Character and sprite animation",
   landscape: "Grass, water, snow, roads and skies",
   terrain: "Terrain with caves, overhangs and digging",
   melting: "Rock that melts, with beams, lasers and plasma",
+  cameras: "Minimaps, mirrors and security cameras",
   walking: "Pathfinding for enemies, helpers and crowds",
   shaders: "Write your own shaders in WGSL",
   worlds: "Build game worlds from text",
@@ -87,16 +90,17 @@ const abouts = {
   javascript: "How a script looks in JavaScript, what TypeScript adds, vectors, waiting and several files.",
   threejs: "Which scripts for three.js run in the engine, what is different, and how they use the engine as well.",
   csharp: "What is different in C#, what you need for it, and the names of the functions.",
-  unity: "Which C# scripts written for Unity work as they are, what is different, and what to write instead.",
   rust: "A small game from an empty folder, and Rust together with the editor and scripts.",
   "script-api": "Every function and property that scripts can use, in one list.",
   models: "How to bring in glTF models, make them solid and use them in scripts.",
+  library: "Free models, effects, sounds and things that already work, added with a double-click.",
   objects: "Crates, chests, doors, rocks, people and a crab that are built in, with their settings.",
   "2d": "Depth, lights and shadows for flat pictures, and one game smooth or as pixel art.",
   animation: "How characters and sprites move, and how rules switch between animations.",
   landscape: "Water, snow, grass and ground, mirror images, looks, shadows and quality.",
   terrain: "Ground with caves, tunnels and arches that players can dig in while the game runs.",
   melting: "Rock that glows, runs down and gets real holes, and ready-made weapons that do it.",
+  cameras: "Cameras that draw into images, for screens, maps, mirrors and portraits, and layers that say who sees what.",
   walking: "Enemies and helpers walk around walls, up ramps and through doors, and past each other.",
   shaders: "How to write your own surfaces: liquids, glass, bullet holes and cloth, with light and shadows from the engine.",
   worlds: "Describe streams, roads, houses and woods in a text file and build the landscape with Via.",
@@ -301,31 +305,70 @@ const pageIcons = (root) => `<link rel="icon" href="${root}favicon.ico" sizes="4
 <link rel="apple-touch-icon" href="${root}img/icon-180.png">`;
 const logo = () => `${gem(32)}A Real Engine`;
 
-// The same on every page. `root` leads from the page to the website's folder.
-const footer = (root) => `<div class="edge gems" aria-hidden="true"></div>
+/** The last version of the editor without the Library tab. */
+const LIBRARY_AFTER = "0.5.0";
+const LIBRARY_KINDS = [["Play", "Ready to play"], ["Systems", "Systems"], ["Models", "Models", [["Things", "Things"], ["Nature", "Nature"], ["Figures", "Figures"], ["Vehicles", "Vehicles"]]], ["Effects", "Effects"], ["Materials", "Materials"], ["Sounds", "Sounds"], ["Music", "Music"]];
+
+/** Leads on to the invitation of URage's server. */
+const discord = "https://urage.net/discord/";
+
+// The foot has five groups with plain names, which fit next to each other. Only the
+// guides that most people look for are there; docs/ has all of them.
+const footGroups = () => [
+  ["Engine", "cube", [["#start", "Download"], ["#editor", "Editor"], ["#platforms", "Platforms"], ["changelog/", "What is new"], ["docs/questions.html", "Common questions"]]],
+  ["Guides", "map-pin", [["docs/projects.html", "Start a project"], ["docs/assistant.html", "Work with an assistant"], ["docs/2d.html", "2D games"], ["docs/landscape.html", "Landscapes"], ["docs/models.html", "3D models"], ["docs/animation.html", "Animation"], ["docs/interface.html", "User interfaces"], ["docs/shaders.html", "Shaders"], ["docs/", "All guides"]]],
+  ["Scripting", "code", [["docs/scripting.html", "Lua"], ["docs/javascript.html", "JavaScript"], ["docs/csharp.html", "C#"], ["docs/rust.html", "Rust"], ["docs/visual-scripting.html", "Nodes, without code"], ["docs/threejs.html", "Games for three.js"], ["docs/script-api.html", "All functions"]]],
+  ["Library", "storefront", LIBRARY_KINDS.map(([kind, name]) => [`library/?kind=${kind.toLowerCase()}`, name])],
+  ["Demo games", "pad", playable()],
+];
+const playable = () => [...read(join(site, "play/play.js")).matchAll(/\n  (\w+): \{ name: "([^"]+)"/g)].map(([, id, name]) => [`play/${id}/`, name]);
+
+// The same on every page: a way down into a mine. `root` leads from the page
+// to the website's folder.
+const footer = (root) => {
+  const icon = (name) => `<span class="icon ${name}" aria-hidden="true"></span>`;
+  const group = (name, sign, links) => `        <div class="vein">
+          <p class="label">${icon(sign)}${name}</p>
+          <ul>
+${links.map(([path, words]) => `            <li><a href="${root}${path}">${words}</a></li>`).join("\n")}
+          </ul>
+        </div>`;
+  return `<div class="edge gems" aria-hidden="true"></div>
 <footer>
-  <div class="wide">
-    <div class="pocket" data-gems="${root}">
-      <p class="pocket-text" role="status">A Real Engine. As opposed to the other kind.</p>
-    </div>
-    <div class="end">
+  <div class="layer upper">
+    <div class="wide">
+      <div class="pocket" data-gems="${root}">
+        <p class="pocket-text" role="status">A Real Engine. As opposed to the other kind.</p>
+      </div>
       <div class="about">
         <p class="name">${logo()}</p>
-        <p>Open source under the <a href="${root}license.txt">MIT license</a>. Use it for anything, also for games you sell. The code is on <a href="https://github.com/sysoutch/A-Real-Engine">GitHub</a>.</p>
+        <p>Open source under the <a href="${root}license.txt">MIT license</a>. Use it for anything, also for games you sell.</p>
+        <p class="actions"><a class="button" href="${root}#start">${icon("download")}Get the engine</a> <a class="button second" href="https://github.com/sysoutch/A-Real-Engine">${icon("github")}GitHub</a> <a class="button second" href="${discord}">${icon("discord")}Discord</a></p>
       </div>
-      <nav aria-label="Guides">
-        <p class="label">Guides</p>
-${pages.map(([id, name]) => `        <a href="${root}docs/${id}.html">${name}</a>`).join("\n")}
-        <a href="${root}changelog/">What is new</a>
+    </div>
+  </div>
+  <div class="layer middle">
+    <div class="wide">
+      <nav class="veins" aria-label="Everything on this website">
+${footGroups().map((one) => group(...one)).join("\n")}
       </nav>
+    </div>
+  </div>
+  <div class="layer deep">
+    <div class="wide">
       <a class="maker" href="https://urage.net/">
         <img src="${root}img/urage-small.webp" width="72" height="72" alt="">
         <span><span class="label">Made by URage</span>We got angry at other engines, so we built one.</span>
       </a>
+      <div class="agents">
+        <p class="label">${icon("robot")}For AI agents</p>
+        <p><a href="${root}agents/">Start here</a>, then see <a href="${root}changelog/">what is new</a>. The same as Markdown: <a href="${root}agents.md">agents.md</a>, <a href="${root}changelog.md">changelog.md</a> and <a href="${root}llms.md">llms.md</a>, which links every guide.</p>
+      </div>
+      <p class="small">All pictures and clips on this page come from the engine. Text in Ubuntu (<a href="${root}fonts/Ubuntu-license.txt">license</a>) and Hack (<a href="${root}fonts/Hack-Regular-license.txt">license</a>), headings in Bricolage Grotesque (<a href="${root}fonts/BricolageGrotesque-license.txt">license</a>), icons from Phosphor (<a href="${root}icons/Phosphor-license.txt">license</a>). No gems were harmed in the making of this website.</p>
     </div>
-    <p class="small">All pictures and clips on this page come from the engine. The text is set in Ubuntu (<a href="${root}fonts/Ubuntu-license.txt">license</a>) and Hack (<a href="${root}fonts/Hack-Regular-license.txt">license</a>), the fonts of its editor, and the headings in Bricolage Grotesque (<a href="${root}fonts/BricolageGrotesque-license.txt">license</a>). The icons are from Phosphor (<a href="${root}icons/Phosphor-license.txt">license</a>). No gems were harmed in the making of this website.</p>
   </div>
 </footer>`;
+};
 
 // What shows where a link to a page is shared: in chats, on social networks
 // and in search results. The picture is made by tools/share.py.
@@ -336,6 +379,10 @@ const shared = ({ file }) => {
   if (!existsSync(join(site, "img", `${file}.jpg`))) throw new Error(`add ${file} to tools/share.py and run it`);
   return `${home}img/${file}.jpg`;
 };
+// AI agents often get nothing but the address of one page. In the head for
+// programs, and in the foot, where it can be read.
+const forAgents = [["For AI agents: start here", "agents.md"], ["Overview with links to all guides", "llms.md"], ["What is new in each version", "changelog.md"]]
+  .map(([title, file]) => `<link rel="alternate" type="text/markdown" title="${title}" href="${home}${file}">`).join("\n");
 const share = (title, description, path, type = "website", picture = FRONT) => `<meta property="og:type" content="${type}">
 <meta property="og:site_name" content="A Real Engine">
 <meta property="og:title" content="${escape(title)}">
@@ -349,7 +396,8 @@ const share = (title, description, path, type = "website", picture = FRONT) => `
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${escape(title)}">
 <meta name="twitter:description" content="${escape(description)}">
-<meta name="twitter:image" content="${shared(picture)}">`;
+<meta name="twitter:image" content="${shared(picture)}">
+${forAgents}`;
 
 // The same facts for machines, as schema.org describes them. Only what the
 // pages say themselves: no ratings, no invented numbers.
@@ -513,6 +561,7 @@ ${pageIcons("../")}
     <a href="../#editor">Editor</a>
     <a href="../#platforms">Platforms</a>
     <a href="../#start">Get started</a>
+    <a href="../library/">Library</a>
     <a href="./">Docs</a>
     ${setupLink}
   </nav>
@@ -546,33 +595,96 @@ writeFileSync(
 const markdownOf = (id) => read(repository, "docs", `${id}.md`).replaceAll("](../website/", "](../");
 for (const [id] of pages) writeFileSync(join(site, "docs", `${id}.md`), markdownOf(id));
 
-// What is new in each version, for people and as Markdown. The page looks like a guide.
+// A page that looks like a guide, made from Markdown outside of docs/. Some
+// programs that read websites for an AI open pages only, never a file of text.
+const beside = ({ path, name, title, description, body, source, markdown }) => {
+  const head = `<title>${title}</title>
+<meta name="description" content="${description}">
+<link rel="canonical" href="${home}${path}">
+${share(title, description, path)}
+<link rel="alternate" type="text/markdown" href="../${markdown}">
+`;
+  const made = page("", name, body)
+    .replace(/<title>[\s\S]*?(?=<link rel="icon")/, () => head)
+    .replace('class="docs-page all-guides"', 'class="docs-page"')
+    .replace("Change the file in docs/ instead.", `Change ${source} instead.`)
+    .replace('<a href="./">Docs</a>', '<a href="../docs/">Docs</a>')
+    .replace(/<aside[\s\S]*?<\/aside>/, (aside) => aside.replaceAll('href="', 'href="../docs/'));
+  mkdirSync(join(site, path), { recursive: true });
+  writeFileSync(join(site, path, "index.html"), made);
+};
+
+// What is new in each version, for people and as Markdown.
 const changelog = read(repository, "CHANGELOG.md");
 writeFileSync(join(site, "changelog.md"), changelog);
 {
-  const path = "changelog/";
-  const title = "What is new – A Real Engine";
-  const description = "What changed in each version of A Real Engine, the free game engine for 2D and 3D, with the newest one first.";
   // Headings such as "Editor" come back in several versions, so their addresses begin with the version.
   let version = "";
   const body = convert(changelog.replace("# Changelog", "# What is new")).replace(/<h([23]) id="([^"]*)">/g, (_, level, id) => {
     if (level === "2") version = id;
     return `<h${level} id="${level === "2" ? id : `${version}-${id}`}">`;
   });
+  beside({
+    path: "changelog/", name: "What is new", title: "What is new – A Real Engine", body, source: "CHANGELOG.md", markdown: "changelog.md",
+    description: "What changed in each version of A Real Engine, the free game engine for 2D and 3D, with the newest one first.",
+  });
+}
+beside({
+  path: "agents/", name: "For AI agents", title: "For AI agents – A Real Engine", source: "website/agents.md", markdown: "agents.md",
+  body: convert(read(site, "agents.md")),
+  description: "What an AI agent has to know to build games with A Real Engine: what to read, how to get ready, and how to work in the open editor.",
+});
+
+// The library. Its script shows the list that is online. The page itself has the
+// names and lines of what was there when it was made, for search engines and
+// whoever has no scripts. Without a copy of its repository they stay as they are.
+{
+  const place = join(site, "library", "index.html");
+  const folder = libraryFolder();
+  const before = existsSync(place) ? read(place).match(/<div class="shelves">[\s\S]*?<!-- end shelves -->/)?.[0] : undefined;
+  const { entries } = folder ? JSON.parse(read(folder, "index.json")) : { entries: [] };
+  const list = (kind) => `<ul>
+${entries.filter(({ card }) => card.kind === kind).map(({ id, card }) => `<li id="${id}"><span class="name">${escape(card.name)}</span><p>${escape(card.about)}</p></li>`).join("\n")}
+</ul>`;
+  const shelf = ([kind, name, parts]) => `<section><h2>${name}</h2>${parts ? parts.map(([part, words]) => `<h3>${words}</h3>${list(part)}`).join("\n") : list(kind)}</section>`;
+  const shelves = folder ? `<div class="shelves">\n${LIBRARY_KINDS.map(shelf).join("\n")}\n</div><!-- end shelves -->` : before;
+  if (!shelves) throw new Error("the page of the library needs a copy of A-Real-Engine-Assets next to this repository");
+  // Until a version with the tab is out, the page says so.
+  const isOut = known.localeCompare(LIBRARY_AFTER, "en", { numeric: true }) > 0;
+  const how = isOut ? "The Library tab of the editor adds them with a double-click." : "The next version of the editor gets a Library tab that adds them with a double-click.";
+  const title = "Free game assets, ready to use – A Real Engine";
+  const description = "Free models, effects, materials, sounds and music for games, and things that already work: doors with keys, coins, traps and moving platforms.";
+  const picture = { file: "share/library", alt: "A door, a chest, a tree and a kart from the library of A Real Engine." };
   const head = `<title>${title}</title>
 <meta name="description" content="${description}">
-<link rel="canonical" href="${home}${path}">
-${share(title, description, path)}
-<link rel="alternate" type="text/markdown" href="../changelog.md">
+<link rel="canonical" href="${home}library/">
+${share(title, description, "library/", "website", picture)}
 `;
-  const made = page("", "What is new", body)
+  const main = `<main id="main" class="wide library" data-library="${isOut ? "tab" : "soon"}">
+<div class="library-head">
+<div>
+<h1>Library</h1>
+<p>Free things for your game, in two styles. Many already work: a door that waits for its key, a chest that opens, a platform that moves. ${how}</p>
+</div>
+<img src="../img/docs/library-camp.webp" srcset="../img/docs/library-camp-small.webp 1000w, ../img/docs/library-camp.webp 1600w" sizes="(min-width: 1024px) 50vw, 100vw" width="1600" height="900" alt="Three people at a camp fire, with a locked door, a chest of gold, coins and trees" fetchpriority="high">
+</div>
+<div class="library-bar"><form role="search"><span class="icon search" aria-hidden="true"></span><input type="search" placeholder="Search the library" aria-label="Search the library" autocomplete="off" spellcheck="false"></form></div>
+<div class="kinds" role="group" aria-label="Kinds"></div>
+<div class="kinds parts" role="group" hidden></div>
+<p class="library-status" role="status"></p>
+${shelves}
+</main>
+<dialog class="entry" aria-labelledby="entry-name"></dialog>`;
+  const made = page("", "Library", "")
     .replace(/<title>[\s\S]*?(?=<link rel="icon")/, () => head)
-    .replace('class="docs-page all-guides"', 'class="docs-page"')
-    .replace("Change the file in docs/ instead.", "Change CHANGELOG.md instead.")
+    .replace('class="docs-page all-guides"', 'class="library-page"')
+    .replace("Change the file in docs/ instead.", "Change that file instead.")
     .replace('<a href="./">Docs</a>', '<a href="../docs/">Docs</a>')
-    .replace(/<aside[\s\S]*?<\/aside>/, (aside) => aside.replaceAll('href="', 'href="../docs/'));
-  mkdirSync(join(site, path), { recursive: true });
-  writeFileSync(join(site, path, "index.html"), made);
+    .replace('<a href="../library/">Library</a>', '<a href="./" aria-current="page">Library</a>')
+    .replace('<script src="../js/motion.js" defer></script>', '<script src="../js/motion.js" defer></script>\n<script src="../js/library.js" defer></script>')
+    .replace(/<div class="wide docs">[\s\S]*?<\/main>\n<\/div>/, () => main);
+  mkdirSync(join(site, "library"), { recursive: true });
+  writeFileSync(place, made);
 }
 
 // Games that are off the website for now, see `away` in play/play.js.
@@ -595,10 +707,12 @@ writeFileSync(join(site, "llms.md"), `# A Real Engine
 
 - Website: ${home}
 - Source code: https://github.com/sysoutch/A-Real-Engine
+- Questions and feedback: ${discord} (Discord, for people)
 - Games to try in a browser: ${online.map((id) => `${home}play/${id}/`).join(", ")}
 - [For AI agents](${home}agents.md): how to work in the editor through its MCP server
 - [Changelog](${home}changelog.md): what is new in each version
-- The engine is young. Android, Linux, macOS and iOS are planned and do not work yet. C# scripts do not run in browsers yet; Lua does.
+- [Library](${home}library/): free models, effects, materials, sounds and things that already work, for games. As data: https://assets.arealengine.com/index.json
+- The engine is young. Android, Linux, macOS and iOS are planned and do not work yet.
 
 ## Guides
 
@@ -775,6 +889,7 @@ const games = {
   coin_rush: ["Coin rush", "Collect the coins before the red ball gets you. Runs right in the browser, on phones too.", "An island in the sea with trees, coins on blocks of stone, the hero with a yellow cap and a red ball with spikes."],
   glyph_mine: ["Glyph Mine", "Everything in this dark mine is made of letters. Find the word that opens the door, right in the browser.", "A dark mine made of colored letters: walls in the light of torches, a hero with a yellow helmet and a gem."],
   platformer: ["Platformer", "Run, jump and collect coins in a 2D level with depth, light and shadows, smooth or as pixel art.", "A 2D level in front of snowy mountains: a hut with a straw roof, a palm, coins on grassy platforms and a red crab."],
+  hybrid: ["Hybrid", "One small world in 3D, low poly, 2D, pixel art or colored letters, seen from every side. Change it while you play, right in the browser.", "One small world in its looks side by side: 3D, low poly, 2D, pixel art and colored letters."],
   meltdown: ["Meltdown", "Melt glowing holes into rock and free the crystals inside, right in the browser.", "A laser melts a hole into a rock, which glows while sparks fly."],
   gem_digger: ["Gem digger", "Dig tunnels into cliffs with a pickaxe and find the gems inside, right in the browser.", "A pickaxe in front of a blue river between cliffs with caves and an arch of rock."],
   car_maker: ["Car maker", "Build a kart, a sports car or a van from a few sliders, then drive it around an island and jump over the ramps, right in the browser.", "A red sports car on a road by the sea, and behind it a sailing ship, a jetty and a lighthouse."],
@@ -824,6 +939,8 @@ const places = [
   ["", ["website/index.html", "website/img", "website/clips"]],
   ["docs/", ["docs"]],
   ["changelog/", ["CHANGELOG.md"]],
+  ["library/", ["website/library/index.html"]],
+  ["agents/", ["website/agents.md"]],
   ...pages.map(([id]) => [`docs/${id}.html`, [`docs/${id}.md`]]),
   ["play/", ["website/play/index.html"]],
   ...online.map((id) => [`play/${id}/`, [`website/play/${id}`, `website/img/share/${id}.jpg`]]),

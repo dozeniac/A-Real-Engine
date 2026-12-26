@@ -4,16 +4,32 @@ C# scripts do what [Lua scripts](scripting.md) do, and all languages can be
 used in one game. `games/coin_rush_csharp` is a small game to look at: the first
 level of Coin rush, with a simple menu.
 
-Scripts that were written for Unity mostly work as they are:
-[Scripts from Unity](unity.md) says what is different.
-
-C# runs on Windows. Linux and macOS are not tested yet. It does not run in browsers and on phones
-yet, so use Lua or [JavaScript](javascript.md) for games that go there.
+C# runs on Windows and [in browsers](#in-browsers), also on phones. Linux and macOS are not
+tested yet.
 
 ## What you need
 
 The .NET SDK 10 or newer from <https://dotnet.microsoft.com/download>. Start the
 editor again after installing it. Nothing else is downloaded.
+
+## In browsers
+
+[Export](projects.md#for-browsers) the game for browsers as any other. Players need nothing
+but the browser, because a small .NET comes with the game. Only you need the .NET SDK.
+
+- The game is about 3.5 MB larger to download than one without C#, if the website compresses
+  files as most do. Games in Lua or [JavaScript](javascript.md) do not have that.
+- It starts a little later, by less than a second on a fast computer.
+- What C# scripts ask the engine for has to be copied from one memory to the other. That is
+  quick enough for hundreds of objects that move in every frame. If a phone has too much
+  to do, look up less in each `Update`, and keep what `Find` returned.
+- A browser has no threads and no files of the computer. Keep things with `Save`
+  instead, and use `After` for what comes later.
+
+## A new game in C#
+
+Choose **C#** under **Scripts** when you [make a project](projects.md#in-which-language). Every
+game type comes with short C# scripts to read and change.
 
 ## A first script
 
@@ -72,7 +88,9 @@ Functions that a script can have: `Start`, `Update`, `FixedUpdate`, `OnTouch`,
 `Send` also reaches scripts in other languages, and the other way round. In Lua
 `OnHit` is called `on_hit`, and in JavaScript `onHit`. They are told a moment
 later, at the latest in the next frame.
-`Script<T>()` only finds C# scripts.
+`Script<T>()` only finds C# scripts. `Scripts<T>()` gives all of an object that have a type
+or are based on it: the presets have a class `View` for all cameras, so that other scripts
+can turn them on and off.
 
 Functions that a game adds [in Rust](rust.md) are called by name:
 `Call("game.add_score", 5)`.

@@ -289,6 +289,7 @@ fn scripts_read_and_change_the_style() {
             note(style.get())
             local _, text = pcall(function() style.set("cubist") end)
             note(tostring(text))
+            style.set_ascii(not style.is_ascii())
         end
         return S
         "#,
@@ -304,6 +305,7 @@ fn scripts_read_and_change_the_style() {
         ]
     );
     assert_eq!(*app.world.resource::<ArtStyle>(), ArtStyle::LowPoly);
+    assert!(app.world.resource::<Ascii>().0);
 }
 
 #[test]

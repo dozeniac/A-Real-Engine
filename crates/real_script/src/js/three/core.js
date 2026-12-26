@@ -12,6 +12,8 @@ export const [FrontSide, BackSide, DoubleSide] = [0, 1, 2];
 export const [NoBlending, NormalBlending, AdditiveBlending, SubtractiveBlending, MultiplyBlending, CustomBlending] =
   [0, 1, 2, 3, 4, 5];
 export const [RepeatWrapping, ClampToEdgeWrapping, MirroredRepeatWrapping] = [1000, 1001, 1002];
+export const [WebGLCoordinateSystem, WebGPUCoordinateSystem] = [2000, 2001];
+export const [BasicDepthPacking, RGBADepthPacking] = [3200, 3201];
 export const [NearestFilter, NearestMipmapNearestFilter, NearestMipmapLinearFilter] = [1003, 1004, 1005];
 export const [LinearFilter, LinearMipmapNearestFilter, LinearMipmapLinearFilter] = [1006, 1007, 1008];
 export const [UnsignedByteType, FloatType, HalfFloatType] = [1009, 1015, 1016];
@@ -22,8 +24,20 @@ export const [NoToneMapping, LinearToneMapping, ReinhardToneMapping, CineonToneM
 export const [AgXToneMapping, NeutralToneMapping] = [6, 7];
 export const [BasicShadowMap, PCFShadowMap, PCFSoftShadowMap, VSMShadowMap] = [0, 1, 2, 3];
 export const [UVMapping, EquirectangularReflectionMapping, EquirectangularRefractionMapping] = [300, 303, 304];
+export const [ZeroStencilOp, KeepStencilOp, ReplaceStencilOp, IncrementStencilOp, DecrementStencilOp] = [0, 7680, 7681, 7682, 7683];
+export const [IncrementWrapStencilOp, DecrementWrapStencilOp, InvertStencilOp] = [34055, 34056, 5386];
+export const [NeverStencilFunc, LessStencilFunc, EqualStencilFunc, LessEqualStencilFunc] = [512, 513, 514, 515];
+export const [GreaterStencilFunc, NotEqualStencilFunc, GreaterEqualStencilFunc, AlwaysStencilFunc] = [516, 517, 518, 519];
 export const [LoopOnce, LoopRepeat, LoopPingPong] = [2200, 2201, 2202];
 export const [InterpolateDiscrete, InterpolateLinear, InterpolateSmooth] = [2300, 2301, 2302];
+
+const warned = new Set();
+/** Some pages make hundreds of materials that all have the same in them. */
+function warnOnce(text) {
+  if (warned.has(text)) return;
+  warned.add(text);
+  console.warn(text);
+}
 
 export class EventDispatcher {
   addEventListener(type, listener) {
@@ -463,8 +477,35 @@ export class BufferAttribute {
     }
     return this;
   }
-  applyMatrix4(m) { return this._each((v) => v.applyMatrix4(m)); }
-  applyNormalMatrix(m) { return this._each((v) => v.applyNormalMatrix(m)); }
+  /** Its numbers, if they are simply three for each point. Large shapes are
+   * then changed without a vector for every point, which takes much longer. */
+  get _points() { return this.itemSize === 3 && !this.normalized && this.isBufferAttribute ? this.array : null; }
+  applyMatrix4(m) {
+    const all = this._points;
+    const [a, b, c, p, d, e, f, q, g, h, i, r, x, y, z, w] = m.elements;
+    if (!all || p !== 0 || q !== 0 || r !== 0 || w !== 1) return this._each((v) => v.applyMatrix4(m));
+    for (let at = 0, end = this.count * 3; at < end; at += 3) {
+      const u = all[at], v = all[at + 1], o = all[at + 2];
+      all[at] = a * u + d * v + g * o + x;
+      all[at + 1] = b * u + e * v + h * o + y;
+      all[at + 2] = c * u + f * v + i * o + z;
+    }
+    return this;
+  }
+  applyNormalMatrix(m) {
+    const all = this._points;
+    if (!all) return this._each((v) => v.applyNormalMatrix(m));
+    const [a, b, c, d, e, f, g, h, i] = m.elements;
+    for (let at = 0, end = this.count * 3; at < end; at += 3) {
+      const u = all[at], v = all[at + 1], o = all[at + 2];
+      const x = a * u + d * v + g * o, y = b * u + e * v + h * o, z = c * u + f * v + i * o;
+      const length = Math.sqrt(x * x + y * y + z * z) || 1;
+      all[at] = x / length;
+      all[at + 1] = y / length;
+      all[at + 2] = z / length;
+    }
+    return this;
+  }
   transformDirection(m) { return this._each((v) => v.transformDirection(m)); }
 }
 BufferAttribute.prototype.isBufferAttribute = true;
@@ -631,13 +672,35 @@ export class BufferGeometry extends EventDispatcher {
     const { center } = this.boundingSphere;
     new Box3().setFromBufferAttribute(position).getCenter(center);
     let far = 0;
-    for (let i = 0; i < position.count; i++) far = Math.max(far, center.distanceToSquared(place.fromBufferAttribute(position, i)));
+    const all = position._points;
+    if (all) {
+      const { x, y, z } = center;
+      for (let i = 0, end = position.count * 3; i < end; i += 3) {
+        const a = all[i] - x, b = all[i + 1] - y, c = all[i + 2] - z, away = a * a + b * b + c * c;
+        if (away > far) far = away;
+      }
+    } else for (let i = 0; i < position.count; i++) far = Math.max(far, center.distanceToSquared(place.fromBufferAttribute(position, i)));
     this.boundingSphere.radius = Math.sqrt(far);
   }
   computeVertexNormals() {
     const { index, attributes: { position } } = this;
     if (!position) return;
     const all = new Float32Array(position.count * 3);
+    const points = position._points, order = index?.isBufferAttribute ? index.array : null;
+    if (points && (order || !index)) {
+      for (let i = 0, end = index ? index.count : position.count; i + 2 < end; i += 3) {
+        const p = (order ? order[i] : i) * 3, q = (order ? order[i + 1] : i + 1) * 3, r = (order ? order[i + 2] : i + 2) * 3;
+        const x = points[q], y = points[q + 1], z = points[q + 2];
+        const ax = points[r] - x, ay = points[r + 1] - y, az = points[r + 2] - z;
+        const bx = points[p] - x, by = points[p + 1] - y, bz = points[p + 2] - z;
+        const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+        all[p] += nx; all[p + 1] += ny; all[p + 2] += nz;
+        all[q] += nx; all[q + 1] += ny; all[q + 2] += nz;
+        all[r] += nx; all[r + 1] += ny; all[r + 2] += nz;
+      }
+      this._setNormals(all);
+      return;
+    }
     const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()];
     const corners = index ? index.count : position.count;
     for (let i = 0; i + 2 < corners; i += 3) {
@@ -652,22 +715,36 @@ export class BufferGeometry extends EventDispatcher {
         all[k * 3 + 2] += c.z;
       }
     }
+    this._setNormals(all);
+  }
+  _setNormals(all) {
     const normal = new BufferAttribute(all, 3);
     normal.version = (this.attributes.normal?.version ?? -1) + 1;
     this.setAttribute("normal", normal);
     this.normalizeNormals();
   }
-  normalizeNormals() { this.attributes.normal._each((v) => v.normalize()); }
+  normalizeNormals() {
+    const { normal } = this.attributes;
+    const all = normal._points;
+    if (!all) return void normal._each((v) => v.normalize());
+    for (let i = 0, end = normal.count * 3; i < end; i += 3) {
+      const x = all[i], y = all[i + 1], z = all[i + 2], length = Math.sqrt(x * x + y * y + z * z) || 1;
+      all[i] = x / length;
+      all[i + 1] = y / length;
+      all[i + 2] = z / length;
+    }
+  }
   computeTangents() {}
   toNonIndexed() {
     if (!this.index) return this;
     const flat = new BufferGeometry();
+    const { count } = this.index;
+    const order = this.index.isBufferAttribute ? this.index.array : Uint32Array.from({ length: count }, (_, i) => this.index.getX(i));
     for (const [name, attribute] of Object.entries(this.attributes)) {
       const { itemSize, array } = attribute;
-      const to = new array.constructor(this.index.count * itemSize);
-      for (let i = 0; i < this.index.count; i++) {
-        const from = this.index.getX(i) * itemSize;
-        for (let k = 0; k < itemSize; k++) to[i * itemSize + k] = array[from + k];
+      const to = new array.constructor(count * itemSize);
+      for (let i = 0, at = 0; i < count; i++) {
+        for (let from = order[i] * itemSize, end = from + itemSize; from < end; from++) to[at++] = array[from];
       }
       flat.setAttribute(name, new BufferAttribute(to, itemSize, attribute.normalized));
     }
@@ -786,6 +863,16 @@ export class Material extends EventDispatcher {
     this.toneMapped = true;
     this.visible = true;
     this.polygonOffset = false;
+    this.polygonOffsetFactor = this.polygonOffsetUnits = 0;
+    this.stencilWrite = false;
+    this.stencilRef = 0;
+    this.stencilWriteMask = this.stencilFuncMask = 0xff;
+    this.stencilFunc = AlwaysStencilFunc;
+    this.stencilFail = this.stencilZFail = this.stencilZPass = KeepStencilOp;
+    // Both sides are always drawn at once here.
+    this.forceSinglePass = true;
+    this.clippingPlanes = null;
+    this.clipIntersection = this.clipShadows = false;
     this.wireframe = false;
     this.userData = {};
     this.version = 0;
@@ -794,8 +881,8 @@ export class Material extends EventDispatcher {
   setValues(values) {
     for (const [name, value] of Object.entries(values ?? {})) {
       const own = this[name];
-      if (value === undefined) console.warn(`${this.type}: \`${name}\` is undefined`);
-      else if (own === undefined && !(name in this)) console.warn(`${this.type} has no \`${name}\``);
+      if (value === undefined) warnOnce(`${this.type}: \`${name}\` is undefined`);
+      else if (own === undefined && !(name in this)) warnOnce(`${this.type} has no \`${name}\``);
       else if (own?.isColor) own.set(value);
       else if (own?.isVector2 || own?.isVector3) own.copy(value);
       else this[name] = value;
@@ -805,14 +892,18 @@ export class Material extends EventDispatcher {
   clone() { return new this.constructor().copy(this); }
   copy(source) {
     for (const [name, value] of Object.entries(source)) {
-      if (["id", "uuid", "version", "_listeners", "type"].includes(name)) continue;
+      if (["id", "uuid", "version", "_listeners", "type", "onBeforeCompile", "customProgramCacheKey"].includes(name)) continue;
       if (value?.isColor || value?.isVector2) this[name] = value.clone();
+      else if (name === "clippingPlanes") this[name] = value?.map((plane) => plane.clone()) ?? null;
       else if (name === "userData") this.userData = { ...value };
       else this[name] = value;
     }
     return this;
   }
   dispose() { this.dispatchEvent({ type: "dispose" }); }
+  /** Pages put their own here, to change the shader of a usual material. */
+  onBeforeCompile() {}
+  customProgramCacheKey() { return this.onBeforeCompile.toString(); }
 }
 Material.prototype.isMaterial = true;
 
@@ -871,6 +962,9 @@ export const MeshPhysicalMaterial = kind("MeshPhysicalMaterial", () => ({
 export const MeshToonMaterial = kind("MeshToonMaterial", () => ({ ...surface(), gradientMap: null }));
 export const MeshNormalMaterial = kind("MeshNormalMaterial", surface);
 export const MeshMatcapMaterial = kind("MeshMatcapMaterial", () => ({ ...surface(), matcap: null }));
+/** Only say that the shadow of a thing follows its shader, see `customDepthMaterial`. */
+export const MeshDepthMaterial = kind("MeshDepthMaterial", () => ({ ...surface(), depthPacking: BasicDepthPacking }));
+export const MeshDistanceMaterial = kind("MeshDistanceMaterial", surface);
 export const LineBasicMaterial = kind("LineBasicMaterial", () => ({ linewidth: 1, linecap: "round", linejoin: "round", map: null }));
 export const LineDashedMaterial = kind("LineDashedMaterial", () => ({ scale: 1, dashSize: 3, gapSize: 1 }), LineBasicMaterial);
 export const PointsMaterial = kind("PointsMaterial", () => ({ map: null, alphaMap: null, size: 1, sizeAttenuation: true }));
@@ -1274,6 +1368,7 @@ export class Camera extends Object3D {
   constructor() {
     super();
     this.type = "Camera";
+    this.coordinateSystem = WebGLCoordinateSystem;
     this.matrixWorldInverse = new Matrix4();
     this.projectionMatrix = new Matrix4();
     this.projectionMatrixInverse = new Matrix4();

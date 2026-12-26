@@ -11,7 +11,7 @@ A Real Engine is a free, open source game engine for 2D and 3D games. It is made
 - [Script functions](https://arealengine.com/docs/script-api.md): everything a script can call.
 - [All guides in one file](https://arealengine.com/llms-full.md)
 
-Every guide at `https://arealengine.com/docs/<name>.html` is also there as `<name>.md`.
+Every guide is there twice: `https://arealengine.com/docs/<name>.html` is a page, and `<name>.md` the same as Markdown. If you cannot open Markdown files, read <https://arealengine.com/agents/>, <https://arealengine.com/changelog/> and the `.html` guides.
 
 ## Getting ready
 
@@ -33,7 +33,7 @@ Other programs that speak MCP over standard input and output can start the serve
 
 - Change scenes with the tools, not by editing scene files by hand. Each step then shows at once and can be undone.
 - Do not guess names of fields or functions. Look them up in the tools and in the list of script functions.
-- Scripts can be written in Lua, JavaScript, TypeScript or C#, or made of nodes. C# does not run in browsers yet.
+- Scripts can be written in Lua, JavaScript, TypeScript or C#, or made of nodes. All of them run in browsers too.
 - Trees, cars, ships, crates, doors, rocks and people are built in and made from numbers. Look in `catalog` before you make or load a model.
 - Games run on Windows and in browsers. Android, Linux, macOS and iOS do not work yet.
 - The engine is under the [MIT license](https://arealengine.com/license.txt), also for games that are sold. The code is at <https://github.com/sysoutch/A-Real-Engine>.

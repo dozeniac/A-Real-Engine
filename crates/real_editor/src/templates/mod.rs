@@ -2,23 +2,29 @@
 //! type that the hub offers. The scripts are in `templates/scripts`.
 
 mod airplane;
+mod art;
 mod build;
 mod figure;
 mod files;
+mod flat;
 mod games;
 mod garage;
+mod land;
 mod looks;
 mod options;
 mod scene;
 mod scenery;
 #[cfg(test)]
 mod tests;
+mod theme;
+mod things;
 
 use std::path::Path;
 
 use real_runtime::{Project, ProjectSettings};
 
-pub(crate) use games::{flying, platformer};
+pub(crate) use art::make as make_art;
+pub(crate) use games::{flying, kart, platformer};
 pub use options::{
     platform_about, platform_label, Angle, Camera, Game, Kind, Language, Platform, Recipe,
     PLATFORMS,
@@ -32,6 +38,14 @@ pub fn files(recipe: &Recipe) -> Result<Vec<(String, String)>, String> {
     Ok(make(build::Build::new(recipe)).into_iter().collect())
 }
 
+/// What the files of a project use that is no text: tiles and ground.
+fn binary_files(files: &[(String, String)]) -> Vec<(&'static str, &'static [u8])> {
+    files::tiles(files)
+        .chain(land::Land::used(files))
+        .chain(art::Picture::used(files))
+        .collect()
+}
+
 fn make(mut build: build::Build) -> std::collections::BTreeMap<String, String> {
     match build.recipe.game {
         Game::Empty => games::empty::build(&mut build),
@@ -42,6 +56,7 @@ fn make(mut build: build::Build) -> std::collections::BTreeMap<String, String> {
         Game::Blocks => games::blocks::build(&mut build),
         Game::Adventure => games::adventure::build(&mut build),
         Game::Puzzle => games::puzzle::build(&mut build),
+        Game::Hybrid => games::hybrid::build(&mut build),
     }
     build.finish()
 }
@@ -67,7 +82,7 @@ pub fn create(folder: &Path, recipe: &Recipe) -> Result<(), String> {
     for (name, text) in &files {
         project.write(name, text)?;
     }
-    for (name, bytes) in files::tiles(&files) {
+    for (name, bytes) in binary_files(&files) {
         project.write(name, bytes)?;
     }
     // So that an assistant can work in it right away. The game is fine

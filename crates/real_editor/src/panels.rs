@@ -19,6 +19,7 @@ use crate::document::{Document, Id};
 use crate::gizmo::{Setup, Tool};
 use crate::icons;
 use crate::inspector::{self, readable, Fields};
+use crate::library::{DraggedEntry, Place};
 use crate::objects::TEMPLATES;
 use crate::overlay;
 use crate::parts::{DraggedPart, Shown};
@@ -53,6 +54,7 @@ impl egui_dock::TabViewer for Workspace {
             Tab::Hierarchy => self.hierarchy_tab(ui),
             Tab::Inspector => self.inspector_tab(ui),
             Tab::Assets => self.assets_tab(ui),
+            Tab::Library => self.library_tab(ui),
             Tab::Interface => self.parts_tab(ui),
             Tab::Console => {
                 if let Some((file, node)) = console::ui(ui, &mut self.spots) {
@@ -475,20 +477,21 @@ impl Workspace {
             self.scene_menu(ui, &response, &screen);
         }
         if let (Some(asset), Some(at)) = (
-            response.dnd_release_payload::<DraggedAsset>(),
+            crate::widgets::dropped::<DraggedAsset>(&response),
             response.hover_pos().or(pointer),
         ) {
             if editing {
-                let onto = self.picker.pick(&mut self.live, &screen, at);
-                let ray = screen.ray(at);
-                let normal = if self.camera.two_d { Vec3::Z } else { Vec3::Y };
-                let ground = self.ground_at(&ray).map(|(_, place, _)| place);
-                let plane = || ray.plane(Vec3::ZERO, normal);
-                let place = ground
-                    .or_else(plane)
-                    .filter(|place| place.distance(screen.eye) < 200.0 || self.camera.two_d)
-                    .unwrap_or_else(|| self.camera.focus());
+                let (place, onto) = self.place_under(&screen, at);
                 self.drop_asset(asset.0, &asset.1, place, onto);
+            }
+        }
+        if let (Some(entry), Some(at)) = (
+            crate::widgets::dropped::<DraggedEntry>(&response),
+            response.hover_pos().or(pointer),
+        ) {
+            if editing {
+                let (place, onto) = self.place_under(&screen, at);
+                self.start_adding(&entry.0, Place::At(place, onto));
             }
         }
         if !self.camera.two_d {
@@ -497,6 +500,24 @@ impl Workspace {
         self.scene_toolbar(ui, rect);
         self.brush_panel(ui, rect, rect.top() + 8.0 + widgets::SMALLER + 6.0);
         self.prefab_frame(ui, rect);
+    }
+
+    /// Where something dropped at a point of the view lands, and on which object.
+    fn place_under(
+        &mut self,
+        screen: &crate::camera::Screen,
+        at: egui::Pos2,
+    ) -> (Vec3, Option<Id>) {
+        let onto = self.picker.pick(&mut self.live, screen, at);
+        let ray = screen.ray(at);
+        let normal = if self.camera.two_d { Vec3::Z } else { Vec3::Y };
+        let ground = self.ground_at(&ray).map(|(_, place, _)| place);
+        let plane = || ray.plane(Vec3::ZERO, normal);
+        let place = ground
+            .or_else(plane)
+            .filter(|place| place.distance(screen.eye) < 200.0 || self.camera.two_d)
+            .unwrap_or_else(|| self.camera.focus());
+        (place, onto)
     }
 
     /// A click with the right button opens the menu of the object under the
@@ -630,14 +651,14 @@ impl Workspace {
             }
         } else {
             let pointer = ui.input(|input| input.pointer.latest_pos());
-            let dropped = response.dnd_release_payload::<DraggedAsset>();
+            let dropped = crate::widgets::dropped::<DraggedAsset>(&response);
             if let (Some(asset), Some(at)) = (dropped, response.hover_pos().or(pointer)) {
                 let place = (at - rect.min) * ui.pixels_per_point();
                 let onto = self.element_at(Vec2::new(place.x, place.y));
                 let at = self.dropped_at(rect, at);
                 self.drop_on_interface(asset.0, &asset.1, at, onto);
             }
-            let dropped = response.dnd_release_payload::<DraggedPart>();
+            let dropped = crate::widgets::dropped::<DraggedPart>(&response);
             if let (Some(part), Some(at)) = (dropped, response.hover_pos().or(pointer)) {
                 let place = (at - rect.min) * ui.pixels_per_point();
                 let onto = self.element_at(Vec2::new(place.x, place.y));
@@ -749,7 +770,7 @@ impl Workspace {
                 self.selection.clear();
                 self.material = None;
             }
-            if let Some(nodes) = empty.dnd_release_payload::<DraggedNodes>() {
+            if let Some(nodes) = crate::widgets::dropped::<DraggedNodes>(&empty) {
                 drop = Some((nodes.0.clone(), None, None));
             }
             empty.context_menu(|ui| create_menu(ui, None, actions));
@@ -855,11 +876,35 @@ impl Workspace {
         let (icon, tint) = icons::of_node(&node);
         let place = text.left_center();
         let middle = place + vec2(9.0, 0.0);
-        painter.text(middle, Align2::CENTER_CENTER, icon, solid(18.0), tint);
-        let width = text.width() - 32.0;
+        let width = text.width() - 32.0 - EYE;
         let name = widgets::line(ui, name, font(BODY), width);
+        let (tint, color) = match self.document.takes_part(id) {
+            true => (tint, color),
+            false => (
+                mix(BACKGROUND, tint, 0.4),
+                if selected { color } else { FAINT },
+            ),
+        };
+        painter.text(middle, Align2::CENTER_CENTER, icon, solid(18.0), tint);
         let at = place + vec2(25.0, -name.size().y * 0.5);
         painter.galley(at, name, color);
+        if self.play.is_none() && (node.is_off() || ui.rect_contains_pointer(rect)) {
+            let place = rect.with_min_x(rect.right() - EYE);
+            let eye = ui.interact(place, egui::Id::unique(("eye", id)), Sense::click());
+            let color = if eye.hovered() { TEXT } else { WEAK };
+            painter.text(
+                place.center(),
+                Align2::CENTER_CENTER,
+                eye_of(node.is_off()),
+                font(16.0),
+                color,
+            );
+            self.spots.push((format!("eye {}", node.name), place));
+            if eye.on_hover_text(eye_hint(node.is_off())).clicked() {
+                self.switch(id);
+                return;
+            }
+        }
 
         if response.double_clicked() {
             actions.push(Action::Focus);
@@ -891,7 +936,7 @@ impl Workspace {
                 painter.rect_stroke(rect, 3.0, line, egui::StrokeKind::Inside);
             }
         }
-        if let Some(nodes) = response.dnd_release_payload::<DraggedNodes>() {
+        if let Some(nodes) = crate::widgets::dropped::<DraggedNodes>(&response) {
             let ids = nodes.0.clone();
             if !ids.contains(&id) {
                 *drop = Some(if above {
@@ -920,6 +965,11 @@ impl Workspace {
         item(ui, icons::PENCIL_SIMPLE, "Rename", "F2", Action::Rename(id));
         item(ui, icons::COPY, "Duplicate", "Ctrl+D", Action::Duplicate);
         item(ui, icons::TRASH, "Delete", "Del", Action::Delete);
+        let (icon, words) = match node.is_off() {
+            true => (icons::EYE, "Switch on"),
+            false => (icons::EYE_SLASH, "Switch off"),
+        };
+        item(ui, icon, words, "", Action::Switch(id));
         ui.separator();
         match &node.prefab {
             Some(prefab) => {
@@ -1306,6 +1356,22 @@ impl Workspace {
                 self.exact_images(ui, &mut settings);
                 ui.end_row();
             }
+            inspector::name(ui, "Frame limit");
+            let hint = "The game draws at most so many pictures a second. Without a limit, a fast screen keeps the graphics card busy and loud for little. A script can change it with quality.set_frame_limit, for a menu.";
+            let limits = [30, 60, 90, 120, 144, 240, 0];
+            frames(ui, "frame limit", &mut settings.most_frames, &limits, hint);
+            ui.end_row();
+            inspector::name(ui, "In the background");
+            let hint = "The same while another window is in front of the game. It goes on, but leaves the computer to the other program.";
+            let limits = [5, 15, 30, 60, 0];
+            let slow = &mut settings.most_frames_in_background;
+            frames(ui, "frames behind", slow, &limits, hint);
+            ui.end_row();
+            inspector::name(ui, "Automatic quality");
+            widgets::check(ui, &mut settings.auto_quality).on_hover_text(
+                "The exported game gets a smaller and then a simpler picture by itself where a computer or phone cannot keep up. A script can change it with quality.auto.",
+            );
+            ui.end_row();
             inspector::name(ui, "Fix mouse jumps");
             widgets::check(ui, &mut settings.fix_mouse_jumps).on_hover_text(
                 "Browsers sometimes report a mouse movement that never happened, and the view snaps around. This leaves such jumps out. Only matters for games in a browser.",
@@ -1392,8 +1458,16 @@ impl Workspace {
                 .hint_text("Name")
                 .font(medium(14.0))
                 .margin(egui::Margin::symmetric(8, 4))
-                .desired_width(f32::INFINITY);
-            let changed = ui.add(field).changed();
+                .desired_width(ui.available_width() - 34.0);
+            let mut changed = false;
+            ui.horizontal(|ui| {
+                changed = ui.add(field).changed();
+                let eye = Button::new(eye_of(node.is_off()), eye_hint(node.is_off())).show(ui);
+                self.spots.push(("eye".into(), eye.rect));
+                if eye.clicked() {
+                    self.switch(id);
+                }
+            });
             ui.add_space(4.0);
             let chosen = self.selection.len();
             let (words, color) = match &node.prefab {
@@ -1401,6 +1475,7 @@ impl Workspace {
                     format!("{chosen} objects selected, this is the last one"),
                     YELLOW,
                 ),
+                _ if node.is_off() => ("Switched off when the game starts".into(), YELLOW),
                 Some(prefab) => (format!("From {}", file_label(prefab)), BLUE),
                 None => match node.components.len() {
                     1 => ("1 component".into(), WEAK),
@@ -1425,7 +1500,9 @@ impl Workspace {
         }
 
         let registry = self.registry();
+        // The eye next to the name is for this one.
         let mut names: Vec<&String> = node.components.keys().collect();
+        names.retain(|name| *name != real_scene::OFF);
         names.sort_by_key(|name| {
             let first = ["Transform", "UiElement", "Scripts"];
             let place = first.iter().position(|first| first == name);
@@ -1547,7 +1624,7 @@ impl Workspace {
         ui.separator();
         let area = egui::ScrollArea::vertical().max_height(420.0);
         area.show(ui, |ui| {
-            for name in registry.names() {
+            for name in registry.names().filter(|name| *name != real_scene::OFF) {
                 let (icon, color) = icons::of_component(name);
                 let missing = !node.components.contains_key(name);
                 if missing && widgets::entry(ui, icon, color, &readable(name)) {
@@ -1699,6 +1776,22 @@ impl Workspace {
 
 /// How high a row of the hierarchy is.
 const ROW: f32 = 26.0;
+/// How wide the eye at the end of a row is.
+const EYE: f32 = 28.0;
+
+fn eye_of(off: bool) -> &'static str {
+    match off {
+        true => icons::EYE_SLASH,
+        false => icons::EYE,
+    }
+}
+
+fn eye_hint(off: bool) -> &'static str {
+    match off {
+        true => "Switched off: neither seen, heard nor touched. Click to switch it on",
+        false => "Switch it off, with everything inside. Scripts can switch it on in the game",
+    }
+}
 
 /// The top of the inspector: a picture or an icon, and beside it what is
 /// shown.
@@ -1909,6 +2002,21 @@ fn texture_words(size: TextureSize) -> &'static str {
         TextureSize::Half => "Half",
         TextureSize::Quarter => "Quarter",
     }
+}
+
+/// A choice of how many pictures a second there are at most. 0 is no limit.
+fn frames(ui: &mut Ui, id: &str, most: &mut u32, choices: &[u32], hint: &str) {
+    let words = |most: u32| match most {
+        0 => "No limit".to_string(),
+        most => format!("{most} a second"),
+    };
+    let list = widgets::combo(id).selected_text(words(*most));
+    let shown = list.show_ui(ui, |ui| {
+        for &choice in choices {
+            ui.selectable_value(most, choice, words(choice));
+        }
+    });
+    shown.response.on_hover_text(hint);
 }
 
 /// The name of a quality, and what it leaves out.

@@ -887,7 +887,7 @@ fn the_hub_makes_opens_and_forgets_projects() {
     let folder = Folder::new("hub");
     let mut robot = Robot::new(|_| {}, None);
     // High enough to click everything on the page without scrolling.
-    robot.size.1 = 1200;
+    robot.size.1 = 1500;
     let click = |robot: &mut Robot, name: &str| {
         robot.wait(2);
         let spot = robot.editor.hub.spot(name);
@@ -909,13 +909,23 @@ fn the_hub_makes_opens_and_forgets_projects() {
     assert_eq!(recipe.game, Game::Kart);
     assert_eq!(recipe.platforms, [Platform::Desktop, Platform::Mobile]);
     assert_eq!(
-        (recipe.camera, recipe.angle),
-        (Some(Camera::ThirdPerson), Some(Angle::Free))
+        (recipe.camera, recipe.default_camera, recipe.angle),
+        (
+            Some(Camera::Both),
+            Some(Camera::ThirdPerson),
+            Some(Angle::Free)
+        )
     );
+    click(&mut robot, "default First person");
+    let first = robot.editor.hub.recipe.first_camera();
+    assert_eq!(first, Some(Camera::FirstPerson));
+    click(&mut robot, "default Third person");
     // A kart cannot be seen from the side: the click changes nothing.
     click(&mut robot, "angle Sidescroller");
     assert_eq!(robot.editor.hub.recipe, recipe);
     click(&mut robot, "angle Isometric");
+    click(&mut robot, "camera Third person");
+    assert_eq!(robot.editor.hub.recipe.default_camera, None);
     click(&mut robot, "camera Both");
     assert_eq!(robot.editor.hub.recipe.angle, Some(Angle::Isometric));
     // First person has no angle, and 2D has neither.
@@ -1039,6 +1049,10 @@ fn ground_is_shaped_with_a_brush_and_saved() {
     let mut robot = Robot::new(|_| {}, None);
     robot.editor.create(&folder.0, &empty(false));
     robot.wait(1);
+    // In place of the island that a new project has.
+    let (island, _) = robot.workspace().grounds()[0].clone();
+    robot.workspace().selection = vec![island];
+    robot.workspace().run(Action::Delete);
     robot.workspace().run(Action::Create("Hills", None));
     robot.wait(2);
     let workspace = robot.workspace();
@@ -1163,7 +1177,7 @@ fn tiles_are_painted_undone_saved_and_renamed() {
     let workspace = robot.workspace();
     assert!(!workspace.is_changed());
     let (id, name) = workspace.painted_tilemap().unwrap();
-    assert_eq!(name, "levels/level.tilemap.ron");
+    assert_eq!(name, "levels/level 2.tilemap.ron");
     workspace.undo();
     assert_eq!(at(workspace, 0, 0), None);
     workspace.redo();
@@ -1260,4 +1274,43 @@ fn parts_of_the_interface_are_placed_undone_and_put_into_lists() {
     robot.wait(2);
     let project = real_runtime::Project::load(&folder.0).unwrap();
     assert!(project.settings.theme == candy);
+}
+
+/// With the eye of a row, the eye in the Inspector, and the menu.
+#[test]
+fn objects_can_be_switched_off() {
+    let folder = Folder::new("off");
+    let mut robot = Robot::new(|_| {}, None);
+    robot.editor.create(&folder.0, &empty(false));
+    robot.wait(1);
+    let workspace = robot.workspace();
+    workspace.run(Action::Create("Cube", None));
+    let cube = workspace.selection[0];
+    workspace
+        .document
+        .edit(cube, |node| node.name = "Block".into());
+    let shown = |robot: &mut Robot| {
+        let live = robot.workspace().shown();
+        let entity = live.entity(cube).unwrap();
+        !real_scene::is_resting(&live.app.world, entity)
+    };
+    // The list shows the new row.
+    robot.wait(3);
+    let row = robot.spot("row Block").unwrap();
+    robot.point(row);
+    let eye = robot.spot("eye Block").unwrap();
+    robot.click(eye);
+    robot.wait(1);
+    assert!(robot.workspace().document.get(cube).unwrap().is_off());
+    assert!(!shown(&mut robot));
+    let eye = robot.spot("eye").unwrap();
+    robot.click(eye);
+    robot.wait(1);
+    assert!(shown(&mut robot));
+    robot.workspace().run(Action::Switch(cube));
+    robot.wait(1);
+    assert!(!shown(&mut robot));
+    robot.workspace().undo();
+    robot.wait(1);
+    assert!(shown(&mut robot));
 }

@@ -47,6 +47,11 @@ pub struct Uploads {
     pub(super) there: HashSet<Upload>,
 }
 
+/// Worlds with this have everything on the graphics card before it is needed, also what
+/// is switched off and what the other styles show. Games with a window do it anyway.
+#[derive(Resource, Debug, Default)]
+pub struct Preload;
+
 impl Uploads {
     /// Brings things to the graphics card before anything shows them. Gives
     /// whether all of them are there. Ask again after the next picture. Their
@@ -139,7 +144,7 @@ impl Sorted {
 }
 
 pub(super) fn bytes_of(mesh: &Mesh) -> usize {
-    size_of_val(&mesh.vertices[..]) + size_of_val(&mesh.indices[..])
+    size_of_val(&mesh.vertices[..]) + size_of_val(&mesh.indices[..]) + size_of_val(&mesh.extras[..])
 }
 
 pub(super) enum Work {

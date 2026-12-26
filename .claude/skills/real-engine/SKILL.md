@@ -16,8 +16,14 @@ Every tool call that changes the scene shows at once and is one step of undo.
    it to them. While they do, the editor is closed for about a minute;
    `editor_open` waits for it.
 2. No project yet? `project_create` makes one from a preset (2D or 3D; Empty,
-   Jump and run, Shooter, Kart, Flying, Blocks, Adventure or Puzzle) and opens it.
-   It can be played at once.
+   Jump and run, Shooter, Kart, Flying, Blocks, Adventure, Puzzle or Hybrid, which changes
+   between 3D, low poly, 2D and pixel art, each with or without ASCII, and between all cameras while it is
+   played) and opens it.
+   It can be played at once. `scripts` chooses what it is written in: Lua,
+   JavaScript, TypeScript, C# or Nodes. 3D games come with a first and a third
+   person camera, and V changes between them; `default_camera` says which one
+   it starts with, and `camera` makes it only one. Ask the user if you do not know which one
+   they like. C# makes a game for browsers about 3.5 MB larger.
 3. `scene_objects` shows the scene as a tree. Objects have a number and a
    name. Tools take either; use the number when names repeat.
 4. `catalog` lists the kinds of objects, particle effects, meshes, materials
@@ -55,6 +61,11 @@ written as in a scene file, which is RON:
 
 - Only the fields you name change. `"()"` adds a component with its usual
   values. `null` removes it.
+- `"Off": "()"` switches an object off, with everything inside: the game starts
+  without it, and it is not drawn in the editor. `null` switches it on, and in the game
+  a script does that with `object.active = true`. `find` does not find what is off, so
+  keep its parent on and use `parent.children`, or get it before switching it off. What is off is
+  loaded ahead of time, so a script can switch whole worlds without a stop.
 - `component_describe` shows every field of a component and its choices. Call
   it before using a component for the first time. Do not guess field names:
   a wrong one is refused with the right ones listed.
@@ -103,17 +114,46 @@ written as in a scene file, which is RON:
   `litter` (Usual, Grass, Flowers, Pebbles, Leaves, Mushrooms, Icicles, Crystals) and `tufts` for how much of it. The same
   toppings lie on Rock, Jetty, Raft, Ruin and IceBlock, and footsteps know them. Change `size` and never the scale, and set
   `join_left`, `join_right`, `join_front` or `join_back` where another block goes on side by side. Give a `RigidBody` to let one fall. Embers have no flame: add a fire effect and a light.
-- People and enemies: "Person", "Explorer", "Hiker", "Farmer", "Wizard", "Strong person", "Child", "Crab" and "Spiky ball".
-  Change the component `Figure` (kind Person, Crab or Chaser, height, width, head, color, accent, hair
+- People and enemies: "Person", "Explorer", "Hiker", "Farmer", "Wizard", "Strong person", "Child", "Crab", "Horse", "Horse to ride" and "Spiky ball".
+  Change the component `Figure` (kind Person, Crab, Horse or Chaser, height, width, head, color, accent, hair
   None/Short/Long/Tail/Curly, hair_color, hat None/Cap/Straw/Pointed/Goggles, hat_color, shirt, sleeves, trousers,
   shoes, boots, vest, vest_color, scarf, scarf_color, bag None/Backpack/Satchel, bag_color, eyes, freckles). They bring their movements: an `AnimationPlayer` or `AnimationStates` on the same object
-  has `model: "Person"` (Idle, Walk, Run, Jump, Cheer, Sit, Wave) or `model: "Crab"` (Idle, Walk, Snap).
+  has `model: "Person"` (Idle, Walk, Run, Jump, Cheer, Sit, Wave, Swim, Float, Climb, Ride), `model: "Crab"` (Idle, Walk, Snap) or
+  `model: "Horse"` (Idle, Walk, Trot, Gallop, Jump, Graze). For a horse, `freckles` are spots, `accent` its socks, `hair_color` its mane, `vest`
+  a saddle and `scarf_color` its blanket.
   They have no collision of their own. 3D presets use a Person called `Figure` inside `Player`.
+- Swimming, climbing and riding need no scripts for the movement: put `Swimming` and `Climbing` on a player with a
+  `CharacterController`, `Climbable` on a wall or ladder with a collider (`rungs` in meters, `sideways: false` for ladders), and `Mount`
+  on an animal with a `CharacterController`. The walk script goes on setting the velocity. Get on with `player:ride(horse)`
+  and off with `player:get_off()`. Ask for `entity.swimming`, `climbing` and `riding`; the rules in `AnimationStates` know them as values. Give a
+  rule for jumping the conditions that these are below 0.5. The players of 3D presets have all of it.
+- `Limbs` beside the `AnimationPlayer` puts feet on steps and slopes. Hands hold on with `figure:reach("Hand right", object, { at = vec(..) })`
+  until `let_go`, and `figure:watch(object)` turns the head. For something held all the time, set `reach` in the component. The scene view does
+  not show it, only the running game.
+- First person: show the player's arms on the tool. As children of the camera, the tool and a person with `Figure: (arms_only: true)`, about 1.3 m below the camera, and
+  `Limbs: (feet: false, fade: 0, reach: [(part: "Hand right", to: "Tool", at: (..)), (part: "Hand left", to: "Tool", at: (..))])`. The closed hands go along when a script moves the tool.
 - `model_save` writes a thing or figure as a `.glb`, only for people who want the file.
 - The Kart preset lets players choose one of six cars, each a `Car` inside `Player`. Their
-  sizes, `CarPhysics` and extras are the table `KINDS` in `scripts/garage.lua`, and `kart.lua` drives.
+  sizes, `CarPhysics` and extras are the table `KINDS` in `scripts/garage.lua`, and `kart.lua` drives (`Kinds` in `Garage.cs` in C#).
   A script changes a car with `car:set("Car", {...})`. Give the sizes along with a new `kind`,
   because it keeps those it had.
+
+## The library: look there first
+
+Before you build something common yourself, call `library_search` with one or two words (`door`, `winter`, `coin`) or a
+`kind`. There are finished models (`Models`, or only its parts `Things`, `Nature`, `Figures` and `Vehicles`), effects, materials, sounds and songs, and under `Ready to play`
+things that already work: `locked-door`, `key`, `coin`, `treasure-chest`, `moving-platform`, `lift`, `crumbling-stone`,
+`spring`, `spike-trap`, `checkpoint`, `portal`. Under `Systems` are whole features of several files:
+`melt-gun` is a stand from which the player takes a gun that melts rock in four ways, with crosshair, buttons for fingers and both
+camera views. `library/melt-gun/gun.prefab.ron` is the gun alone, for a player who has it from the start. All of it may be used in games that are sold.
+
+- `library_add` with the `entry` and a `position` copies the files into `library/<entry>/` and puts the thing there, with all it
+  needs. Its answer names the files and the new object. Materials, sounds and songs only come into the project: use the name from the answer.
+- The ready-made scripts look for an object named `Player`. Set `who` in the object's `Scripts` values for another one.
+- A door stays shut while an object with the name in `key` is in the scene. Coins count in a `UiText` named `Coins`. Spikes call
+  `hurt(damage)` in the scripts of whoever they hit: write that function into the player. A portal needs `to` or `scene`.
+- The files belong to the project afterwards: change them there. Adding again never replaces them.
+- Exports write who made what into `library-credits.txt` by themselves.
 
 ## Models from parts
 
@@ -234,7 +274,8 @@ overhangs. Use it when players shall dig, or a flat floor is not enough.
   or arch (a river, a rock arch, tunnels). Then change it with `terrain_shape`.
 - `terrain_get` says how high the ground is and what it is made of. Ask it
   before you place things, and put them on the heights it gives.
-- Rivers lie below zero. Delete a preset's lawn that covers them.
+- A 3D preset has an island of such ground already, in the folder `terrain`. Shape that one. Before making other ground, delete it with
+  its sea and the group `Scenery`. Rivers lie below zero, so nothing flat at height zero may cover them.
 - Rock, sand and grass come from slope and height. Paint only the exceptions.
   Its colors are in its material: copy "terrain" with `material_set`.
 - Caves are dark. Put a warm PointLight in each, and look at a picture. Up to
@@ -269,6 +310,22 @@ player.
   always moves `blocks: Avoid`.
 - In 2D this is for games seen from above. In a jump and run, let enemies walk
   to and fro between two places.
+
+## Screens, maps and mirrors
+
+- The kind "Camera for a screen" (component `CameraPicture`) draws into an image named
+  `camera:` and its `name`. Show it with the kind "Screen", in `UiPanel(image:
+  Some("camera:Map"))`, or as the texture of a material. Give `size` the shape of what shows it.
+- Each draws the scene again, so keep them small and few: `times_per_second: 15.0` is enough
+  for a map, `once: true` for a portrait, which `camera.draw("Portrait")` in a script renews.
+- A map: `projection: Orthographic(height: 80.0)`, rotation `[-90, 0, 0]`, not higher
+  above the ground than needed, or fog makes it pale.
+- `Layers(numbers: [2])` on a marker and `Layers(numbers: [1, 2])` on the camera of the map
+  let only the map show it. It counts for everything inside of the object. Things and
+  cameras without it are on layer 1.
+- `OwnLight` on a camera gives portraits a light of their own. `on_top: true` in a material shows
+  something through walls, and `DrawOrder` decides between several of those.
+- The guide is `docs/cameras.md`.
 
 ## Rock that melts
 
@@ -349,8 +406,14 @@ not in the world. They have no `position` of the world.
 
 ## 2D: depth, light and two looks
 
-- A sprite's Z decides what is in front. Sprites that follow the camera a
-  little (far) or run against it (close) give depth.
+- A sprite's Z decides what is in front. The component `Parallax` lets a background
+  follow the camera a little (`follow: (0.7, 0.4)`), or something close run against it
+  (below 0), which gives depth without a script.
+- A sprite with the component `Standing` stands in a 3D world on its lower edge, turned to the
+  camera, lit and with a shadow (`turns: false` keeps its own rotation, `lean` from 0 to 1 tilts it
+  back under a camera from above). `SpriteMoves` works with it. For a game that changes between looks,
+  put what belongs to each look into a group, start the others with `Off`, and switch `group.active`, `style.set`
+  and `camera:set("Camera", …)` in a script: `hybrid` in a new Hybrid project does that.
 - `Light2d` has the kinds Lamp, Sun and Surroundings, made with the kinds
   "Lamp (2D)", "Sun (2D)" and "Surroundings (2D)". With the first of them,
   sprites are dark where no light is, so add Surroundings too. `unlit: true` in
@@ -361,7 +424,10 @@ not in the world. They have no `position` of the world.
   call `sprite_make` after the object changed, instead of editing the images.
   `in_its_place` swaps the object for its sprite, only if the user wants that. For
   games from above use `directions: Eight` and `tilt: 40.0`, and
-  `self.entity:play_toward("run", x, y)` in the script. Give all sprites of a pixel art
+  `self.entity:play_toward("run", x, y)` in the script. Or add the component `SpriteMoves`:
+  it plays `idle`, `run` and `jump` to the right side by how the object moves, without a
+  script. In worlds from above, give figures, trees and things the same Z and `SpriteFoot`
+  (`below`: meters from the middle to the foot), so that who stands lower is in front. Give all sprites of a pixel art
   game the same `palette` and pixels per meter.
 - If there is no model and nothing built in fits, build one with `model_build`, see "Models
   from parts".
@@ -371,8 +437,8 @@ not in the world. They have no `position` of the world.
   the United Kingdom and South Korea. Say so before the first one. It takes minutes of
   their graphics card, so make one at a time, and look at the picture that
   `model_generate_status` shows. Only single things, never ground, hills, beaches or water.
-- `model_clean_up` takes out faces that nobody sees, shortens those that go on
-  inside of something, and makes one mesh for each material. Use it on things built from many shapes, and first with
+- `model_clean_up` takes out faces that nobody sees, cuts and joins them where
+  parts meet, and makes one mesh for each material. Use it on things built from many shapes, and first with
   `only_look: true`, which changes nothing and gives the numbers. Parts with a
   body, a script or another component stay objects of their own, and the original
   is kept. Copies of one mesh are drawn together already: clean one, do not join
@@ -389,11 +455,14 @@ not in the world. They have no `position` of the world.
   letters in view are drawn. The game `games/glyph_mine` is made this way.
 - The engine pairs images by name: `x_normal.png` shapes the light on `x.png`,
   and `x_pixel.png` is shown after `style.set("pixel art")`.
+  `style.set_ascii(true)` shows any game, 2D or 3D, as colored letters, in whatever style it has.
+  Letters keep their size: a larger window shows more of them.
 
 ## 2D levels painted with tiles
 
 - `tilemap_make` makes one, with a meadow of grass, stone, slopes, planks, water and
-  plants if you name no `tileset`. The preset "Jump and run" in 2D has one already.
+  plants if you name no `tileset`. 2D presets have one already: seen from the side
+  with these, and from above with `tiles/island.tileset.ron` (grass, sand, path, road, slabs, snow, planks, water, wall, barrier, plants).
 - `tilemap_paint` with `do: rows` paints a level as a picture of text. Look at it with
   `view_picture`, then add details with `fill`, `line` and `erase`. Ask `tilemap_get`
   before you change a map that somebody painted, and where things stand on it.
@@ -518,7 +587,7 @@ fn vertex(point: Point) -> Point {   // optional: position, normal, local, uv, c
 Scripts are files in the project's `scripts` folder, in Lua (`.lua`),
 JavaScript (`.js`), TypeScript (`.ts`), C# (`.cs`) or made of nodes (`.nodes.ron`, see
 below). Use the language that the
-project already uses. C# does not run in browsers. A C# file is named like
+project already uses. All of them run in browsers too. A C# file is named like
 its class: `scripts/BigEnemy.cs` has the class `BigEnemy`. Write them with your normal file tools. The editor notices new and
 changed files by itself, also while the game runs. Then give a script to an
 object with `scripts` in `objects_create` or `object_change`.
@@ -527,8 +596,8 @@ Scripts written for three.js run too: a `.js` file that imports `three` and has 
 `export default` is a page that runs from top to bottom, on any object of the
 scene. Use this when the user has such a game or asks for three.js, not for a
 new game otherwise, because what a page makes is not in the scene and cannot be
-edited. HTML text, own shaders, more than one sun and effects besides bloom do not
-work, and functions of the engine not after an `await` (put them into
+edited. Its GLSL shaders run (`ShaderMaterial`, `onBeforeCompile`), with the limits in
+that guide. HTML text, more than one sun and effects besides bloom do not work, and functions of the engine not after an `await` (put them into
 `setTimeout`). The console says what has no effect. `docs/threejs.md` has the rest.
 
 The project's `docs` or the engine's `docs/scripting.md`, `docs/javascript.md`,
@@ -550,12 +619,8 @@ around, `nav.path` and `walk_to` for figures that find their way, and `quality.s
 Move platforms and lifts in `fixed_update`, with a kinematic Rigid Body. What stands on
 them goes along by itself, so never write code for that into the player's script.
 
-C# scripts written for Unity work as they are, with `using UnityEngine;` at the top.
-Leave them so when the user brings them, and do not translate them. In them forward is
-+Z, so Z has the other sign than in the editor and in all tools. Fields for objects and
-prefabs get a name as text (`{"target": Text("Player")}`). If something is missing, the
-console says what to write instead, and `docs/unity.md` lists it. Write new scripts with
-the engine's own functions.
+C# scripts for other engines do not compile here. When the user brings some, translate them: a class is based on
+`Script`, `Start()` and `Update(float dt)` are overridden, and only the functions of this engine are used. Forward is -Z.
 
 In JavaScript, names are written `input.keyPressed` and `entity.lookAt`, vectors
 are added with `a.plus(b)` and `a.times(2)`, and `this.task(function* () { yield
@@ -625,6 +690,8 @@ for nodes, blocks or something without code. They run everywhere, also in browse
 - `other.position`, `this.velocity = [0, 5, 0]`, `other:destroy()`; formulas with
   `+ - * / %`, `== != > < >= <=`, `and or not`.
 - `nodes_from_markdown` without `markdown` answers with all rules.
+- `Set variable of another` reaches the variables of other scripts made of nodes. If several
+  on the object have one of that name, put the script first: `follow.active`.
 - While the game runs `nodes_get` also shows what variables hold and where it stopped.
 
 ## Playing
@@ -649,6 +716,12 @@ for nodes, blocks or something without code. They run everywhere, also in browse
   engine. With `target` `web` it writes a page for browsers instead, to upload to a
   website. C# scripts do not run there, so write Lua for a game that is meant for
   the web. Only when the user asks for it.
+- New projects draw at most 60 pictures a second, 15 while another window is in front, and
+  get a cheaper picture by themselves on slow computers: `most_frames`,
+  `most_frames_in_background` (0 is no limit) and `auto_quality` in `project_settings`.
+  Projects from before have no limit until they are set. For a menu, scripts have
+  `quality.frame_limit()` and `quality.set_frame_limit(120)`. Never count frames for time:
+  use `dt`.
 - In a phone's browser the game fills the screen from the first touch on, without the
   address bar. `full_screen_on_phones: false` in `project_settings` turns that off.
 - It takes the project as it is saved, so `scene_save` first. The game's icon is

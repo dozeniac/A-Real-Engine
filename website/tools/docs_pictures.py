@@ -26,6 +26,7 @@ PICTURES = {
         "phone": ("phone", None),
         "export": ("export", (548, 270, 1372, 890)),
     },
+    "library": {},
     "assistant": {"menu": ("menu", (0, 0, 1200, 720))},
     "scripting": {
         "script": ("script", None),
@@ -40,7 +41,6 @@ PICTURES = {
         "nodes-text": ("text", (344, 100, 1690, 936)),
         "nodes-markdown": ("markdown", (344, 100, 1690, 936)),
     },
-    "unity": {"unity": ("unity", None)},
     "rust": {"rust-editor": ("rust-editor", None)},
     "models": {"models": ("models", None), "new-model": ("new-model", None), "clean-up": ("clean-up", None), "replace": ("replace", (0, 0, 1440, 900))},
     "objects": {"things": ("things", None), "things-editor": ("things-editor", None), "toppings": ("toppings", None), "figures": ("figures", None)},
@@ -55,6 +55,7 @@ PICTURES = {
     "tiles": {"tileset": ("tileset", None)},
     "animation": {"states": ("states", [(1443, 885, 1917, 1692), (1443, 1692, 1917, 2431)]), "sheet": ("sheet", None)},
     "landscape": {"environment": ("environment", [(1443, 285, 1917, 1230), (1443, 1230, 1917, 2338)])},
+    "cameras": {"camera-picture": ("cameras", None)},
     "walking": {"walkable": ("walkable", None)},
     "interface": {"editor": ("editor", None), "create": ("create", (0, 0, 1000, 800))},
 }
@@ -75,6 +76,7 @@ CLIPS = {
         "rules": ("rules", (960, 540), 28, 0.5),
         "sprite": ("sprite", (1440, 864), 25, 0.0),
     },
+    "cameras": {"race": ("race", (960, 540), 27, 0.6)},
     "walking": {"crowd": ("crowd", (960, 540), 28, 0.3)},
     "interface": {"menu": ("menu", (960, 540), 26, 0.48)},
 }
@@ -85,6 +87,11 @@ GAMES = [
     ("Kart", "3d-kart-third-person-free"), ("Flying", "3d-flying-third-person-free"), ("Blocks", "3d-blocks-third-person-free"),
     ("Adventure", "3d-adventure-third-person-free"), ("Puzzle", "3d-puzzle-top-down"),
     ("Flying in 2D", "2d-flying-sidescroller"),
+]
+GAMES_2D = [
+    ("Jump and run", "2d-jump-and-run-sidescroller"), ("Shooter from the side", "2d-shooter-sidescroller"),
+    ("Shooter from above", "2d-shooter-top-down"), ("Kart", "2d-kart-top-down"), ("Flying", "2d-flying-sidescroller"),
+    ("Blocks", "2d-blocks-sidescroller"), ("Adventure", "2d-adventure-top-down"), ("Puzzle", "2d-puzzle-top-down"),
 ]
 CAMERAS = [
     ("First person", "3d-jump-and-run-first-person"), ("Third person, free", "3d-jump-and-run-third-person-free"),
@@ -151,10 +158,25 @@ def film(guide, name, taken):
     picture.resize((width, height), Image.LANCZOS).save(clips / f"{name}.webp", quality=84, method=6)
 
 
+def library(taken):
+    save(Image.open(taken / "editor.png"), "library")
+    # Only the game, without the editor around it.
+    for file, name in (("stylized", "library-camp"), ("low-poly", "library-camp-low-poly")):
+        game = Image.open(taken / f"{file}.png").crop((252, 160, 2188, 1150))
+        save(game.crop((90, 0, 1850, 990)).resize((1600, 900), Image.LANCZOS), name)
+
+
 def take(guide):
     # The guide about Rust shows an editor that was built with a game.
     editor = "examples/editor" if guide == "rust" else "real_editor"
     with tempfile.TemporaryDirectory() as folder:
+        if guide == "library":
+            # Needs a copy of the repository A-Real-Engine-Assets next to this one.
+            shop = next(up / "a-real-engine-assets" for up in root.parents if (up / "a-real-engine-assets").is_dir())
+            run = [root / "target/release/real_editor", "--shot", folder, f"library-camp {shop}"]
+            subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            library(Path(folder))
+            return
         run = [root / "target/release" / editor, "--shot", folder, f"docs {guide}"]
         subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         taken = Path(folder) / guide
@@ -184,6 +206,7 @@ def take(guide):
             # A drift, for the guide about driving.
             save(Image.open(sorted((taken / "kart").iterdir())[DRIFT]), "driving")
             grid("games", 4, [(label, previews / f"{file}.jpg") for label, file in GAMES])
+            grid("games-2d", 4, [(label, previews / f"{file}.jpg") for label, file in GAMES_2D])
             grid("cameras", 3, [(label, previews / f"{file}.jpg") for label, file in CAMERAS])
         if guide == "interface":
             run = [root / "target/release/examples/interface_parts", "--tour", folder, "1280x720"]

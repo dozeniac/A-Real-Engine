@@ -17,6 +17,11 @@ function Controls.jump()
 	return input.key_pressed("space") or input.pad_pressed("a") or Controls.tapped.Jump == true
 end
 
+-- True while the player wants to go down in the water.
+function Controls.dive()
+	return input.key("c") or input.pad("left bumper") or Controls.held.Dive == true
+end
+
 -- For cars: throttle and steering from -1 to 1, and whether the handbrake is on.
 -- Unlike when walking, both can be all the way at once.
 function Controls.drive()
@@ -58,6 +63,11 @@ end
 -- True in the frame in which the player wants another plane.
 function Controls.change_plane(key)
 	return input.key_pressed(key) or input.pad_pressed("x") or Controls.tapped.Plane == true
+end
+
+-- True in the frame in which the player wants on an animal, or off again.
+function Controls.ride()
+	return input.key_pressed("e") or input.pad_pressed("x") or Controls.tapped.Ride == true
 end
 
 -- True in the frame in which the player wants to begin anew.

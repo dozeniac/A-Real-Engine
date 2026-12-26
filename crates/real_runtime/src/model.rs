@@ -58,6 +58,7 @@ pub(crate) fn insert_model(world: &mut World, name: &str, read: ReadModel) -> Re
         let material = Material {
             texture: image(read.texture),
             normal_texture: image(read.normal_texture),
+            height_texture: image(read.height_texture),
             surface_texture: image(read.surface_texture),
             emissive_texture: image(read.emissive_texture),
             ..read.material
@@ -248,10 +249,14 @@ struct Made;
 #[derive(Component)]
 struct Unfinished;
 
-type IsToDo = Or<(Changed<MeshCollider>, With<Unfinished>)>;
+/// Its meshes were looked at. One that starts switched off gets this once it is on.
+#[derive(Component)]
+struct Seen;
+
+type IsToDo = Or<(Changed<MeshCollider>, With<Unfinished>, Without<Seen>)>;
 
 /// Colliders that were added by hand stay as they are.
-type CanBeSolid = Or<(Without<Collider>, With<Made>)>;
+type CanBeSolid = (Or<(Without<Collider>, With<Made>)>, Allow<Disabled>);
 
 pub(crate) fn plugin(app: &mut App) {
     app.add_systems(Stage::FixedPost, make_solid.before(PhysicsSet::Step));
@@ -259,12 +264,13 @@ pub(crate) fn plugin(app: &mut App) {
 
 fn make_solid(
     mut commands: Commands,
-    changed: Query<(Entity, Ref<MeshCollider>), IsToDo>,
-    children: Query<&Children>,
+    changed: Query<(Entity, Ref<MeshCollider>), (IsToDo, Allow<Disabled>)>,
+    children: Query<&Children, Allow<Disabled>>,
     shown: Query<(&MeshRenderer, Has<Made>), CanBeSolid>,
     meshes: Res<Assets<Mesh>>,
 ) {
     for (root, settings) in &changed {
+        commands.entity(root).insert(Seen);
         let mut unfinished = false;
         for entity in std::iter::once(root).chain(children.iter_descendants(root)) {
             let Ok((renderer, is_made)) = shown.get(entity) else {

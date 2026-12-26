@@ -2,8 +2,7 @@
 
 A script can be made of nodes that you connect with the mouse. It does the same as
 a script in [Lua](scripting.md), [JavaScript](javascript.md) or [C#](csharp.md), and
-all of them can be used in one game. If you know Blueprints from Unreal, you know how
-this works.
+all of them can be used in one game.
 
 ![The editor with the tab Nodes, in which a new script moves the ball with the arrow keys](../img/docs/nodes.webp "A new script moves its object with the arrow keys.")
 
@@ -83,6 +82,11 @@ stands what is wrong. The console says it too, with a button that leads to the n
 that never ends is stopped as well.
 
 ## Talking to other scripts
+
+**Variable of another** and **Set variable of another** reach what a script made of
+nodes on another object remembers. If several scripts there have a variable with the same name,
+write the name of the script in front of it: `follow.active` is the variable `active` of
+`follow.nodes.ron`.
 
 **Send a message** calls a part of the scripts on another object, whatever they are written
 in. The node **When told** with the same message hears it:

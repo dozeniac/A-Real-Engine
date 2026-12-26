@@ -11,46 +11,37 @@ use real_engine::prelude::*;
 
 use super::figure::{CAR_MIDDLE, CAR_SCALE_2D, CAR_SIZE};
 use super::files;
-use super::looks::{flat, Look};
-use super::options::{Angle, Camera, Language, Platform, Recipe};
+use super::flat::{box_of, FIGURES};
+use super::looks::Look;
+use super::options::{Angle, Camera, Game, Language, Platform, Recipe};
 use super::scene::{color, Object, Scene, Value};
-use super::scenery::MARGIN;
 
 const SCENE: &str = "scenes/main.scene.ron";
 /// How far things reach towards the camera in a 3D world laid out from the
 /// side.
 const DEPTH: f32 = 4.0;
 /// Height of the middle of a standing player above the ground.
-const PLAYER_HEIGHT: f32 = 1.02;
+pub(super) const PLAYER_HEIGHT: f32 = 1.02;
 const ITEM_HEIGHT: f32 = 1.0;
 const ITEM_SIZE: f32 = 0.5;
 /// From the player to a camera with a fixed angle.
-const SIDE_OFFSET: Vec3 = Vec3::new(0.0, 2.5, 13.0);
-const TOP_OFFSET: Vec3 = Vec3::new(0.0, 18.0, 3.0);
+pub(super) const SIDE_OFFSET: Vec3 = Vec3::new(0.0, 2.5, 13.0);
+pub(super) const TOP_OFFSET: Vec3 = Vec3::new(0.0, 18.0, 3.0);
 const ISOMETRIC_OFFSET: Vec3 = Vec3::new(11.0, 13.0, 11.0);
 /// The same for a level that goes to the right, so that it leads into the
 /// picture instead of out of it.
-const ISOMETRIC_SIDE_OFFSET: Vec3 = Vec3::new(-11.0, 13.0, 11.0);
+pub(super) const ISOMETRIC_SIDE_OFFSET: Vec3 = Vec3::new(-11.0, 13.0, 11.0);
 /// How a camera that turns around the player starts: meters away and degrees
 /// above. Lower when the player aims with it.
 const ORBIT_DISTANCE: f32 = 7.0;
 const ORBIT_TILT: f32 = 20.0;
 const AIM_TILT: f32 = 6.0;
 /// How many world units a 2D camera shows from top to bottom.
-const FLAT_VIEW: f32 = 14.0;
+pub(super) const FLAT_VIEW: f32 = 14.0;
 /// The same for a world to fly through.
 const WIDE_VIEW: f32 = 46.0;
-/// How thick the shaded edge of a 2D block is: the lighter top of one seen
-/// from the side, and the darker front of one seen from above.
-const EDGE_2D: f32 = 0.16;
-const GRASS_2D: f32 = 0.28;
-/// How far the earth below a 2D ground goes down: out of the picture.
-const EARTH_2D: f32 = 14.0;
-const WIDE_EARTH_2D: f32 = 60.0;
-/// How wide grass and bushes grow at the far edge of ground seen from the
-/// side in 3D, where the player does not walk.
-const VERGE: f32 = 1.2;
-
+/// How low the camera of that goes.
+const LOWEST_VIEW: f32 = 14.0;
 /// How thick something flat on the ground is in 3D, and how much higher the
 /// next one lies.
 const PLATE: f32 = 0.04;
@@ -59,16 +50,36 @@ const PLATE_STEP: f32 = 0.004;
 const RAMP: f32 = 0.16;
 
 /// How much of a block to build with shows, in 3D.
-const BRICK: f32 = 0.94;
-/// The same in 2D, where the rest is a darker rim.
-const BRICK_2D: f32 = 0.84;
-/// How wide a coin and a gem are in 3D.
-const COIN: f32 = 0.75;
+pub(super) const BRICK: f32 = 0.97;
+/// How large a coin and a gem are in 3D.
+const COIN: f32 = 1.0;
 const GEM: f32 = 0.55;
 
 const BUTTON: f32 = 96.0;
 const BUTTON_GAP: f32 = 12.0;
 const EDGE: f32 = 28.0;
+
+/// What a block to build with is made of.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Brick {
+    Wood,
+    Bricks,
+    Roof,
+    /// Earth with grass on top.
+    Turf,
+}
+
+impl Brick {
+    pub(super) fn prop(self) -> String {
+        let what = match self {
+            Self::Wood => "body: Wood, top: Planks, thick: 0.1, hang: 0, tufts: 0, moss: 0",
+            Self::Bricks => "body: Bricks, color: (0.80, 0.62, 0.50), top: Bare, moss: 0",
+            Self::Roof => "body: Bricks, color: (0.62, 0.10, 0.08), top: Bare, moss: 0",
+            Self::Turf => "body: Earth, top: Grass, thick: 0.18, tufts: 0.2",
+        };
+        format!("(kind: Block, size: ({BRICK}, {BRICK}, {BRICK}), {what}, solid: false)")
+    }
+}
 
 /// How a plan becomes a world.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -92,6 +103,15 @@ pub enum Rig {
     Plane,
 }
 
+/// How a camera that has every view starts.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Start {
+    Eyes,
+    Behind,
+    /// From the player to the camera.
+    Offset(Vec3),
+}
+
 /// A button on a touch screen. Its name is what `controls.lua` asks for.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Button {
@@ -104,6 +124,10 @@ pub enum Button {
     Shoot,
     Build,
     Take,
+    /// Down in the water.
+    Dive,
+    /// On a horse, and off again.
+    Ride,
     Handbrake,
     /// Throttle, and another plane.
     Faster,
@@ -130,6 +154,8 @@ impl Button {
             Self::Faster => ("Faster", "plus", "BottomRight", (0.0, 1.0)),
             Self::Slower => ("Slower", "minus", "BottomRight", (0.0, 0.0)),
             Self::Plane => ("Plane", "airplane-tilt", "BottomRight", (1.0, 0.0)),
+            Self::Dive => ("Dive", "arrow-fat-down", "BottomRight", (1.0, 0.0)),
+            Self::Ride => ("Ride", "horse", "BottomRight", (0.0, 1.0)),
             Self::Take => ("Take", "trash", "BottomRight", (0.0, 1.0)),
         }
     }
@@ -216,6 +242,8 @@ impl<'a> Build<'a> {
         self.plan = plan;
         self.light();
         match (self.flat(), plan) {
+            // A scene without files of its own has no pictures.
+            (true, Plan::Side) if self.is_plain() => {}
             (true, Plan::Side) => self.backdrop(),
             (true, Plan::Ground) => {}
             (false, _) => {
@@ -224,6 +252,37 @@ impl<'a> Build<'a> {
                 self.heading = if plan == Plan::Side { -90.0 } else { 0.0 };
             }
         }
+    }
+
+    /// The same for a world that brings its water in a group of its own, and is seen
+    /// from the side only at times.
+    pub(super) fn lay_out_dry(&mut self, plan: Plan) {
+        self.plan = plan;
+        self.light();
+        self.heading = if plan == Plan::Side { -90.0 } else { 0.0 };
+    }
+
+    /// Puts all that `fill` adds into an object of its own, which may start switched
+    /// off.
+    pub(super) fn group(
+        &mut self,
+        name: &str,
+        inside: usize,
+        on: bool,
+        fill: impl FnOnce(&mut Self),
+    ) -> usize {
+        let mut group = Object::new(name).inside(inside);
+        if !on {
+            group = group.part(real_scene::OFF, "()");
+        }
+        let group = self.scene.add(group);
+        let others = std::mem::take(&mut self.scenery);
+        fill(self);
+        self.scene.adopt(group);
+        for object in std::mem::replace(&mut self.scenery, others) {
+            self.scene.add(object.inside(group));
+        }
+        group
     }
 
     /// Where a place of the plan is in the world, on the ground.
@@ -273,46 +332,16 @@ impl<'a> Build<'a> {
         self.mesh(object, mesh, look)
     }
 
-    /// A sprite on top of the sprite of `parent`. Place and size are parts of
-    /// the parent's size.
-    fn layer(&mut self, parent: usize, name: &str, tone: [f32; 3], at: [f32; 2], size: [f32; 2]) {
-        let layer = Object::new(name)
-            .at(Vec3::new(at[0], at[1], 0.01))
-            .scale(size[0], size[1], 1.0)
-            .part("Sprite", sprite(tone))
-            .inside(parent);
-        self.scene.add(layer);
-    }
-
-    /// A strip along the top or the bottom of a 2D block that is `height`
-    /// tall, `thick` world units wide.
-    fn edge(
-        &mut self,
-        block: usize,
-        name: &str,
-        tone: [f32; 3],
-        height: f32,
-        thick: f32,
-        top: bool,
-    ) {
-        // Never more than a part of a small block.
-        let part = (thick / height).min(0.4);
-        let middle = (0.5 - part * 0.5) * if top { 1.0 } else { -1.0 };
-        self.layer(block, name, tone, [0.0, middle], [1.0, part]);
-    }
-
-    /// The ground of a world seen from above, around the middle of the plan:
-    /// an island with room for plants around what `width` and `height` hold.
+    /// The ground of a 3D world seen from above, around the middle of the plan: the
+    /// island that belongs to the game. Without files it is a box of this size.
     pub fn floor(&mut self, width: f32, height: f32) {
-        if self.flat() {
-            self.island_2d(width, height);
+        if !self.is_plain() {
+            self.island();
             return;
         }
-        let floor = Object::new("Ground").at(Vec3::new(0.0, -0.5, 0.0)).scale(
-            width + MARGIN * 2.0,
-            1.0,
-            height + MARGIN * 2.0,
-        );
+        let floor = Object::new("Ground")
+            .at(Vec3::new(0.0, -0.5, 0.0))
+            .scale(width, 1.0, height);
         let floor = self
             .skin(floor, "cube", Look::Ground)
             .part("Collider", "()");
@@ -329,6 +358,17 @@ impl<'a> Build<'a> {
         size: [f32; 2],
         tall: f32,
     ) -> usize {
+        if !self.flat() && look == Look::Stone {
+            // Walls and platforms are built of the stone of this world.
+            let (foot, size) = match self.plan {
+                Plan::Side => (
+                    self.spot(at) - Vec3::Y * size[1] * 0.5,
+                    Vec3::new(size[0], size[1], DEPTH),
+                ),
+                Plan::Ground => (self.spot(at), Vec3::new(size[0], tall, size[1])),
+            };
+            return self.stone_block(name, foot, size, true);
+        }
         let object = match (self.flat(), self.plan) {
             (true, _) => Object::new(name)
                 .at(self.spot(at))
@@ -340,53 +380,18 @@ impl<'a> Build<'a> {
                 .at(self.spot(at) + Vec3::Y * tall * 0.5)
                 .scale(size[0], tall, size[1]),
         };
-        // Ground seen from the side in 2D shows its earth, with grass on top.
-        let soil = self.flat() && self.plan == Plan::Side && look == Look::Ground;
-        let skin = if soil { Look::Earth } else { look };
-        let object = self.skin(object, "cube", skin).part("Collider", "()");
-        let solid = self.scene.add(object);
-        match (self.flat(), self.plan) {
-            (true, Plan::Side) if soil => {
-                self.edge(solid, "Grass", look.color(), size[1], GRASS_2D, true);
-                let deep = if self.wide() { WIDE_EARTH_2D } else { EARTH_2D } / size[1];
-                self.layer(
-                    solid,
-                    "Earth",
-                    flat::DEEP_EARTH,
-                    [0.0, -0.5 - deep * 0.5],
-                    [1.0, deep],
-                );
-            }
-            (true, Plan::Side) => self.edge(solid, "Top", look.lit(), size[1], EDGE_2D, true),
-            (true, Plan::Ground) => {
-                self.edge(solid, "Front", look.shaded(), size[1], EDGE_2D, false);
-            }
-            (false, _) => {}
-        }
-        solid
+        let object = self.skin(object, "cube", look).part("Collider", "()");
+        self.scene.add(object)
     }
 
-    /// A 2D level of tiles, with a file of its own.
-    pub fn level(&mut self, map: &TileMap) {
+    /// A 2D level of tiles, with a file of its own. `at` is where its first tile begins.
+    pub fn level(&mut self, map: &TileMap, at: Vec2) {
         const FILE: &str = "levels/level.tilemap.ron";
         self.file(FILE, map.to_ron());
-        let level = Object::new("Level").part("Tilemap", format!("(map: {FILE:?})"));
+        let level = Object::new("Level")
+            .at(at.extend(0.0))
+            .part("Tilemap", format!("(map: {FILE:?})"));
         self.scene.add(level);
-    }
-
-    /// Grass and bushes along the far edge of ground seen from the side in
-    /// 3D, between `left` and `right`.
-    pub fn verge(&mut self, left: f32, right: f32) {
-        if self.flat() {
-            return;
-        }
-        let back = -(DEPTH - VERGE) * 0.5;
-        let middle = (left + right) * 0.5;
-        self.tufts(Vec3::new(middle, 0.0, back), right - left - 0.4, VERGE, 0.0);
-        for (part, size) in [(0.12, 0.8), (0.55, 1.0), (0.9, 0.7)] {
-            let x = left + (right - left) * part;
-            self.bush(Vec3::new(x, 0.0, back - 0.1), size);
-        }
     }
 
     /// Something flat on the ground that nothing bumps into.
@@ -437,9 +442,22 @@ impl<'a> Build<'a> {
 
     /// A square mark on the ground, where something belongs.
     pub fn mark(&mut self, name: &str, look: Look, at: [f32; 2], size: f32) -> usize {
-        let mark = self.plate(name, look, at, [size, size]);
         if self.flat() {
-            self.layer(mark, "Middle", look.shaded(), [0.0, 0.0], [0.55, 0.55]);
+            let mark = Object::new(name)
+                .at(self.spot(at) - Vec3::Z * 0.5)
+                .pictured("mark", size / 0.8);
+            return self.scene.add(mark);
+        }
+        // A ring that glows around a smaller square.
+        const PART: f32 = 0.42;
+        let mark = self.plate(name, look, at, [size * PART, size * PART]);
+        {
+            let ring = Object::new("Ring")
+                .at(self.spot(at) + Vec3::Y * 0.02)
+                .rotation(Quat::from_rotation_x(FRAC_PI_2))
+                .scale(size, size, size * 0.6);
+            let ring = self.mesh(ring, "ring", look);
+            self.decorate(ring);
         }
         mark
     }
@@ -456,7 +474,17 @@ impl<'a> Build<'a> {
     /// A wooden box, `tall` in a 3D world seen from above.
     pub fn crate_box(&mut self, name: &str, at: [f32; 2], size: [f32; 2], tall: f32) -> usize {
         if self.flat() {
-            return self.solid(name, Look::Crate, at, size, tall);
+            let crate_box = Object::new(name)
+                .at(self.spot(at) + Vec3::Z * FIGURES)
+                .part("Dimension", "D2")
+                .part("Collider", box_of(size, Vec2::ZERO));
+            let crate_box = self.scene.add(crate_box);
+            let (picture, wide) = match size[0] > 1.0 {
+                true => ("wide_crate", 2.0),
+                false => ("crate", 0.92),
+            };
+            self.show(crate_box, picture, size[0] / wide, size[1] * 0.4);
+            return crate_box;
         }
         let crate_box = Object::new(name)
             .at(self.spot(at) + Vec3::Y * tall * 0.5)
@@ -471,24 +499,14 @@ impl<'a> Build<'a> {
     /// rings in 2D. What is hit is its box of `size`, `tall` in 3D.
     pub fn target(&mut self, at: [f32; 2], size: [f32; 2], tall: f32) -> usize {
         if self.flat() {
+            // It stands on the lower side of its box.
+            let foot = size[1] * 0.5;
             let target = Object::new("Target")
-                .at(self.spot(at))
-                .scale(size[0], size[1], 1.0);
-            let target = self.skin(target, "", Look::Target).part("Collider", "()");
+                .at(self.spot(at) + Vec3::Z * (FIGURES - 0.1))
+                .part("Dimension", "D2")
+                .part("Collider", box_of(size, Vec2::ZERO));
             let target = self.scene.add(target);
-            self.layer(
-                target,
-                "Ring",
-                Look::White.color(),
-                [0.0, 0.0],
-                [0.66, 0.66],
-            );
-            let middle = Object::new("Middle")
-                .at(Vec3::new(0.0, 0.0, 0.02))
-                .scale(0.34, 0.34, 1.0)
-                .part("Sprite", sprite(Look::Target.color()))
-                .inside(target);
-            self.scene.add(middle);
+            self.show(target, "target", size[1] / 1.1, foot);
             return target;
         }
         let shape = format!("(shape: Box(size: ({}, {tall}, {})))", size[0], size[1]);
@@ -496,30 +514,42 @@ impl<'a> Build<'a> {
             .at(self.spot(at) + Vec3::Y * tall * 0.5)
             .part("Collider", shape);
         let target = self.scene.add(target);
-        let ball = size[0].min(size[1]);
-        let post = tall - ball;
-        for (name, mesh, look, height, size) in [
-            (
-                "Post",
-                "cylinder",
-                Look::Dark,
-                post * 0.5,
-                [0.16, post, 0.16],
-            ),
-            ("Ball", "sphere", Look::Target, tall - ball * 0.5, [ball; 3]),
-            (
-                "Band",
-                "cylinder",
-                Look::White,
-                tall - ball * 0.5,
-                [ball * 1.03, ball * 0.24, ball * 1.03],
-            ),
-        ] {
-            let part = Object::new(name)
-                .at(Vec3::Y * (height - tall * 0.5))
-                .scale(size[0], size[1], size[2]);
-            let part = self.mesh(part, mesh, look);
-            self.scene.add(part.inside(target));
+        // A round board on a stand that looks at the middle of the arena.
+        let round = size[0].min(size[1]);
+        let to_middle = Quat::from_rotation_y(at[0].atan2(-at[1]));
+        let middle = tall * 0.5 - round * 0.5;
+        let board = Object::new("Board")
+            .at(Vec3::Y * middle)
+            .rotation(to_middle);
+        let board = self.scene.add(board.inside(target));
+        // Every ring lies a little in front of the larger one.
+        for (ring, (look, part)) in [
+            (Look::Band, 1.0),
+            (Look::White, 0.92),
+            (Look::Target, 0.70),
+            (Look::White, 0.46),
+            (Look::Target, 0.22),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let thick = 0.12 + ring as f32 * 0.024;
+            let ring = Object::new("Ring")
+                .rotation(Quat::from_rotation_x(FRAC_PI_2))
+                .scale(round * part, thick, round * part);
+            let ring = self.mesh(ring, "cylinder", look);
+            self.scene.add(ring.inside(board));
+        }
+        // Two legs in front that lean, and one behind.
+        for (side, back) in [(-0.34, -0.1), (0.34, -0.1), (0.0, 0.42)] {
+            let foot = Vec3::new(side * round, -tall * 0.5 - middle, back * round);
+            let top = Vec3::new(side * round * 0.4, round * 0.42, 0.1);
+            let leg = Object::new("Leg")
+                .at((foot + top) * 0.5)
+                .rotation(Quat::from_rotation_arc(Vec3::Y, (top - foot).normalize()))
+                .scale(0.07, foot.distance(top), 0.07);
+            let leg = self.mesh(leg, "cube", Look::Crate);
+            self.scene.add(leg.inside(board));
         }
         target
     }
@@ -527,17 +557,20 @@ impl<'a> Build<'a> {
     /// A coin, gem or the like that the player collects by touching it.
     pub fn pickup(&mut self, name: &str, look: Look, at: [f32; 2]) {
         if self.flat() {
-            // A square on its corner. A sprite that turns would only get thinner.
+            let picture = match look {
+                Look::Gold => "coin",
+                _ => "gem",
+            };
+            let wide = ITEM_SIZE * 1.2;
+            let shape = format!("(shape: Box(size: ({wide}, {wide}, 1.0)), sensor: true)");
             let item = Object::new(name)
-                .at(self.spot(at))
-                .rotation(Quat::from_rotation_z(FRAC_PI_2 * 0.5))
-                .scale(ITEM_SIZE, ITEM_SIZE, ITEM_SIZE);
-            let item = self
-                .skin(item, "", look)
-                .part("Collider", "(sensor: true)")
+                .at(self.spot(at) + Vec3::Z * (FIGURES - 0.1))
+                .pictured(picture, 1.0)
+                .part("Dimension", "D2")
+                .part("Collider", shape)
+                // Its pictures turn it.
                 .script("pickup", &[("turn_speed", 0.0.into())]);
-            let item = self.scene.add(item);
-            self.layer(item, "Shine", look.lit(), [0.0, 0.0], [0.5, 0.5]);
+            self.scene.add(item);
             return;
         }
         let lift = match self.plan {
@@ -555,12 +588,10 @@ impl<'a> Build<'a> {
         // its shape is.
         let shape = match look {
             // A coin that stands on its rim.
-            Look::Gold => {
-                let coin = Object::new("Gold")
-                    .rotation(Quat::from_rotation_x(FRAC_PI_2))
-                    .scale(COIN, COIN * 0.15, COIN);
-                self.mesh(coin, "cylinder", look)
-            }
+            Look::Gold => Object::new("Gold")
+                .at(Vec3::NEG_Y * COIN * 0.45)
+                .scale(COIN, COIN, COIN)
+                .part("Prop", "(kind: Coin)"),
             // A cube that stands on a corner.
             _ => {
                 let corner_up =
@@ -588,16 +619,26 @@ impl<'a> Build<'a> {
         self.take_scripts(&prefab);
         self.files.insert(
             format!("prefabs/{file}.prefab.ron"),
-            prefab.text(self.script_end()),
+            prefab.text(self.recipe.language),
         );
     }
 
     /// A small ball that flies, for `shoot.lua`.
     pub fn bullet_prefab(&mut self) {
-        let bullet = Object::new("Bullet").scale(0.25, 0.25, 0.25);
-        let bullet = self
-            .skin(bullet, "sphere", Look::Accent)
-            .part("Collider", "(shape: Sphere(radius: 0.5), sensor: true)")
+        let bullet = Object::new("Bullet");
+        let bullet = match self.flat() {
+            true => bullet.pictured("ball", 1.0).part("Dimension", "D2"),
+            false => {
+                let bullet = bullet.scale(0.25, 0.25, 0.25);
+                self.mesh(bullet, "sphere", Look::Accent)
+            }
+        };
+        let radius = if self.flat() { 0.13 } else { 0.5 };
+        let bullet = bullet
+            .part(
+                "Collider",
+                format!("(shape: Sphere(radius: {radius}), sensor: true)"),
+            )
             .part("RigidBody", "(gravity_scale: 0.0, additional_mass: 0.1)")
             .script("bullet", &[]);
         let mut prefab = Scene::default();
@@ -621,22 +662,25 @@ impl<'a> Build<'a> {
     /// `level` is how many blocks lie below it in a 3D world seen from above.
     pub fn block(&mut self, at: [f32; 2], level: f32) -> usize {
         if self.flat() {
-            // A darker rim around every block.
-            let block = Object::new("Block").at(self.spot(at));
-            let block = block
-                .part("Sprite", sprite(Look::Block.shaded()))
+            let block = Object::new("Block")
+                .at(self.spot(at))
                 .part("Dimension", "D2")
-                .part("Collider", "()");
+                .part("Collider", box_of([1.0; 2], Vec2::ZERO));
+            if self.plan == Plan::Side {
+                return self.scene.add(block.pictured("brick", 1.0));
+            }
             let block = self.scene.add(block);
-            self.layer(
-                block,
-                "Face",
-                Look::Block.color(),
-                [0.0, 0.0],
-                [BRICK_2D; 2],
-            );
+            let shown = self.show(block, "block_above", 1.0, 0.0);
+            // As figures are, so that one can stand behind it.
+            let place = self.scene.get(shown).place();
+            self.scene.get(shown).move_to(place.with_z(FIGURES));
             return block;
         }
+        self.block_of(Brick::Wood, at, level)
+    }
+
+    /// The same made of something else. 3D only.
+    pub fn block_of(&mut self, brick: Brick, at: [f32; 2], level: f32) -> usize {
         let lift = match self.plan {
             Plan::Ground => Vec3::Y * (0.5 + level),
             Plan::Side => Vec3::ZERO,
@@ -645,10 +689,10 @@ impl<'a> Build<'a> {
             .at(self.spot(at) + lift)
             .part("Collider", "()");
         let block = self.scene.add(block);
-        let shown = Object::new("Brick").scale(BRICK, BRICK, BRICK);
-        // Keeps its edges hard instead of melting into its neighbors.
-        let shown = self
-            .mesh(shown, "cube", Look::Block)
+        let shown = Object::new("Brick")
+            .at(Vec3::NEG_Y * BRICK * 0.5)
+            .part("Prop", brick.prop())
+            // Keeps its edges hard instead of melting into its neighbors.
             .part("EdgeBlend", "(amount: 0)");
         self.scene.add(shown.inside(block));
         block
@@ -662,27 +706,23 @@ impl<'a> Build<'a> {
             (false, _) => return self.player_3d(at),
             (true, Plan::Side) => {
                 // `at` is where the feet are.
-                let player = Object::new("Player")
-                    .at(self.spot(at) + Vec3::new(0.0, 0.6, 0.5))
-                    .scale(0.8, 1.1, 1.0);
-                self.skin(player, "", Look::Player)
-                    .part("Collider", "()")
+                Object::new("Player")
+                    .at(self.spot(at) + Vec3::new(0.0, 0.6, FIGURES))
+                    .part("Dimension", "D2")
+                    .part("Collider", box_of([0.7, 1.1], Vec2::ZERO))
                     .part("CharacterController", "()")
                     .part("Footsteps", "()")
                     .script("run", &[])
             }
-            (true, Plan::Ground) => {
-                let player = Object::new("Player")
-                    .at(self.spot(at) + Vec3::Z * 0.5)
-                    .scale(0.8, 0.8, 1.0);
-                self.skin(player, "", Look::Player)
-                    .part("Collider", "(shape: Sphere(radius: 0.5))")
-                    .part(
-                        "RigidBody",
-                        "(gravity_scale: 0.0, lock_rotation: (false, false, true))",
-                    )
-                    .script("walk_2d", &[])
-            }
+            (true, Plan::Ground) => Object::new("Player")
+                .at(self.spot(at) + Vec3::Z * FIGURES)
+                .part("Dimension", "D2")
+                .part("Collider", "(shape: Sphere(radius: 0.38))")
+                .part(
+                    "RigidBody",
+                    "(gravity_scale: 0.0, lock_rotation: (false, false, true))",
+                )
+                .script("walk_2d", &[]),
         };
         let player = self.scene.add(player);
         self.flat_figure(player);
@@ -697,6 +737,9 @@ impl<'a> Build<'a> {
             .at(self.spot(at) + Vec3::Y * PLAYER_HEIGHT)
             .part("Collider", "(shape: Capsule(radius: 0.5, height: 2.0))")
             .part("CharacterController", "()")
+            // In water that is deep enough, and up what has a Climbable.
+            .part("Swimming", "()")
+            .part("Climbing", "()")
             // Grass bends away from the player.
             .part("Presence", "(radius: 0.9)")
             // Prints and dust, by what the ground is made of.
@@ -712,9 +755,9 @@ impl<'a> Build<'a> {
     pub fn stepper(&mut self, at: [f32; 2], size: f32, tall: f32) -> usize {
         if self.flat() {
             let player = Object::new("Player")
-                .at(self.spot(at))
-                .scale(size, size, 1.0);
-            let player = self.skin(player, "", Look::Player).part("Collider", "()");
+                .at(self.spot(at) + Vec3::Z * FIGURES)
+                .part("Dimension", "D2")
+                .part("Collider", box_of([size; 2], Vec2::ZERO));
             let player = self.scene.add(player);
             self.flat_figure(player);
             return player;
@@ -782,8 +825,12 @@ impl<'a> Build<'a> {
                 "(projection: Orthographic(height: {view}), sky: false, clear: Some({}))",
                 color(self.sky_2d())
             );
+            let up = match self.wide() {
+                true => place.y.max(LOWEST_VIEW),
+                false => place.y,
+            };
             return Object::new("Camera")
-                .at(Vec3::new(place.x, place.y, 0.0))
+                .at(Vec3::new(place.x, up, 0.0))
                 .part("Camera", camera)
                 .part("AudioListener", "(ignore_z: true, pan_strength: 0.8)");
         }
@@ -814,6 +861,8 @@ impl<'a> Build<'a> {
                 Rig::Plane => &[
                     ("softness", Value::Number(0.4)),
                     ("ahead", Value::Number(0.7)),
+                    // Shows the airport rather than the sea in front of it.
+                    ("lowest", Value::Number(LOWEST_VIEW)),
                 ],
                 _ => &[],
             };
@@ -823,20 +872,74 @@ impl<'a> Build<'a> {
         }
         let camera = match self.recipe.camera {
             Some(Camera::FirstPerson) => self.first_person(rig, player).script(true),
-            Some(Camera::ThirdPerson) | None => self.third_person(rig, player).script(true),
-            // Starts where the player can be seen.
+            Some(Camera::ThirdPerson) | None => {
+                let angle = self.recipe.angle;
+                self.third_person(rig, player, angle).script(true)
+            }
             Some(Camera::Both) => {
                 let (first, third) = (
                     self.first_person(rig, player),
-                    self.third_person(rig, player),
+                    self.third_person(rig, player, self.recipe.angle),
                 );
                 self.help("Change view", "V");
-                let switch = [("first", first.name.into()), ("second", third.name.into())];
-                let camera = third.script(true);
-                let (name, values) = first.settings(false);
-                camera.script(name, &values).script("switch_view", &switch)
+                let switch = match self.recipe.language {
+                    // It finds them by their class.
+                    Language::CSharp => Vec::new(),
+                    _ => vec![("first", first.name.into()), ("second", third.name.into())],
+                };
+                // It stands where the one that is on puts it.
+                let (on, off) = match self.recipe.first_camera() {
+                    Some(Camera::FirstPerson) => (first, third),
+                    _ => (third, first),
+                };
+                let (name, values) = off.settings(false);
+                on.script(true)
+                    .script(name, &values)
+                    .script("switch_view", &switch)
             }
         };
+        self.scene.add(camera);
+    }
+
+    /// A camera with all the ways to look at a walker. It starts in their head, behind
+    /// them, or `offset` away. `behind` is the color behind the world while it is `flat`.
+    pub(super) fn every_camera(
+        &mut self,
+        target: usize,
+        start: Start,
+        flat: bool,
+        behind: [f32; 3],
+    ) {
+        let player = self.scene.get(target).place();
+        let first = self.first_person(Rig::Walker, player);
+        let orbit = self.third_person(Rig::Walker, player, Some(Angle::Free));
+        let offset = match start {
+            Start::Offset(offset) => offset,
+            _ => SIDE_OFFSET,
+        };
+        let follow = View {
+            name: "follow",
+            values: vec![("offset", offset.into()), ("softness", 0.12.into())],
+            object: self.camera_object(player + offset).looking_at(player),
+        };
+        let (on, off) = match start {
+            Start::Eyes => (first, [orbit, follow]),
+            Start::Behind => (orbit, [first, follow]),
+            Start::Offset(_) => (follow, [first, orbit]),
+        };
+        let mut camera = on.script(true);
+        for view in off {
+            let (name, values) = view.settings(false);
+            camera = camera.script(name, &values);
+        }
+        let clear = color(behind);
+        let settings = match flat {
+            true => format!(
+                "(projection: Orthographic(height: {FLAT_VIEW}), sky: false, clear: Some({clear}))"
+            ),
+            false => format!("(clear: Some({clear}))"),
+        };
+        camera.set_part("Camera", settings);
         self.scene.add(camera);
     }
 
@@ -877,8 +980,8 @@ impl<'a> Build<'a> {
         }
     }
 
-    fn third_person(&mut self, rig: Rig, player: Vec3) -> View {
-        let offset = match self.recipe.angle {
+    fn third_person(&mut self, rig: Rig, player: Vec3, angle: Option<Angle>) -> View {
+        let offset = match angle {
             Some(Angle::Side) => SIDE_OFFSET,
             Some(Angle::TopDown) => TOP_OFFSET,
             Some(Angle::Isometric) if self.plan == Plan::Side => ISOMETRIC_SIDE_OFFSET,
@@ -955,8 +1058,24 @@ impl<'a> Build<'a> {
         text: &str,
         script: Option<(&'static str, &[(&'static str, Value)])>,
     ) {
+        self.status_at(
+            "(anchor: TopRight, position: (-28, 20))",
+            name,
+            text,
+            script,
+        );
+    }
+
+    /// The same where `place` says, which is the settings of a `UiElement`.
+    pub fn status_at(
+        &mut self,
+        place: &str,
+        name: &str,
+        text: &str,
+        script: Option<(&'static str, &[(&'static str, Value)])>,
+    ) {
         let interface = self.interface();
-        let mut status = Object::interface(name, "(anchor: TopRight, position: (-28, 20))")
+        let mut status = Object::interface(name, place)
             .part(
                 "UiText",
                 format!("(text: {text:?}, size: 30, color: (1, 0.72, 0.15, 1), outline: 2)"),
@@ -1011,7 +1130,8 @@ impl<'a> Build<'a> {
         let touch = self.scene.add(touch);
         let four_way = buttons.contains(&Button::Up);
         let mut layouts: Vec<_> = buttons.iter().map(|b| b.layout(four_way)).collect();
-        if self.recipe.camera == Some(Camera::Both) {
+        // A hybrid has its own buttons for that.
+        if self.recipe.camera == Some(Camera::Both) && self.recipe.game != Game::Hybrid {
             // The first free place from the corner on.
             let free = [(0.0, 0.0), (0.0, 1.0), (1.0, 1.0)]
                 .into_iter()
@@ -1046,58 +1166,77 @@ impl<'a> Build<'a> {
 
     // -------------------------------------------------------------------- files
 
-    fn script_end(&self) -> &'static str {
-        match self.recipe.language {
-            Language::Lua => real_runtime::SCRIPT_END,
-            Language::Nodes => real_runtime::NODES_END,
-        }
+    /// The file of a script, for texts that tell where to look.
+    pub fn script_file(&self, name: &str) -> String {
+        files::script_file(name, self.recipe.language)
     }
 
     fn take_scripts(&mut self, scene: &Scene) {
-        if self.recipe.language == Language::Nodes {
-            let catalogue = crate::nodes::usual_catalogue();
-            for name in scene.scripts() {
-                let file = format!("scripts/{name}{}", self.script_end());
-                let text = || crate::nodes::in_order(files::node_script(name), &catalogue);
-                self.files.entry(file).or_insert_with(text);
-            }
-            return;
-        }
+        let language = self.recipe.language;
         let mut wanted: Vec<_> = scene.scripts().collect();
         while let Some(name) = wanted.pop() {
-            let file = format!("scripts/{name}.lua");
+            let file = self.script_file(name);
             if self.files.contains_key(&file) {
                 continue;
             }
-            let text = files::script(name);
-            wanted.extend(files::required(text));
-            self.files.insert(file, text.into());
+            let text = files::script(name, language);
+            wanted.extend(files::required(text, language));
+            let text = match language {
+                Language::Nodes => crate::nodes::in_order(text, &crate::nodes::usual_catalogue()),
+                _ => text.into(),
+            };
+            self.files.insert(file, text);
         }
     }
 
     /// All files of the project except its settings, by name.
-    pub fn finish(mut self) -> BTreeMap<String, String> {
-        if !self.help.is_empty() {
-            let interface = self.interface();
-            let text = self.help.join("\n");
-            let help = Object::interface("Help", "(anchor: TopLeft, position: (28, 20))")
-                .part(
-                    "UiText",
-                    format!("(text: {text:?}, size: 20, align: TopLeft, outline: 2)"),
-                )
-                .inside(interface);
-            self.scene.add(help);
-        }
+    pub fn finish(self) -> BTreeMap<String, String> {
+        self.finish_as(SCENE)
+    }
+
+    /// The same as one prefab, with all objects inside of one. For pictures of it.
+    pub fn into_prefab(mut self, name: &str) -> BTreeMap<String, String> {
+        self.place_scenery();
+        self.scene.gather();
+        self.finish_as(name)
+    }
+
+    fn place_scenery(&mut self) {
         if !self.scenery.is_empty() {
             let group = self.scene.add(Object::new("Scenery"));
             for object in std::mem::take(&mut self.scenery) {
                 self.scene.add(object.inside(group));
             }
         }
+    }
+
+    fn finish_as(mut self, file: &str) -> BTreeMap<String, String> {
+        if !self.help.is_empty() {
+            let interface = self.interface();
+            let text = self.help.join("\n");
+            // Letters over a world of letters need something dark behind them, and the
+            // buttons of this game need the top of narrow windows.
+            let hybrid = self.recipe.game == Game::Hybrid;
+            let place = match hybrid {
+                true => "(anchor: BottomLeft, position: (16, -16), padding: (14, 10))",
+                false => "(anchor: TopLeft, position: (28, 20))",
+            };
+            let mut help = Object::interface("Help", place)
+                .part(
+                    "UiText",
+                    format!("(text: {text:?}, size: 20, align: TopLeft, outline: 2)"),
+                )
+                .inside(interface);
+            if hybrid {
+                help = help.part("UiPanel", "(color: (0.02, 0.03, 0.05, 0.5), corner: 16)");
+            }
+            self.scene.add(help);
+        }
+        self.place_scenery();
         let scene = std::mem::take(&mut self.scene);
         self.take_scripts(&scene);
-        let end = self.script_end();
-        self.files.insert(SCENE.into(), scene.text(end));
+        let text = scene.text(self.recipe.language);
+        self.files.insert(file.into(), text);
         self.files
     }
 }
@@ -1145,27 +1284,7 @@ impl Build<'_> {
                     "(speed: 4.2, turning: 0, radius: 0.45, stop_distance: 0.6)",
                 );
             let slime = self.scene.add(slime);
-            let body = Object::new("Body")
-                .scale(0.95, 0.8, 1.0)
-                .part("Sprite", sprite(Look::Slime.color()));
-            let body = self.scene.add(body.inside(slime));
-            for (name, tone, at, size) in [
-                ("Shade", Look::Slime.shaded(), [0.0, -0.4], [1.0, 0.2]),
-                ("Shine", Look::Slime.lit(), [-0.18, 0.36], [0.4, 0.12]),
-                ("Eye", Look::White.color(), [-0.2, 0.08], [0.24, 0.32]),
-                ("Eye", Look::White.color(), [0.2, 0.08], [0.24, 0.32]),
-                ("Mouth", Look::Dark.color(), [0.0, -0.2], [0.26, 0.08]),
-            ] {
-                self.layer(body, name, tone, at, size);
-            }
-            for x in [-0.17, 0.23] {
-                let pupil = Object::new("Pupil")
-                    .at(Vec3::new(x, 0.05, 0.02))
-                    .scale(0.11, 0.17, 1.0)
-                    .part("Sprite", sprite(Look::Dark.color()))
-                    .inside(body);
-                self.scene.add(pupil);
-            }
+            self.show(slime, "slime", 0.85, 0.32);
             return;
         }
         let slime = slime
@@ -1203,7 +1322,7 @@ impl Build<'_> {
     /// A board that shows `text` while the player stands close to it.
     pub fn sign(&mut self, at: [f32; 2], text: &str) {
         let lift = if self.flat() {
-            Vec3::ZERO
+            Vec3::Z * FIGURES
         } else {
             Vec3::Y * 0.7
         };
@@ -1217,23 +1336,20 @@ impl Build<'_> {
         };
         let sign = self.scene.add(sign);
         if self.flat() {
-            let board = Object::new("Board")
-                .scale(0.8, 0.6, 1.0)
-                .part("Sprite", sprite(Look::Band.color()))
-                .inside(sign);
-            let board = self.scene.add(board);
-            self.layer(board, "Face", Look::Crate.color(), [0.0, 0.0], [0.84, 0.76]);
-            self.layer(board, "Line", Look::Band.color(), [0.0, 0.12], [0.6, 0.12]);
-            self.layer(board, "Line", Look::Band.color(), [0.0, -0.14], [0.6, 0.12]);
+            self.show(sign, "sign", 0.85, 0.3);
             return;
         }
         // Around the middle of the sign, whose foot is `lift` below.
-        for (name, look, height, size) in [
-            ("Post", Look::Band, -0.15, [0.14, 1.1, 0.14]),
-            ("Board", Look::Crate, 0.5, [1.2, 0.7, 0.12]),
+        for (name, look, at, size) in [
+            ("Post", Look::Band, [0.0, -0.15, -0.08], [0.14, 1.1, 0.14]),
+            ("Frame", Look::Band, [0.0, 0.5, 0.0], [1.3, 0.8, 0.1]),
+            ("Board", Look::Crate, [0.0, 0.5, 0.02], [1.14, 0.64, 0.12]),
+            ("Line", Look::Band, [-0.04, 0.62, 0.03], [0.86, 0.07, 0.12]),
+            ("Line", Look::Band, [0.0, 0.48, 0.03], [0.94, 0.07, 0.12]),
+            ("Line", Look::Band, [-0.14, 0.34, 0.03], [0.66, 0.07, 0.12]),
         ] {
             let part = Object::new(name)
-                .at(Vec3::Y * height)
+                .at(at.into())
                 .scale(size[0], size[1], size[2]);
             let part = self.mesh(part, "cube", look);
             self.scene.add(part.inside(sign));

@@ -72,6 +72,7 @@ pub fn of_tab(tab: Tab) -> (&'static str, Color32) {
         Tab::Hierarchy => (TREE_STRUCTURE, APRICOT),
         Tab::Inspector => (SLIDERS_HORIZONTAL, BLUE),
         Tab::Assets => (FOLDERS, AMBER),
+        Tab::Library => (STOREFRONT, GREEN),
         Tab::Interface => (LAYOUT, PINK),
         Tab::Console => (TERMINAL_WINDOW, PURPLE),
     }
@@ -114,12 +115,24 @@ pub fn of_component(name: &str) -> (&'static str, Color32) {
         "MeltWeapon" => (LIGHTNING, APRICOT),
         "Sprite" => (IMAGE, GREEN),
         "SpriteAnimation" => (FILM_STRIP, GREEN),
+        "SpriteMoves" => (PERSON_SIMPLE_RUN, GREEN),
+        "SpriteFoot" => (FOOTPRINTS, GREEN),
+        "Standing" => (PERSON_SIMPLE, GREEN),
+        "Parallax" => (MOUNTAINS, GREEN),
+        "CameraPicture" | "Screen" | "Camera for a screen" => (MONITOR, BLUE),
+        "Layers" | "DrawOrder" => (STACK, BLUE),
+        "OwnLight" => (SUN, BLUE),
         "AnimationPlayer" | "AnimationStates" => (PERSON_SIMPLE_RUN, PINK),
         "ParticleEmitter" => (SPARKLE, APRICOT),
         "Scripts" => (CODE, YELLOW),
         "RigidBody" | "Velocity" | "ExternalForces" => (ATOM, GREEN),
         "Collider" | "MeshCollider" => (BOUNDING_BOX, GREEN),
         "CharacterController" => (PERSON_SIMPLE_WALK, GREEN),
+        "Limbs" => (HAND_GRABBING, PINK),
+        "Swimming" => (PERSON_SIMPLE_SWIM, BLUE),
+        "Climbing" => (LADDER, PINK),
+        "Climbable" => (LADDER_SIMPLE, APRICOT),
+        "Mount" => (HORSE, APRICOT),
         "NavAgent" => (PERSON_SIMPLE_HIKE, CYAN),
         "NavLink" => (ARROW_ARC_RIGHT, PINK),
         "NavObstacle" => (TRAFFIC_CONE, APRICOT),
@@ -160,6 +173,7 @@ pub fn of_node(node: &Node) -> (&'static str, Color32) {
     // The most telling one first.
     let telling = [
         "Camera",
+        "CameraPicture",
         "DirectionalLight",
         "PointLight",
         "Light2d",
@@ -230,6 +244,7 @@ pub fn of_template(name: &str) -> (&'static str, Color32) {
         "Strong person" => (PERSON_ARMS_SPREAD, PINK),
         "Child" => (PERSON_SIMPLE, PINK),
         "Crab" => (SHRIMP, PINK),
+        "Horse" | "Horse to ride" => (HORSE, APRICOT),
         "Spiky ball" => (VIRUS, PINK),
         "Crate" => (PACKAGE, APRICOT),
         "Barrel" | "Metal drum" => (CYLINDER, APRICOT),
@@ -336,6 +351,7 @@ pub fn of_game(game: Game) -> &'static str {
         Game::Blocks => WALL,
         Game::Adventure => COMPASS,
         Game::Puzzle => PUZZLE_PIECE,
+        Game::Hybrid => STACK,
     }
 }
 
@@ -349,6 +365,7 @@ pub fn color_of_game(game: Game) -> Color32 {
         Game::Blocks => APRICOT,
         Game::Adventure => YELLOW,
         Game::Puzzle => PURPLE,
+        Game::Hybrid => APRICOT,
     }
 }
 
@@ -363,6 +380,9 @@ pub fn of_camera(camera: Camera) -> &'static str {
 pub fn of_language(language: Language) -> &'static str {
     match language {
         Language::Lua => CODE,
+        Language::JavaScript => FILE_JS,
+        Language::TypeScript => FILE_TS,
+        Language::CSharp => FILE_C_SHARP,
         Language::Nodes => GRAPH,
     }
 }

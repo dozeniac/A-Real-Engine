@@ -3,15 +3,18 @@
 import { Color, LinearSRGBColorSpace, Matrix4, NoColorSpace, Vector2, Vector3, Vector4 } from "./math.js";
 import {
   AdditiveBlending, BackSide, DoubleSide, EquirectangularReflectionMapping, EquirectangularRefractionMapping,
-  Mesh, MeshBasicMaterial, NearestFilter, NoToneMapping, Object3D, PCFShadowMap, Texture,
+  Mesh, MeshBasicMaterial, NearestFilter, NoToneMapping, Object3D, OrthographicCamera, PCFShadowMap, Scene, Texture,
+  WebGLCoordinateSystem, WebGPUCoordinateSystem,
 } from "./core.js";
+import { WebGLRenderTarget } from "./loaders.js";
 import { edges, PlaneGeometry } from "./shapes.js";
+import { extrasOf, forgetPrograms, hasProgram, numbersOf, picturesFor, programOf } from "./programs.js";
 import { Canvas, colors, hint, page, shown } from "./page.js";
 
 const { command, pour, vec } = $engine;
 const { window } = page.names;
-const [MESH, IMAGE, PLACES, INSTANCES, LINES, POINTS, BONES, VISIBLE, SHEET] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-const [FLAT, INSIDE_OUT] = [1, 2];
+const [MESH, IMAGE, PLACES, INSTANCES, LINES, POINTS, BONES, VISIBLE, SHEET, NUMBERS] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+const [FLAT, INSIDE_OUT, KEEPS_NORMALS] = [1, 2, 4];
 
 /** Pictures after which what is not shown any more is forgotten. */
 const FORGET_THINGS = 600;
@@ -45,6 +48,11 @@ let layers = new Map();
 const SCREEN = 1;
 const MOST_LAYERS = 32;
 let boss = null;
+/** The renderer whose planes cut what is sent. */
+let cutter = null;
+/** The fog of the scene that is looked at. */
+let fog = null;
+const MOST_CUTS = 4;
 let last = new Map();
 
 function* allRecords() {
@@ -103,7 +111,7 @@ const USED = ["position", "normal", "uv", "color", "skinIndex", "skinWeight"];
 function shapeOf(geometry) {
   const sent = sentOf(geometry, () => {
     geometry.addEventListener?.("dispose", () => { if (geometry[SENT]) geometry[SENT].disposed = true; });
-    return { stamp: 0, seen: -1, was: [], variants: new Map(), disposed: false };
+    return { stamp: 0, seen: -1, was: [], variants: new Map(), disposed: false, more: new Set() };
   });
   if (sent.seen === round) return sent;
   sent.seen = round;
@@ -124,6 +132,10 @@ function shapeOf(geometry) {
   note(drawRange.start);
   note(drawRange.count);
   for (const name of USED) {
+    note(attributes[name]);
+    note(attributes[name]?.version);
+  }
+  for (const name of sent.more) {
     note(attributes[name]);
     note(attributes[name]?.version);
   }
@@ -168,11 +180,13 @@ function normalColors(geometry) {
 }
 
 /** The mesh of the engine for a shape, or a part of it, used in one way. */
-function meshOf(geometry, material, group, bones) {
+function meshOf(geometry, material, group, bones, program) {
   const shape = shapeOf(geometry);
-  const flags = (material.flatShading ? FLAT : 0) | (material.side === BackSide ? INSIDE_OUT : 0);
-  const painted = material.isMeshNormalMaterial ? "normals" : material.vertexColors && geometry.attributes.color ? "colors" : "";
-  const key = `${flags}/${painted}/${group ? `${group.start}-${group.count}` : ""}/${bones?.key ?? ""}`;
+  const flags = (material.flatShading ? FLAT : 0) | (material.side === BackSide ? INSIDE_OUT : 0) | (program ? KEEPS_NORMALS : 0);
+  const colored = geometry.attributes.color && (material.vertexColors || (program && material.isShaderMaterial));
+  const painted = material.isMeshNormalMaterial ? "normals" : colored ? "colors" : "";
+  const more = program?.extras.length ? program.shape : "";
+  const key = `${flags}/${painted}/${group ? `${group.start}-${group.count}` : ""}/${bones?.key ?? ""}/${more}`;
   let mesh = shape.variants.get(key);
   if (!mesh || mesh.gone) {
     mesh = keep("meshes", () => shape.disposed);
@@ -188,6 +202,11 @@ function meshOf(geometry, material, group, bones) {
   ];
   if (bones && skinIndex && skinWeight) {
     lists.push(Uint32Array.from(floats(skinIndex, 4)), floats(skinWeight, 4), bones.binds);
+  }
+  if (more) {
+    while (lists.length < 9) lists.push(none);
+    lists.push(extrasOf(program, geometry));
+    for (const { name } of program.extras) shape.more.add(name);
   }
   pour(MESH, lists);
   return mesh;
@@ -359,7 +378,6 @@ function uvOf(texture) {
 // ----------------------------------------------------------------- materials
 
 const UNKNOWN = {
-  alphaMap: "Put it into the fourth color of `map`",
   bumpMap: "Use a `normalMap`",
   displacementMap: "Move the points of the shape instead",
   lightMap: "Multiply it into `map`",
@@ -367,16 +385,70 @@ const UNKNOWN = {
 
 /** Colors of shaders that pages write themselves, if one can be recognized. */
 function colorOfShader(material) {
-  hint(`${material.type}: shaders written for three.js do not run here, so it gets a plain color. The engine has shader files of its own`);
   const values = Object.values(material.uniforms ?? {}).map((uniform) => uniform?.value);
   return values.find((value) => value?.isColor) ?? new Color(0xcccccc);
 }
 
-function materialOf(material) {
+/** The map of a material together with its `alphaMap`, as one image. */
+function maskedOf(sent, map, mask, glows) {
+  const [color, holes] = [imageOf(map, true, glows), imageOf(mask, false)];
+  // A mask that is drawn by a camera cannot be read, and one that loads shows later.
+  if (holes === undefined || mask._target || map?._target) return color;
+  const key = `${color}:${map?.version}|${holes}:${mask.version}`;
+  if (sent.masked?.key !== key || sent.masked.entry.gone) {
+    const entry = sent.masked?.entry.gone === false ? sent.masked.entry : keep("images", () => sent.disposed);
+    sent.masked = { key, entry };
+    command("masked", { id: entry.id, color, mask: holes });
+  }
+  sent.masked.entry.used = round;
+  return sent.masked.entry.id;
+}
+
+/** The planes that cut a material, four numbers for each. */
+function cutsOf(material) {
+  if (!cutter) return undefined;
+  const own = cutter.localClippingEnabled ? material.clippingPlanes ?? [] : [];
+  const planes = [...cutter.clippingPlanes, ...own];
+  if (!planes.length) return undefined;
+  if (material.clipIntersection && own.length > 1) hint("`clipIntersection` has no effect: each plane cuts by itself");
+  if (planes.length > MOST_CUTS) hint(`only ${MOST_CUTS} planes can cut a material`);
+  return planes.slice(0, MOST_CUTS).flatMap(({ normal, constant }) => [normal.x, normal.y, normal.z, constant]);
+}
+
+const newState = () => ({ entry: null, seen: -1, was: "", disposed: false, others: null });
+
+const isLit = (m) => m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshStandardMaterial;
+
+/** What the renderer has of a material, for one object. Copies of one thing have
+ * a shader of their own, and shadows only fall on what wants them. */
+function stateOf(material, object) {
   const sent = sentOf(material, () => {
-    material.addEventListener?.("dispose", () => { if (material[SENT]) material[SENT].disposed = true; });
-    return { entry: null, seen: -1, was: "", disposed: false };
+    material.addEventListener?.("dispose", () => {
+      const known = material[SENT];
+      if (!known) return;
+      known.disposed = true;
+      for (const one of Object.values(known.others ?? {})) one.disposed = true;
+    });
+    return newState();
   });
+  const copies = object?.isInstancedMesh === true && hasProgram(material);
+  const way = (copies ? (object.instanceColor === null ? 1 : 2) : 0) + (neverShaded(material, object) ? 3 : 0)
+    + (object?.customDepthMaterial && hasProgram(material) ? 6 : 0);
+  if (!way) return sent;
+  sent.others ??= {};
+  return (sent.others[way] ??= newState());
+}
+
+/** Whether no shadow falls on it, although there are some. */
+const neverShaded = (material, object) => object?.isMesh === true && !object.receiveShadow
+  && cutter?.shadowMap.enabled === true && (isLit(material) || material.isMeshToonMaterial === true);
+
+function materialOf(material, object) {
+  const sent = stateOf(material, object);
+  const written = hasProgram(material) && !object?.isPoints;
+  if (object?.isPoints && material.isShaderMaterial) hint("points cannot have a shader of the page yet, so they get a plain color");
+  const instanced = object?.isInstancedMesh === true;
+  const tinted = instanced && object.instanceColor !== null;
   sent.disposed = false;
   if (sent.entry && !sent.entry.gone) {
     sent.entry.used = round;
@@ -389,8 +461,8 @@ function materialOf(material) {
   const m = material;
   // Whatever decides which mesh it needs, and whether it is shown at all.
   sent.entry.ways = (m.flatShading ? 1 : 0) | (m.vertexColors ? 2 : 0) | (m.wireframe ? 4 : 0) | (m.visible === false ? 8 : 0) | (m.side << 4);
-  const lit = m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshStandardMaterial;
-  const color = m.isShaderMaterial ? colorOfShader(m) : m.isMeshNormalMaterial ? new Color(1, 1, 1) : m.color ?? new Color(1, 1, 1);
+  const lit = isLit(m);
+  let color = m.isShaderMaterial ? colorOfShader(m) : m.isMeshNormalMaterial ? new Color(1, 1, 1) : m.color ?? new Color(1, 1, 1);
   const glows = m.blending === AdditiveBlending;
   const clear = m.transmission > 0;
   for (const name in UNKNOWN) if (m[name]) hint(`\`${name}\` of materials is not shown. ${UNKNOWN[name]}`);
@@ -402,19 +474,33 @@ function materialOf(material) {
   } else if (m.isMeshPhongMaterial) {
     rough = (2 / (Math.max(m.shininess, 0) + 2)) ** 0.25;
   }
+  const cuts = cutsOf(m);
+  let program = null;
+  if (written) {
+    if (!lit && !m.isMeshBasicMaterial && !m.isShaderMaterial) hint(`${m.type}: \`onBeforeCompile\` has no effect for this kind`);
+    else program = programOf(sent, m, { renderer: cutter, instanced, tinted, cuts: (cuts?.length ?? 0) / 4, fog, rough, metal, nextId: () => ++ids });
+  }
+  sent.entry.program = program;
   const map = m.map ?? m.matcap;
   const fields = {
     kind: lit ? "lit" : m.isMeshToonMaterial ? "toon" : "plain",
     opacity: clear ? m.opacity * (1 - m.transmission * 0.8) : m.transparent ? m.opacity : 1,
     metal,
     rough,
-    map: imageOf(map, true, glows),
+    map: m.alphaMap ? maskedOf(sent, map, m.alphaMap, glows) : imageOf(map, true, glows),
     bump_strength: m.normalScale?.x ?? 1,
     both_sides: m.side === DoubleSide,
     holes: m.alphaTest > 0 ? m.alphaTest : m.alphaHash ? 0.5 : 0,
     blend: m.transparent || glows || clear,
     on_top: m.depthTest === false,
-    uv: uvOf(map ?? m.normalMap ?? m.roughnessMap ?? m.emissiveMap ?? m.aoMap),
+    // What a shader does shows in a shadow only if the page asks for that.
+    plain_shadow: written && !object?.customDepthMaterial && !(m.alphaTest > 0) && !cuts?.length,
+    // three.js draws the back of these first, and then the front. Here both come at once.
+    no_shadows: neverShaded(m, object),
+    covers: m.depthWrite && (m.side !== DoubleSide || m.forceSinglePass === true),
+    cuts,
+    offset: m.polygonOffset ? [m.polygonOffsetFactor, m.polygonOffsetUnits] : undefined,
+    uv: uvOf(map ?? m.alphaMap ?? m.normalMap ?? m.roughnessMap ?? m.emissiveMap ?? m.aoMap),
   };
   let glow = null;
   if (lit || m.isMeshToonMaterial) {
@@ -433,18 +519,32 @@ function materialOf(material) {
       fields.surface = sent.surface.entry.id;
     }
   }
+  if (program) {
+    // Its colors are among its numbers.
+    const pictures = picturesFor(sent).map(([name, texture]) => [name, imageOf(texture, texture.colorSpace !== NoColorSpace)]);
+    const known = pictures.filter(([, id]) => id !== undefined);
+    Object.assign(fields, {
+      program: program.id, opacity: 1, metal: 0, rough: 1, holes: 0, adds: glows, blend: m.transparent || glows || clear,
+      picture_names: known.map(([name]) => name), picture_ids: known.map(([, id]) => id),
+    });
+    color = new Color(1, 1, 1);
+    glow = null;
+  }
   const strength = glow ? m.emissiveIntensity : 0;
   const now = `${Object.values(fields).join()}|${color.r},${color.g},${color.b}|${strength ? `${glow.r * strength},${glow.g * strength},${glow.b * strength}` : ""}`;
   if (now !== sent.was) {
     sent.was = now;
     command("material", { id: sent.entry.id, color: flat(color), glow: strength ? flat(glow, strength) : vec(), ...fields });
   }
+  const numbers = program?.slots ? numbersOf(sent) : null;
+  if (numbers) pour(NUMBERS, [Uint32Array.of(sent.entry.id), numbers]);
   return sent.entry;
 }
 
 // ------------------------------------------------------------------- objects
 
 const seenFrom = new Matrix4();
+const turned = new Matrix4();
 const point = new Vector3();
 const places = { ids: [], matrices: [] };
 const flags = { ids: [], values: [] };
@@ -472,17 +572,23 @@ function partsOf(object, view) {
 
 const hasOwnHook = (object, name) => object[name] !== Object3D.prototype[name];
 
+const ONLY_SHADOW = "only";
+
+/** Whether it casts a shadow, or is nothing but one. */
+const shadesOf = (object, view) => (view.onlyShadows ? ONLY_SHADOW : object.castShadow && view.shadows);
+
 /** Most things are what they were a moment ago, and at most somewhere else. */
 function isAsBefore(object, geometry, quick, view) {
   const { material } = object;
   if (quick.material !== material || quick.geometry !== geometry || view.over) return false;
   if (quick.order !== object.renderOrder) return false;
-  if (quick.shades !== (object.castShadow && view.shadows)) return false;
+  if (quick.shades !== shadesOf(object, view)) return false;
   const { entry, mesh } = quick;
   if (entry.gone || mesh.gone) return false;
   // Many share a material and a shape, which are looked at once.
-  if (material[SENT]?.seen !== round) materialOf(material);
-  if (material[SENT].entry !== entry || entry.ways !== quick.ways) return false;
+  const sent = stateOf(material, object);
+  if (sent.seen !== round) materialOf(material, object);
+  if (sent.entry !== entry || entry.ways !== quick.ways) return false;
   if (geometry[SENT]?.seen !== round) shapeOf(geometry);
   if (geometry[SENT].stamp !== mesh.stamp) return false;
   mesh.used = round;
@@ -570,12 +676,12 @@ function showObject(object, view) {
     }
     const isLine = object.isLine || (object.isMesh && material.wireframe);
     const kind = isLine ? "lines" : object.isPoints ? "points" : "mesh";
-    const entry = isLine ? null : materialOf(material);
-    const mesh = kind === "mesh" ? meshOf(geometry, material, group, bones) : null;
+    const entry = isLine ? null : materialOf(material, object);
+    const mesh = kind === "mesh" ? meshOf(geometry, material, group, bones, entry.program) : null;
     const { color = new Color(1, 1, 1) } = material;
     const own = isLine ? `${color.r},${color.g},${color.b},${material.transparent ? material.opacity : 1}` : "";
     const size = object.isPoints ? `${material.size}${material.sizeAttenuation}` : "";
-    const casts = object.castShadow && view.shadows;
+    const casts = shadesOf(object, view);
     const now = `${kind}/${mesh?.id}/${entry?.id}/${bones?.key}/${own}/${size}/${casts}/${object.renderOrder}`;
     if (now !== part.was) {
       if (part.was && part.was.split("/")[0] !== kind) {
@@ -588,7 +694,7 @@ function showObject(object, view) {
         id: part.id, kind, mesh: mesh?.id, material: entry?.id, bones: bones ? bones.skeleton.bones.length : 0,
         instanced: object.isInstancedMesh === true, matrix: matrixWorld.elements,
         color: isLine ? flat(color) : vec(1, 1, 1), opacity: isLine && material.transparent ? material.opacity : 1,
-        size: material.size, shrinks: material.sizeAttenuation !== false, shades: casts,
+        size: material.size, shrinks: material.sizeAttenuation !== false, shades: casts !== false, unseen: casts === ONLY_SHADOW,
         order: object.renderOrder,
       });
       part.poses = undefined;
@@ -772,6 +878,7 @@ function sendScene(view, light) {
     const away = point.setFromMatrixPosition(camera.matrixWorld).distanceTo(sun.to);
     fields.shadow_distance = Math.round(Math.min(300, Math.max(8, camera.isOrthographicCamera ? (shot.far ?? 100) : Math.min(away, 100) + sun.far * 0.7)));
   }
+  fields.near_plane = nearPlaneOf(camera);
   Object.assign(fields, {
     sky: picture !== undefined || whole !== undefined || view.sky !== null, background: flat(back), picture, whole,
     sky_light: scene.backgroundIntensity ?? 1,
@@ -798,6 +905,20 @@ function sendScene(view, light) {
   if (now === was.scene) return;
   was.scene = now;
   command(view.layer === SCREEN ? "scene" : "over", { ...fields, camera: matrix.elements, layer: view.layer, order: view.order });
+}
+
+const slanted = new Vector4();
+/** The near plane that a page wrote into the projection, such as for a portal. */
+function nearPlaneOf({ projectionMatrix, matrixWorldInverse, coordinateSystem }) {
+  const e = projectionMatrix?.elements;
+  if (!e || (Math.abs(e[2]) < 1e-9 && Math.abs(e[6]) < 1e-9)) return undefined;
+  // In WebGL depth begins at -1, in WebGPU at 0.
+  const w = coordinateSystem === WebGPUCoordinateSystem ? 0 : 1;
+  const [x, y, z, d] = [0, 4, 8, 12].map((at) => e[at + 2] + e[at + 3] * w);
+  slanted.set(x, y, z, d).applyMatrix4(turned.copy(matrixWorldInverse).transpose());
+  const { x: a, y: b, z: c, w: far } = slanted;
+  const long = Math.hypot(a, b, c) || 1;
+  return [a / long, b / long, c / long, far / long];
 }
 
 // ------------------------------------------------------------------- picture
@@ -864,6 +985,7 @@ function drawShots() {
     if (!shot.layer) continue;
     const lights = [];
     const view = { ...shot, key: target, aspect: target.width / target.height, info: { calls: 0, triangles: 0 }, sky: null, stays: false };
+    fog = shot.scene.fog ?? null;
     for (const object of shot.objects) use(object, view, lights);
     if (shot.sent) {
       if (view.scene.background?.isTexture) showBackdropAgain(view);
@@ -880,6 +1002,24 @@ function showBackdropAgain(view) {
   if (!background.isCubeTexture && !isPanorama(background) && !background._around) showBackdrop(background, view);
 }
 
+/** Some pages put a function of their own around `shadowMap.render`, and show things
+ * only for as long as it runs. Those are seen as shadows and not themselves. */
+function showCasters(scene, view, lights) {
+  const { shadowMap } = view.renderer;
+  if (shadowMap.render === drawShadows) return;
+  gathers = (scene, camera) => walk(scene, camera, (object) => {
+    if (object.isMesh && object.castShadow && sent(object)?.stayed !== round) showObject(object, { ...view, onlyShadows: true });
+  });
+  try {
+    shadowMap.render(lights.filter((light) => light.castShadow), scene, view.camera);
+  } finally {
+    gathers = null;
+  }
+}
+const sent = (object) => records.get(object);
+let gathers = null;
+function drawShadows(_, scene, camera) { gathers?.(scene, camera); }
+
 function drawScreen() {
   const { scenes, camera, renderer, overlays } = drawn;
   drawn = null;
@@ -894,9 +1034,11 @@ function drawScreen() {
     for (const scene of scenes) {
       view.scene = scene;
       view.over = scene.overrideMaterial;
+      fog = scene.fog ?? null;
       walk(scene, camera, (object) => use(object, view, lights));
     }
     view.scene = scenes[0];
+    if (shadows && layer === SCREEN) scenes.forEach((scene) => showCasters(scene, view, lights));
     sendScene(view, lightsOf(lights, view));
   };
   draw(scenes, camera, SCREEN, 1);
@@ -916,6 +1058,7 @@ function sync() {
   round++;
   const isNew = drawn !== null;
   const { renderer } = drawn ?? shots.values().next().value;
+  cutter = renderer;
   drawShots();
   if (isNew) drawScreen();
 
@@ -953,11 +1096,22 @@ page.leave = (owner) => {
   shots = new Map();
   layers = new Map();
   kept = { meshes: new Set(), images: new Set(), materials: new Set() };
+  forgetPrograms();
+  fog = null;
   last = new Map();
   drawn = boss = null;
   shown.canvas = null;
   command("leave");
 };
+
+const rectangle = (x, y, width, height) => (x.isVector4 ? [x.x, x.y, x.z, x.w] : [x, y, width, height]);
+
+/** An image for a rectangle of the screen, and what shows it there. */
+function newPart() {
+  const target = new WebGLRenderTarget(1, 1);
+  const material = new MeshBasicMaterial({ map: target.texture, transparent: true, depthTest: false });
+  return { target, quad: new Mesh(new PlaneGeometry(1, 1), material) };
+}
 
 export class WebGLRenderer {
   constructor(options = {}) {
@@ -971,7 +1125,14 @@ export class WebGLRenderer {
     /** Bloom, from the passes of an EffectComposer. */
     this._effects = {};
     this._target = null;
-    this.shadowMap = { enabled: false, type: PCFShadowMap, autoUpdate: true, needsUpdate: false };
+    this.coordinateSystem = WebGLCoordinateSystem;
+    this._viewport = new Vector4(0, 0, this._size.x, this._size.y);
+    this._scissor = this._viewport.clone();
+    this._scissorTest = false;
+    /** Rectangles of the screen with images of their own, and what they lie on. */
+    this._parts = [];
+    this._sheets = [];
+    this.shadowMap = { enabled: false, type: PCFShadowMap, autoUpdate: true, needsUpdate: false, render: drawShadows };
     this.toneMapping = NoToneMapping;
     this.toneMappingExposure = 1;
     this.outputColorSpace = "srgb";
@@ -993,17 +1154,26 @@ export class WebGLRenderer {
     if (!camera.parent && camera.matrixWorldAutoUpdate) camera.updateMatrixWorld();
     const wipes = (this.autoClear && this.autoClearColor) || scene.background?.isColor;
     const clearedDepth = this._clearedDepth;
+    if (this._target) {
+      this._clearedDepth = false;
+      return this._shoot(scene, camera, wipes, this._target);
+    }
+    const part = this._rectangle();
+    if (part) {
+      this._drawPart(scene, camera, wipes, part);
+      this._clearedDepth = false;
+      return;
+    }
     this._clearedDepth = false;
-    if (this._target) return this._shoot(scene, camera, wipes);
-    if (!drawn || wipes) drawn = { scenes: [scene], camera, renderer: this, overlays: [] };
+    if (!drawn || wipes) drawn = { scenes: [scene], camera, renderer: this, overlays: [], parts: 0 };
     else if (drawn.scenes.includes(scene) && !drawn.overlays.length) drawn.camera = camera;
     else if (drawn.camera === camera && !clearedDepth && !drawn.overlays.length) drawn.scenes.push(scene);
     else drawn.overlays.push({ scene, camera });
   }
   /** Notes what goes into a render target. The page may hide or change some of it
    * right after that. */
-  _shoot(scene, camera, wipes) {
-    const target = this._target;
+  _shoot(scene, camera, wipes, target, screenAlpha) {
+    const isScreen = screenAlpha !== undefined;
     if (target.isWebGLCubeRenderTarget) return hint("surroundings that are drawn into a cube are not shown. Smooth things mirror the sky of the engine");
     camera.updateWorldMatrix(true, false);
     const objects = [];
@@ -1019,12 +1189,14 @@ export class WebGLRenderer {
     const { background, environment, fog, environmentIntensity, backgroundIntensity } = scene;
     const { isOrthographicCamera, isPerspectiveCamera, zoom } = camera;
     shots.set(target, {
-      objects, renderer: this, shadows: this.shadowMap.enabled, film: false, back: this._clear.clone(), alpha: this._alpha,
+      objects, renderer: this, shadows: this.shadowMap.enabled, back: this._clear.clone(),
+      film: isScreen && this.toneMapping !== NoToneMapping, alpha: screenAlpha ?? this._alpha,
       over: scene.overrideMaterial, sent: false,
       scene: { background: background?.isColor ? background.clone() : background, environment, fog, environmentIntensity, backgroundIntensity },
       camera: {
         isOrthographicCamera, isPerspectiveCamera, zoom, _shown: { ...camera._shown }, matrixWorld: camera.matrixWorld.clone(),
         matrixWorldInverse: camera.matrixWorldInverse.clone(), layers: camera.layers,
+        projectionMatrix: camera.projectionMatrix.clone(), coordinateSystem: camera.coordinateSystem,
       },
     });
   }
@@ -1042,7 +1214,10 @@ export class WebGLRenderer {
     };
     this._loop = requestAnimationFrame(step);
   }
-  setSize(width, height) { this._size.set(width, height); }
+  setSize(width, height) {
+    this._size.set(width, height);
+    this.setViewport(0, 0, width, height);
+  }
   getSize(to) { return to.copy(this._size); }
   getDrawingBufferSize(to) { return to.copy(this._size).multiplyScalar(this._ratio).floor(); }
   setDrawingBufferSize(width, height, ratio) {
@@ -1051,11 +1226,63 @@ export class WebGLRenderer {
   }
   setPixelRatio(ratio) { this._ratio = ratio ?? this._ratio; }
   getPixelRatio() { return this._ratio; }
-  setViewport() {}
-  getViewport(to) { return to.set(0, 0, this._size.x, this._size.y); }
-  getCurrentViewport(to) { return to.set(0, 0, this._size.x * this._ratio, this._size.y * this._ratio); }
-  setScissor() {}
-  setScissorTest() {}
+  setViewport(x, y, width, height) { this._viewport.set(...rectangle(x, y, width, height)); }
+  getViewport(to) { return to.copy(this._viewport); }
+  getCurrentViewport(to) { return to.copy(this._viewport).multiplyScalar(this._ratio); }
+  setScissor(x, y, width, height) { this._scissor.set(...rectangle(x, y, width, height)); }
+  getScissor(to) { return to.copy(this._scissor); }
+  setScissorTest(on) { this._scissorTest = on; }
+  getScissorTest() { return this._scissorTest; }
+  /** The rectangle that the next drawing goes into, or none for all of the screen. */
+  _rectangle() {
+    const [{ x: right, y: top }, seen] = [this._size, this._viewport];
+    const cut = this._scissorTest ? this._scissor : seen;
+    const [x, y] = [Math.max(seen.x, cut.x, 0), Math.max(seen.y, cut.y, 0)];
+    const [w, h] = [Math.min(seen.x + seen.z, cut.x + cut.z, right) - x, Math.min(seen.y + seen.w, cut.y + cut.w, top) - y];
+    const whole = [seen, new Vector4(x, y, w, h)].every((one) => one.x <= 0 && one.y <= 0 && one.z >= right - 1 && one.w >= top - 1);
+    return whole ? null : { seen, x, y, w, h };
+  }
+  /** Draws into a rectangle of the screen: into an image of its own, which then lies there. */
+  _drawPart(scene, camera, wipes, { seen, x, y, w, h }) {
+    if (wipes && !this._scissorTest) drawn = null;
+    drawn ??= { scenes: [new Scene()], camera: new OrthographicCamera(), renderer: this, overlays: [], parts: 0 };
+    if (w <= 0 || h <= 0) return;
+    const place = [seen.x, seen.y, seen.z, seen.w, x, y, w, h].join();
+    const { last } = drawn;
+    if (last && !wipes && !this._clearedDepth && !this._clearedPart && last.place === place && last.camera === camera) {
+      this._shoot(scene, camera, false, last.target);
+      return;
+    }
+    const sheet = this._sheetFor(drawn.overlays.at(-1));
+    const number = drawn.parts++;
+    const part = (this._parts[number] ??= newPart());
+    const { target, quad } = part;
+    const size = [seen.z, seen.w].map((side) => Math.max(1, Math.round(side * this._ratio)));
+    if (target.width !== size[0] || target.height !== size[1]) target.setSize(...size);
+    target.texture.repeat.set(w / seen.z, h / seen.w);
+    const below = seen._down ? seen.y + seen.w - y - h : y - seen.y;
+    target.texture.offset.set((x - seen.x) / seen.z, below / seen.w);
+    quad.scale.set(w, h, 1);
+    quad.position.set(x + w / 2, seen._down ? this._size.y - y - h / 2 : y + h / 2, 0);
+    quad.renderOrder = number;
+    sheet.scene.add(quad);
+    quad.updateMatrixWorld();
+    const covers = wipes || this._clearedPart || scene.background;
+    this._shoot(scene, camera, true, target, covers ? this._alpha : 0);
+    this._clearedPart = false;
+    drawn.last = { place, camera, target };
+  }
+  /** What rectangles that are drawn one after another lie on. */
+  _sheetFor(top) {
+    if (top?.quads) return top;
+    const number = drawn.overlays.filter((one) => one.quads).length;
+    const sheet = (this._sheets[number] ??= { scene: new Scene(), camera: new OrthographicCamera(), quads: true });
+    sheet.scene.clear();
+    Object.assign(sheet.camera, { left: 0, right: this._size.x, bottom: 0, top: this._size.y, near: -10, far: 10 });
+    sheet.camera.updateProjectionMatrix();
+    drawn.overlays.push(sheet);
+    return sheet;
+  }
   setClearColor(color, alpha = 1) {
     this._clear.set(color);
     this._alpha = alpha;
@@ -1065,6 +1292,7 @@ export class WebGLRenderer {
   getClearAlpha() { return this._alpha; }
   clear(color = true) {
     if (this._target) shots.delete(this._target);
+    else if (color && this._scissorTest && this._rectangle()) this._clearedPart = true;
     else if (color) drawn = null;
     else this._clearedDepth = true;
   }
@@ -1091,6 +1319,9 @@ export class WebGPURenderer extends WebGLRenderer {
     super(options);
     this.isWebGLRenderer = false;
     this.isWebGPURenderer = true;
+    this.coordinateSystem = WebGPUCoordinateSystem;
+    // Here rectangles are counted from the top.
+    this._viewport._down = true;
   }
 }
 

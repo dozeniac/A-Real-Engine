@@ -20,8 +20,11 @@
 <meta name="twitter:title" content="All MCP tools of the game editor – A Real Engine">
 <meta name="twitter:description" content="Everything an assistant can do in the editor, tool by tool.">
 <meta name="twitter:image" content="https://arealengine.com/img/share/docs-assistant-tools.jpg">
+<link rel="alternate" type="text/markdown" title="For AI agents: start here" href="https://arealengine.com/agents.md">
+<link rel="alternate" type="text/markdown" title="Overview with links to all guides" href="https://arealengine.com/llms.md">
+<link rel="alternate" type="text/markdown" title="What is new in each version" href="https://arealengine.com/changelog.md">
 <link rel="alternate" type="text/markdown" href="assistant-tools.md">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"A Real Engine","item":"https://arealengine.com/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://arealengine.com/docs/"},{"@type":"ListItem","position":3,"name":"The assistant's tools","item":"https://arealengine.com/docs/assistant-tools.html"}]},{"@type":"TechArticle","headline":"All MCP tools of the game editor","description":"Everything an assistant can do in the editor, tool by tool.","url":"https://arealengine.com/docs/assistant-tools.html","inLanguage":"en","dateModified":"2026-12-25","image":"https://arealengine.com/img/share/docs-assistant-tools.jpg","author":{"@type":"Organization","@id":"https://arealengine.com/#maker","name":"URage","url":"https://urage.net/","logo":"https://arealengine.com/img/urage.webp"},"publisher":{"@type":"Organization","@id":"https://arealengine.com/#maker","name":"URage","url":"https://urage.net/","logo":"https://arealengine.com/img/urage.webp"},"about":{"@type":"SoftwareApplication","@id":"https://arealengine.com/#engine","name":"A Real Engine"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"A Real Engine","item":"https://arealengine.com/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://arealengine.com/docs/"},{"@type":"ListItem","position":3,"name":"The assistant's tools","item":"https://arealengine.com/docs/assistant-tools.html"}]},{"@type":"TechArticle","headline":"All MCP tools of the game editor","description":"Everything an assistant can do in the editor, tool by tool.","url":"https://arealengine.com/docs/assistant-tools.html","inLanguage":"en","dateModified":"2026-12-26","image":"https://arealengine.com/img/share/docs-assistant-tools.jpg","author":{"@type":"Organization","@id":"https://arealengine.com/#maker","name":"URage","url":"https://urage.net/","logo":"https://arealengine.com/img/urage.webp"},"publisher":{"@type":"Organization","@id":"https://arealengine.com/#maker","name":"URage","url":"https://urage.net/","logo":"https://arealengine.com/img/urage.webp"},"about":{"@type":"SoftwareApplication","@id":"https://arealengine.com/#engine","name":"A Real Engine"}}]}</script>
 <link rel="icon" href="../favicon.ico" sizes="48x48">
 <link rel="icon" href="../img/favicon.svg" sizes="any" type="image/svg+xml">
 <link rel="icon" href="../img/icon-192.png" sizes="192x192" type="image/png">
@@ -40,6 +43,7 @@
     <a href="../#editor">Editor</a>
     <a href="../#platforms">Platforms</a>
     <a href="../#start">Get started</a>
+    <a href="../library/">Library</a>
     <a href="./">Docs</a>
     <a class="get" data-setup href="https://github.com/sysoutch/A-Real-Engine/releases/download/v0.5.0/a-real-engine-0.5.0-setup.exe" title="The newest version, for Windows"><span class="icon download" aria-hidden="true"></span>Download</a>
   </nav>
@@ -54,16 +58,17 @@
   <a href="javascript.html">Scripting in JavaScript and TypeScript</a>
   <a href="threejs.html">Games written for three.js</a>
   <a href="csharp.html">Scripting in C#</a>
-  <a href="unity.html">Scripts from Unity</a>
   <a href="rust.html">Games in Rust</a>
   <a href="script-api.html">Script functions</a>
   <a href="models.html">3D models</a>
+  <a href="library.html">The library</a>
   <a href="objects.html">Things and figures</a>
   <a href="2d.html">2D games</a>
   <a href="animation.html">Animation</a>
   <a href="landscape.html">Landscapes</a>
   <a href="terrain.html">Ground to dig in</a>
   <a href="melting.html">Rock that melts</a>
+  <a href="cameras.html">Cameras for screens and maps</a>
   <a href="walking.html">Figures that find their way</a>
   <a href="shaders.html">Shaders</a>
   <a href="worlds.html">Worlds from text</a>
@@ -84,9 +89,9 @@
 <ul><li><code>folder</code>, needed</li><li><code>unsaved</code>: What to do with unsaved changes of the open scene, and of a prefab that is open for editing. Needed only if there are some. One of: save, discard.</li></ul>
 <h2 id="project-create">project_create</h2>
 <p>Makes a new project from one of the editor's presets and opens it. The folder must be empty or not exist yet. The preset brings a scene, a player, a camera and scripts that can be played at once. It also writes the files an assistant needs: .mcp.json, the real-engine skill and AGENTS.md.</p>
-<ul><li><code>angle</code>: Where a camera that is not in the player's head looks from. The usual one if left out. One of: Free, Side, Top down, Isometric.</li><li><code>camera</code>: 3D only. The usual one of the game if left out. One of: First person, Third person, Both.</li><li><code>folder</code>, needed: The full path of the new project's folder.</li><li><code>game</code>, needed: Empty has a camera, a light and falling boxes, and no scripts. One of: Empty, Jump and run, Shooter, Kart, Flying, Blocks, Adventure, Puzzle.</li><li><code>kind</code>, needed: One of: 2D, 3D.</li><li><code>name</code>: The name of the game. The folder's name if left out.</li><li><code>platforms</code>: Desktop if left out. Mobile adds buttons on the screen.</li><li><code>scripts</code>: What the scripts of the preset are made of. Lua if left out. Nodes are for people who do not write code, so far only for Jump and run with one camera. One of: Lua, Nodes.</li><li><code>unsaved</code>: What to do with unsaved changes of the open scene, and of a prefab that is open for editing. Needed only if there are some. One of: save, discard.</li></ul>
+<ul><li><code>angle</code>: Where a camera that is not in the player's head looks from. The usual one if left out. One of: Free, Sidescroller, Top-down, Isometric.</li><li><code>camera</code>: 3D only. Both if left out: the player changes between them with V. One of: First person, Third person, Both.</li><li><code>default_camera</code>: Which one a game with both cameras starts with. The usual one of the game if left out. One of: First person, Third person.</li><li><code>folder</code>, needed: The full path of the new project's folder.</li><li><code>game</code>, needed: Empty has a camera, a light and falling boxes, and no scripts. One of: Empty, Jump and run, Shooter, Kart, Flying, Blocks, Adventure, Puzzle, Hybrid.</li><li><code>kind</code>, needed: One of: 2D, 3D.</li><li><code>name</code>: The name of the game. The folder's name if left out.</li><li><code>platforms</code>: Desktop if left out. Mobile adds buttons on the screen.</li><li><code>scripts</code>: What the scripts of the preset are made of. Lua if left out. Ask the user which language they know. C# makes a game for browsers about 3.5 MB larger. Nodes are for people who do not write code, so far only for Jump and run. One of: Lua, JavaScript, TypeScript, C#, Nodes.</li><li><code>unsaved</code>: What to do with unsaved changes of the open scene, and of a prefab that is open for editing. Needed only if there are some. One of: save, discard.</li></ul>
 <h2 id="project-settings">project_settings</h2>
-<p>Shows the project's settings: name, the icon of the exported game (an image of the project, best square with 256 pixels or more), the scene the game starts with, pixel art, whether images on models are compressed on the graphics card (<code>compress_images</code>, a quarter of the memory) and which files are left out (<code>exact_images</code>, see image_exact), whether it is 2D, the fix for mouse jumps in browsers, whether a game in a phone's browser fills the screen from the first touch on (<code>full_screen_on_phones</code>), and the platforms. Changes them if <code>change</code> is given, and saves them. Pixel art applies when the project is opened again.</p>
+<p>Shows the project's settings: name, the icon of the exported game (an image of the project, best square with 256 pixels or more), the scene the game starts with, pixel art, whether images on models are compressed on the graphics card (<code>compress_images</code>, a quarter of the memory) and which files are left out (<code>exact_images</code>, see image_exact), whether it is 2D, how many pictures a second the game draws at most (<code>most_frames</code>, and <code>most_frames_in_background</code> while another window is in front; 0 is no limit), whether the picture gets cheaper by itself where a computer cannot keep up (<code>auto_quality</code>), the fix for mouse jumps in browsers, whether a game in a phone's browser fills the screen from the first touch on (<code>full_screen_on_phones</code>), and the platforms. Changes them if <code>change</code> is given, and saves them. Pixel art applies when the project is opened again.</p>
 <ul><li><code>change</code>: Only the fields to change, for example (name: &quot;Racer&quot;, platforms: [Desktop, Web]).</li></ul>
 <h2 id="image-exact">image_exact</h2>
 <p>Keeps one image, or all images of a model, exactly as they are on the graphics card instead of compressed, or lets them be compressed again. On models, images are compressed: a quarter of the memory, with a loss that is hard to see. Use it if an image shows blocks or wrong colors, such as a chart or thin writing on a sign. Pixel art, sprites, the interface, images below 128 x 128 pixels and images whose sides cannot be divided by 4 are never compressed. Without a file it only says how much memory the images in the view take and which files are kept exact.</p>
@@ -95,7 +100,7 @@
 <p>Lists the project's files that the engine uses: scenes, prefabs, materials, images, models, sounds, scripts, shaders and fonts. Also looks for files that were just written, so call it after adding files to the project folder.</p>
 <ul><li><code>kind</code>: One of: scene, prefab, material, image, model, sound, script, shader, font, sprite, ground, tilemap, tileset.</li></ul>
 <h2 id="project-export">project_export</h2>
-<p>Exports the project as a game that runs without the engine. For Windows: a program named after the game, its files in a pack, and the licenses. For the web: a page with everything it loads, to upload to a website; only games with Lua scripts, not with C#. Uses the project as it is saved, so call scene_save first. Answers with the files it wrote and with what to know before giving the game away.</p>
+<p>Exports the project as a game that runs without the engine. For Windows: a program named after the game, its files in a pack, and the licenses. For the web: a page with everything it loads, to upload to a website. C# scripts bring .NET along, and exporting them needs the .NET SDK. Uses the project as it is saved, so call scene_save first. Answers with the files it wrote and with what to know before giving the game away.</p>
 <ul><li><code>folder</code>, needed: The folder to write the game into. It is created if needed.</li><li><code>target</code>: windows if left out. One of: windows, web.</li></ul>
 <h2 id="world-build">world_build</h2>
 <p>Builds a world from text with the program Via and puts it into the open scene as one prefab: ground with collisions and a painted picture, water, roads, houses, trees and named places. The text is TOML and lies in worlds/&lt;name&gt;.toml. Give <code>text</code> to write it, or leave it out to build the file as it is, which for a new name starts from an example. Building again renews the ground and where things stand, but keeps the materials and the prefabs of the kinds of things in worlds/&lt;name&gt;/, so put a better model into such a prefab once. If Via is not installed, ask the user to install it under File, Worlds: it is a download that only the user can start.</p>
@@ -126,7 +131,7 @@
 <ul><li><code>objects</code>, needed</li></ul>
 <h2 id="object-change">object_change</h2>
 <p>Changes one object: its name, its parent, where it is, its components and scripts. Only what is given changes.</p>
-<ul><li><code>components</code>: Components by name, each written as in a scene file, for example {&quot;MeshRenderer&quot;: &quot;(mesh: \&quot;sphere\&quot;, material: \&quot;water\&quot;)&quot;, &quot;RigidBody&quot;: &quot;()&quot;}. Only the fields that are named change. null removes a component. component_describe shows the fields.</li><li><code>name</code></li><li><code>object</code>, needed: An object of the scene: its number from scene_objects, or its name if only one object has it.</li><li><code>parent</code>: The object it is inside of: a number or a name. In object_change, &quot;none&quot; moves it to the top level.</li><li><code>position</code>: x, y, z in meters, relative to its parent. Y is up.</li><li><code>rotation</code>: Degrees around x, y and z.</li><li><code>scale</code>: One number for all directions, or x, y, z.</li><li><code>scripts</code>: Script files to add, such as scripts/player.lua.</li></ul>
+<ul><li><code>components</code>: Components by name, each written as in a scene file, for example {&quot;MeshRenderer&quot;: &quot;(mesh: \&quot;sphere\&quot;, material: \&quot;water\&quot;)&quot;, &quot;RigidBody&quot;: &quot;()&quot;}. Only the fields that are named change. null removes a component. &quot;Off&quot;: &quot;()&quot; switches the object off, with everything inside, until a script sets its <code>active</code>. component_describe shows the fields.</li><li><code>name</code></li><li><code>object</code>, needed: An object of the scene: its number from scene_objects, or its name if only one object has it.</li><li><code>parent</code>: The object it is inside of: a number or a name. In object_change, &quot;none&quot; moves it to the top level.</li><li><code>position</code>: x, y, z in meters, relative to its parent. Y is up.</li><li><code>rotation</code>: Degrees around x, y and z.</li><li><code>scale</code>: One number for all directions, or x, y, z.</li><li><code>scripts</code>: Script files to add, such as scripts/player.lua.</li></ul>
 <h2 id="objects-delete">objects_delete</h2>
 <p>Removes objects, and everything inside them.</p>
 <ul><li><code>objects</code>, needed</li></ul>
@@ -207,6 +212,12 @@
 <h2 id="nav-path">nav_path</h2>
 <p>Asks for the way between two places: whether there is one, how long it is and around which corners it goes. The scene view shows it. For testing a level: is the key within reach, does the door block the way. Also while the game runs.</p>
 <ul><li><code>agent</code>: For a figure of its size: a number or a name. That of the first agent if left out.</li><li><code>from</code>, needed: An object, by number or name, or a place [x, y, z].</li><li><code>to</code>, needed: An object, by number or name, or a place [x, y, z].</li></ul>
+<h2 id="library-search">library_search</h2>
+<p>Looks into the free asset library of the engine: things that work at once (doors with keys, coins, moving platforms, traps, checkpoints), props, plants, figures, vehicles, effects, materials, sounds and music. Look here before making something common yourself. All of it may be used in games that are sold. Shows what it found in the Library tab.</p>
+<ul><li><code>kind</code>: Ready to play, Systems, Models, Effects, Materials, Sounds or Music. Models has the parts Things, Nature, Figures and Vehicles, which can be asked for alone.</li><li><code>text</code>: One or a few words, such as door or winter. All of a kind if left out.</li></ul>
+<h2 id="library-add">library_add</h2>
+<p>Adds something from the asset library to the project, with everything it needs, into the folder library/&lt;entry&gt;, and puts it into the scene. Materials, sounds and music only come into the project: use them by the name in the answer. Files that are there already are never replaced. Undo takes the object away again.</p>
+<ul><li><code>entry</code>, needed: The name from library_search, such as locked-door.</li><li><code>place</code>: false adds only the files.</li><li><code>position</code>: Where it stands, [x, y, z]. In front of the camera if left out.</li></ul>
 <h2 id="melt-make">melt_make</h2>
 <p>Lets objects with a mesh melt: hit by a weapon from melt_weapon, or by the script functions melt.heat and melt.blast, they glow, run down and get holes that one can see and fall through, and cool down to scorched glass. For rocks, walls, pillars, floors and closed models up to about 10 meters. Costs nothing until something is hot. For a new rock, use objects_create with the kind Meltable rock. For a landscape that is dug, use terrain_make.</p>
 <ul><li><code>cooling</code>: How quickly it gets cold again. 1 is usual.</li><li><code>detail</code>: How many cells the longest side has, 16 to 128. 64 if left out. For long walls more.</li><li><code>dripping</code>: How much of it runs down. 1 is usual, 0 for none.</li><li><code>glow</code>: How strong hot places shine. 1 is usual.</li><li><code>hardness</code>: 1 is rock. Less melts sooner.</li><li><code>inside</code>: The color where it broke open.</li><li><code>objects</code>, needed: Numbers or names.</li><li><code>solid</code>: false: what is solid keeps its first shape.</li><li><code>spreading</code>: How quickly heat goes through it. 1 is usual.</li></ul>
@@ -248,7 +259,7 @@
 <ul><li><code>again</code>: Go on after something failed, without repeating what is finished.</li><li><code>cancel</code>: Give it up.</li></ul>
 <h2 id="model-clean-up">model_clean_up</h2>
 <p>Cleans up a model or objects that were put together from parts, such as something built from many cubes: takes out faces that nobody can see because they are inside, joins corners, and makes one mesh for each material, so that it needs fewer draw calls. Says how many triangles, vertices and draw calls there were before and after. With <code>model</code>, writes a clean prefab next to it and keeps the file. With <code>objects</code>, they become one object, which edit_undo takes back, and what they were is saved as a prefab. Parts with physics, scripts, lights or other components, and those that an animation or a script names, stay objects of their own. Do it when something is finished, as single parts cannot be changed afterwards. Trees, cars, ships and grounds are made by the engine and need none of it.</p>
-<ul><li><code>also</code>: With <code>model</code>: use the clean version for all objects of this scene that are made from it. With <code>objects</code>: save what they were as a prefab. True if left out.</li><li><code>closed</code>: Make one closed shape, for 3D printing, melting or other programs: turns on <code>cut</code> and <code>edges</code>. For games leave it out, which gives the fewest triangles.</li><li><code>cut</code>: Cut triangles where parts cross, and leave only the outside. False if left out.</li><li><code>edges</code>: Close tiny gaps where a corner lies on an edge. False if left out.</li><li><code>inner</code>: Take out what nobody can see. True if left out. What shows through glass, holes and open sides stays.</li><li><code>join</code>: One mesh for each material. True if left out.</li><li><code>model</code>: A model or prefab, such as models/chest.glb.</li><li><code>objects</code>: Instead of <code>model</code>: objects of the scene, with everything inside them.</li><li><code>only_look</code>: Only say what would come out, and change nothing.</li><li><code>plain</code>: Forget where a picture would lie on parts whose material has none, so that more corners are shared. True if left out. Give false if it gets a texture later.</li><li><code>turn</code>: Turn closed parts that are inside out. False if left out.</li><li><code>weld</code>: Join corners up to so many meters apart. Finds a distance itself if left out or 0.</li></ul>
+<ul><li><code>also</code>: With <code>model</code>: use the clean version for all objects of this scene that are made from it. With <code>objects</code>: save what they were as a prefab. True if left out.</li><li><code>closed</code>: Make one closed shape, for 3D printing, melting or other programs: makes every cut, however small. For games leave it out, which leaves cuts out that nobody can see and needs fewer triangles.</li><li><code>cut</code>: Cut triangles where parts cross and join them there, so that only the outside is left. True if left out, but without <code>closed</code> faces stay whole where cuts need many more triangles, which the answer then says. False only makes hidden ends shorter, which gives the fewest triangles.</li><li><code>edges</code>: Close tiny gaps where a corner lies on an edge. True if left out.</li><li><code>inner</code>: Take out what nobody can see. True if left out. What shows through glass, holes and open sides stays.</li><li><code>join</code>: One mesh for each material. True if left out.</li><li><code>model</code>: A model or prefab, such as models/chest.glb.</li><li><code>objects</code>: Instead of <code>model</code>: objects of the scene, with everything inside them.</li><li><code>only_look</code>: Only say what would come out, and change nothing.</li><li><code>plain</code>: Forget where a picture would lie on parts whose material has none, so that more corners are shared. True if left out. Give false if it gets a texture later.</li><li><code>turn</code>: Turn closed parts that are inside out. False if left out.</li><li><code>weld</code>: Join corners up to so many meters apart. Finds a distance itself if left out or 0.</li></ul>
 <h2 id="sprite-get">sprite_get</h2>
 <p>Sprites that are made from 3D models, prefabs and objects of a scene. Each is a recipe, sprites/&lt;name&gt;.sprite.ron, that says how it is photographed; the images and a prefab are made from it, again after every change. Without a name, lists the recipes and whether their images are up to date. With a name, shows the recipe with all its values, its files, and the animations it can show.</p>
 <ul><li><code>sprite</code>: Such as hero, or sprites/hero.sprite.ron.</li></ul>
@@ -315,48 +326,98 @@
 </div>
 <div class="edge gems" aria-hidden="true"></div>
 <footer>
-  <div class="wide">
-    <div class="pocket" data-gems="../">
-      <p class="pocket-text" role="status">A Real Engine. As opposed to the other kind.</p>
-    </div>
-    <div class="end">
+  <div class="layer upper">
+    <div class="wide">
+      <div class="pocket" data-gems="../">
+        <p class="pocket-text" role="status">A Real Engine. As opposed to the other kind.</p>
+      </div>
       <div class="about">
         <p class="name"><svg class="gem" aria-hidden="true" viewBox="0 0 64 64" width="32" height="32"><g fill="none" stroke-width="0.8"><path d="M42.93,16.89 46.05,9.55" style="stroke:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><path d="M13.38,14.73 16.28,21.05" style="stroke:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><path d="M15.71,20.65 29.96,22.01" style="stroke:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><path d="M29.19,22.12 43.46,16.37" style="stroke:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><path d="M42.82,16.22 54.3,28.92" style="stroke:hsl(calc(var(--gem-hue, 44) - 7) 85% 50%)"/><path d="M9.08,35.9 16.28,20.33" style="stroke:hsl(calc(var(--gem-hue, 44) - 0) 94% 85%)"/><path d="M9.77,37.1 32.17,39.23" style="stroke:hsl(calc(var(--gem-hue, 44) - 2) 89% 67%)"/><path d="M31.82,39.59 29.51,21.57" style="stroke:hsl(calc(var(--gem-hue, 44) - 2) 89% 67%)"/><path d="M31.4,39.34 53.99,30.26" style="stroke:hsl(calc(var(--gem-hue, 44) - 4) 87% 59%)"/><path d="M39.27,59.05 31.63,38.82" style="stroke:hsl(calc(var(--gem-hue, 44) - 9) 82% 41%)"/></g><polygon points="43.09,16.52 46.52,8.45 37.26,3.83 22.28,6.14 12.88,13.64 16.11,20.69 29.56,21.97" style="fill:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><polygon points="43.09,16.52 55.1,29.81 61,15.89 46.52,8.45" style="fill:hsl(calc(var(--gem-hue, 44) - 7) 85% 50%)"/><polygon points="12.88,13.64 3,24.84 8.58,36.99 16.11,20.69" style="fill:hsl(calc(var(--gem-hue, 44) - 0) 94% 85%)"/><polygon points="16.11,20.69 8.58,36.99 31.77,39.19 29.56,21.97" style="fill:hsl(calc(var(--gem-hue, 44) - 2) 89% 67%)"/><polygon points="29.56,21.97 31.77,39.19 55.1,29.81 43.09,16.52" style="fill:hsl(calc(var(--gem-hue, 44) - 4) 87% 59%)"/><polygon points="8.58,36.99 39.69,60.17 31.77,39.19" style="fill:hsl(calc(var(--gem-hue, 44) - 9) 82% 41%)"/><polygon points="31.77,39.19 39.69,60.17 55.1,29.81" style="fill:hsl(calc(var(--gem-hue, 44) - 12) 80% 32%)"/></svg>A Real Engine</p>
-        <p>Open source under the <a href="../license.txt">MIT license</a>. Use it for anything, also for games you sell. The code is on <a href="https://github.com/sysoutch/A-Real-Engine">GitHub</a>.</p>
+        <p>Open source under the <a href="../license.txt">MIT license</a>. Use it for anything, also for games you sell.</p>
+        <p class="actions"><a class="button" href="../#start"><span class="icon download" aria-hidden="true"></span>Get the engine</a> <a class="button second" href="https://github.com/sysoutch/A-Real-Engine"><span class="icon github" aria-hidden="true"></span>GitHub</a> <a class="button second" href="https://urage.net/discord/"><span class="icon discord" aria-hidden="true"></span>Discord</a></p>
       </div>
-      <nav aria-label="Guides">
-        <p class="label">Guides</p>
-        <a href="../docs/projects.html">Starting a project</a>
-        <a href="../docs/assistant.html">Working with an assistant</a>
-        <a href="../docs/assistant-tools.html">The assistant's tools</a>
-        <a href="../docs/visual-scripting.html">Scripts without code</a>
-        <a href="../docs/scripting.html">Scripting in Lua</a>
-        <a href="../docs/javascript.html">Scripting in JavaScript and TypeScript</a>
-        <a href="../docs/threejs.html">Games written for three.js</a>
-        <a href="../docs/csharp.html">Scripting in C#</a>
-        <a href="../docs/unity.html">Scripts from Unity</a>
-        <a href="../docs/rust.html">Games in Rust</a>
-        <a href="../docs/script-api.html">Script functions</a>
-        <a href="../docs/models.html">3D models</a>
-        <a href="../docs/objects.html">Things and figures</a>
-        <a href="../docs/2d.html">2D games</a>
-        <a href="../docs/animation.html">Animation</a>
-        <a href="../docs/landscape.html">Landscapes</a>
-        <a href="../docs/terrain.html">Ground to dig in</a>
-        <a href="../docs/melting.html">Rock that melts</a>
-        <a href="../docs/walking.html">Figures that find their way</a>
-        <a href="../docs/shaders.html">Shaders</a>
-        <a href="../docs/worlds.html">Worlds from text</a>
-        <a href="../docs/interface.html">User interfaces</a>
-        <a href="../docs/questions.html">Common questions</a>
-        <a href="../changelog/">What is new</a>
+    </div>
+  </div>
+  <div class="layer middle">
+    <div class="wide">
+      <nav class="veins" aria-label="Everything on this website">
+        <div class="vein">
+          <p class="label"><span class="icon cube" aria-hidden="true"></span>Engine</p>
+          <ul>
+            <li><a href="../#start">Download</a></li>
+            <li><a href="../#editor">Editor</a></li>
+            <li><a href="../#platforms">Platforms</a></li>
+            <li><a href="../changelog/">What is new</a></li>
+            <li><a href="../docs/questions.html">Common questions</a></li>
+          </ul>
+        </div>
+        <div class="vein">
+          <p class="label"><span class="icon map-pin" aria-hidden="true"></span>Guides</p>
+          <ul>
+            <li><a href="../docs/projects.html">Start a project</a></li>
+            <li><a href="../docs/assistant.html">Work with an assistant</a></li>
+            <li><a href="../docs/2d.html">2D games</a></li>
+            <li><a href="../docs/landscape.html">Landscapes</a></li>
+            <li><a href="../docs/models.html">3D models</a></li>
+            <li><a href="../docs/animation.html">Animation</a></li>
+            <li><a href="../docs/interface.html">User interfaces</a></li>
+            <li><a href="../docs/shaders.html">Shaders</a></li>
+            <li><a href="../docs/">All guides</a></li>
+          </ul>
+        </div>
+        <div class="vein">
+          <p class="label"><span class="icon code" aria-hidden="true"></span>Scripting</p>
+          <ul>
+            <li><a href="../docs/scripting.html">Lua</a></li>
+            <li><a href="../docs/javascript.html">JavaScript</a></li>
+            <li><a href="../docs/csharp.html">C#</a></li>
+            <li><a href="../docs/rust.html">Rust</a></li>
+            <li><a href="../docs/visual-scripting.html">Nodes, without code</a></li>
+            <li><a href="../docs/threejs.html">Games for three.js</a></li>
+            <li><a href="../docs/script-api.html">All functions</a></li>
+          </ul>
+        </div>
+        <div class="vein">
+          <p class="label"><span class="icon storefront" aria-hidden="true"></span>Library</p>
+          <ul>
+            <li><a href="../library/?kind=play">Ready to play</a></li>
+            <li><a href="../library/?kind=systems">Systems</a></li>
+            <li><a href="../library/?kind=models">Models</a></li>
+            <li><a href="../library/?kind=effects">Effects</a></li>
+            <li><a href="../library/?kind=materials">Materials</a></li>
+            <li><a href="../library/?kind=sounds">Sounds</a></li>
+            <li><a href="../library/?kind=music">Music</a></li>
+          </ul>
+        </div>
+        <div class="vein">
+          <p class="label"><span class="icon pad" aria-hidden="true"></span>Demo games</p>
+          <ul>
+            <li><a href="../play/coin_rush/">Coin rush</a></li>
+            <li><a href="../play/platformer/">Platformer</a></li>
+            <li><a href="../play/glyph_mine/">Glyph Mine</a></li>
+            <li><a href="../play/hybrid/">Hybrid</a></li>
+            <li><a href="../play/meltdown/">Meltdown</a></li>
+            <li><a href="../play/gem_digger/">Gem digger</a></li>
+            <li><a href="../play/car_maker/">Car maker</a></li>
+            <li><a href="../play/ship_maker/">Ship maker</a></li>
+            <li><a href="../play/landscape/">Landscape</a></li>
+          </ul>
+        </div>
       </nav>
+    </div>
+  </div>
+  <div class="layer deep">
+    <div class="wide">
       <a class="maker" href="https://urage.net/">
         <img src="../img/urage-small.webp" width="72" height="72" alt="">
         <span><span class="label">Made by URage</span>We got angry at other engines, so we built one.</span>
       </a>
+      <div class="agents">
+        <p class="label"><span class="icon robot" aria-hidden="true"></span>For AI agents</p>
+        <p><a href="../agents/">Start here</a>, then see <a href="../changelog/">what is new</a>. The same as Markdown: <a href="../agents.md">agents.md</a>, <a href="../changelog.md">changelog.md</a> and <a href="../llms.md">llms.md</a>, which links every guide.</p>
+      </div>
+      <p class="small">All pictures and clips on this page come from the engine. Text in Ubuntu (<a href="../fonts/Ubuntu-license.txt">license</a>) and Hack (<a href="../fonts/Hack-Regular-license.txt">license</a>), headings in Bricolage Grotesque (<a href="../fonts/BricolageGrotesque-license.txt">license</a>), icons from Phosphor (<a href="../icons/Phosphor-license.txt">license</a>). No gems were harmed in the making of this website.</p>
     </div>
-    <p class="small">All pictures and clips on this page come from the engine. The text is set in Ubuntu (<a href="../fonts/Ubuntu-license.txt">license</a>) and Hack (<a href="../fonts/Hack-Regular-license.txt">license</a>), the fonts of its editor, and the headings in Bricolage Grotesque (<a href="../fonts/BricolageGrotesque-license.txt">license</a>). The icons are from Phosphor (<a href="../icons/Phosphor-license.txt">license</a>). No gems were harmed in the making of this website.</p>
   </div>
 </footer>
 </body>

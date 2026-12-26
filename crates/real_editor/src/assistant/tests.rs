@@ -50,6 +50,13 @@ impl Hands {
                 text
             }
             Outcome::Picture(..) => "a picture".into(),
+            Outcome::When(mut wait) => loop {
+                if let Some(result) = wait(&mut self.robot.editor) {
+                    break result.expect("it works");
+                }
+                self.robot.wait(1);
+                std::thread::sleep(std::time::Duration::from_millis(2));
+            },
         })
     }
 
@@ -271,10 +278,12 @@ fn a_project_is_made_built_and_played() {
     assert!(sky.contains("glow_strength: 0.6"), "{sky}");
     let settings = hands.ok(
         "project_settings",
-        json!({ "change": "(fix_mouse_jumps: false, platforms: [Desktop, Web])" }),
+        json!({ "change": "(fix_mouse_jumps: false, most_frames: 30, platforms: [Desktop, Web])" }),
     );
     assert!(
-        settings.contains("fix_mouse_jumps: false") && settings.contains("Web"),
+        settings.contains("fix_mouse_jumps: false")
+            && settings.contains("most_frames: 30")
+            && settings.contains("Web"),
         "{settings}"
     );
     // An image that is not compressed on the graphics card.
@@ -1326,6 +1335,7 @@ fn ground_is_made_and_shaped() {
         "project_create",
         json!({ "folder": folder.0, "name": "Dig", "kind": "3D", "game": "Empty" }),
     );
+    hands.ok("objects_delete", json!({ "objects": ["Ground"] }));
     let problem = hands.run("terrain_get", json!({})).unwrap_err();
     assert!(problem.contains("terrain_make"), "{problem}");
     let made = hands.ok(
@@ -1383,6 +1393,7 @@ fn levels_are_painted_with_tiles() {
         "project_create",
         json!({ "folder": folder.0, "name": "Tiles", "kind": "2D", "game": "Empty" }),
     );
+    hands.ok("objects_delete", json!({ "objects": ["Level"] }));
     let problem = hands.run("tilemap_get", json!({})).unwrap_err();
     assert!(problem.contains("tilemap_make"), "{problem}");
     let made = hands.ok("tilemap_make", json!({ "name": "Level", "size": 0.5 }));
@@ -1696,7 +1707,7 @@ fn models_and_objects_can_be_cleaned_up() {
         "model_clean_up",
         json!({"objects": ["Cross"], "only_look": true}),
     );
-    assert!(answer.contains("36 to 24 triangles"), "{answer}");
+    assert!(answer.contains("36 to 44 triangles"), "{answer}");
     assert!(answer.contains("Nothing was changed"), "{answer}");
     let has_mesh = |hands: &mut Hands| {
         let document = &hands.robot.workspace().document;
@@ -1735,7 +1746,7 @@ fn models_and_objects_can_be_cleaned_up() {
 fn tool_of_action(action: &Action) -> &'static str {
     match action {
         Action::Create(..) | Action::Effect(..) | Action::Part(..) => "objects_create",
-        Action::Rename(_) => "object_change",
+        Action::Rename(_) | Action::Switch(_) => "object_change",
         Action::Duplicate => "objects_duplicate",
         Action::Delete => "objects_delete",
         Action::Focus => "view_look",

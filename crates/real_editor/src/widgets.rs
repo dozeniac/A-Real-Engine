@@ -49,6 +49,17 @@ pub fn title(ui: &mut Ui, icon: &str, color: Color32, text: &str) {
 }
 
 /// An entry of a menu. Closes the menu when it is clicked.
+/// Where people ask, show what they make and say what is missing. The address leads on
+/// to the invitation, which can so change without a new version of the editor.
+const DISCORD: &str = "https://urage.net/discord/";
+pub const DISCORD_LABEL: &str = "URage on Discord";
+pub const DISCORD_HINT: &str =
+    "Ask, show what you make, or say what is missing. Opens in your browser.";
+
+pub fn open_discord(ui: &Ui) {
+    ui.ctx().open_url(egui::OpenUrl::new_tab(DISCORD));
+}
+
 pub fn entry(ui: &mut Ui, icon: &str, color: Color32, text: &str) -> bool {
     entry_with(ui, icon, color, text, "", true).clicked()
 }
@@ -665,4 +676,11 @@ pub fn nothing(ui: &mut Ui, icon: &str, words: &str) {
         middle.y - size.y * 0.5
     };
     painter.galley(pos2(middle.x, top), words, WEAK);
+}
+
+/// What was dropped here, if it is of this kind. Asking egui itself for one
+/// kind throws things of all others away.
+pub fn dropped<Kind: Send + Sync + 'static>(on: &egui::Response) -> Option<std::sync::Arc<Kind>> {
+    let right = egui::DragAndDrop::has_payload_of_type::<Kind>(&on.ctx);
+    right.then(|| on.dnd_release_payload()).flatten()
 }

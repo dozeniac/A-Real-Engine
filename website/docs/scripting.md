@@ -47,7 +47,7 @@ return Player
 | `update(dt)` | Every frame |
 | `fixed_update(dt)` | 60 times a second, before each physics step. Move physics objects here |
 | `on_touch(other)` | Something started touching this object, or entered its sensor |
-| `on_leave(other)` | It stopped touching |
+| `on_leave(other)` | It stopped touching. Not called for something that was destroyed |
 | `on_arrive()` | It came to the goal of [`walk_to`](walking.md), or to what its NavAgent follows |
 | `on_click(button)` | A button of the interface was pressed: this object, or one inside of it |
 | `on_animation_end(name)` | An animation that does not repeat is over, here or on something that belongs to this object |
@@ -239,6 +239,26 @@ find("Score").text = "Score: " .. score
 find("Health").value = 0.5 -- half full
 if input.mouse_pressed("left") and not ui.hovered() then shoot() end
 ```
+
+## Switch objects off and on
+
+An object that is switched off is not in the game, with everything inside of it: it is neither
+seen, heard nor touched, its scripts rest, and `find` does not find it.
+
+```lua
+local door = find("House").children[2]
+door.active = not door.active
+```
+
+In the editor, click the eye next to an object's name in the hierarchy, or at the top of the inspector.
+The game then starts without it. The editor does not show it either, and its name is pale. Group
+things that belong together inside an empty object, and one line changes a whole
+world: the game type [Hybrid](projects.md#hybrid) works like this. Objects that are switched off are still
+among the `children` of their parent, so that is how a script finds them.
+
+What is switched off is prepared too: its shapes are made, and its images and models come to the graphics
+card soon after the start, also those for the [other styles](models.md). So the game does not have to stop for that when you
+switch it on. It needs memory like everything else, so leave out what is never shown.
 
 ## Any component
 

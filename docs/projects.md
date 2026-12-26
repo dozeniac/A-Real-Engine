@@ -66,12 +66,57 @@ fit together cannot be chosen, and says why when the mouse is on it.
 | Kind | 2D with flat pictures, or 3D with models, light and shadows |
 | Platforms | Desktop, web and mobile, as many as you like. Mobile adds buttons on the screen |
 | Game type | What the player does, see below |
-| Camera | First person, third person, or both with **V** to change. Only in 3D |
+| Camera | First person, third person, or both with **V** to change. New 3D projects start with both |
+| Default camera | Which of both the game starts with |
 | Angle | Where a camera outside of the player looks from: free, sidescroller, top-down or isometric |
+| Scripts | What the game is written in: Lua, JavaScript, TypeScript, C# or nodes |
 
 The choice sets up the controls and is kept in `project.ron`. It can be changed
 in the editor under **Project**. A finished game can be exported for Windows,
 Linux and browsers, see [below](#exporting-a-game). Apps for phones follow.
+
+### In which language
+
+![The last row of the page, with Lua, JavaScript, TypeScript, C# and nodes, and C# chosen](../website/img/docs/new-languages.webp "The same small game in the language that you know.")
+
+Every game type comes in every language and plays the same in all of them. Not sure? Take
+Lua, which is the shortest to read.
+
+- [Lua](scripting.md), [JavaScript and TypeScript](javascript.md) and [C#](csharp.md) run on
+  Windows, in browsers and on phones.
+- C# needs the .NET SDK on your computer, and the page says so if that is missing. In browsers,
+  it makes a game [larger to download](csharp.md#in-browsers).
+- [Nodes](visual-scripting.md) are connected with the mouse. So far, only **Jump and run**
+  is ready-made with them.
+- [Rust](rust.md) is not among them, because it is compiled into a program of its own.
+  The guide shows how to begin.
+
+This is only the start. Scripts in other languages can be added to any project and work
+together.
+
+## How often a game draws
+
+A game that draws as many pictures as the screen can show keeps the graphics card busy
+and the fans loud, often for a difference that nobody sees. New projects therefore start
+with sensible limits. They are in the settings of the project:
+
+- **Frame limit**: at most 60 pictures a second. Choose more for a fast game, or 30 for
+  a quiet one that should spare the battery of a phone.
+- **In the background**: at most 15 while another window is in front. The game goes on.
+- **Automatic quality**: where a computer or phone cannot keep up, the exported game draws
+  a smaller picture, and then a simpler one.
+
+A project from before has no limits until you choose them. In a menu, a script can let
+the player decide, in every language:
+
+```lua
+quality.set_frame_limit(120) -- 0 is as many as the screen shows
+```
+
+Movement does not depend on it, as long as scripts use `dt`, the time since the last picture.
+
+The editor saves power as well: it draws at full speed while you work, less often when you
+do not touch anything, and hardly at all while another window is in front.
 
 ## Exporting a game
 
@@ -154,13 +199,14 @@ its program. Only an editor on Windows can put the game's own there.
 | `icon.png` | The project's icon, for the tab and for phones |
 | `manifest.json` | How a phone opens the game from its home screen |
 | `licenses.txt` | The license texts of the libraries |
+| `csharp` | The compiled C# scripts, and .NET to run them. Only when the game has some |
 
 Browsers do not start a game from a file. **Start the game** in the message after
 the export shows it on your own computer. For others, upload the whole folder to a
 website. Any host for plain files works, and pages like itch.io take it as a zip.
 
-- Scripts can be in Lua, JavaScript, TypeScript or made of nodes. C# scripts do not run in
-  browsers yet, and the export says so.
+- Scripts can be in any language. With C# scripts, .NET comes along in the folder `csharp`,
+  and exporting needs the .NET SDK.
 - It plays with WebGPU, and with WebGL 2 where that is missing. Add `?webgl` to
   the address to see how it looks there.
 - What scripts [save](scripting.md#saving) stays in the browser of each player.
@@ -170,7 +216,7 @@ website. Any host for plain files works, and pages like itch.io take it as a zip
   Browsers on iPhones do not allow it: there, players choose **Add to Home Screen**
   and start the game from its icon. To keep the address bar, turn off **Phone full
   screen** in the project's settings.
-- The engine is about 17 MB, and about 6 MB when the website compresses it (gzip
+- The engine is about 28 MB, and about 9 MB or less when the website compresses it (gzip
   or Brotli). Most hosts do. `game.pack` is compressed already.
 - With WebGPU, the game is ready about a second after it is loaded. With WebGL 2 on
   Windows, a 3D game takes about ten seconds the first time, and a 2D game two.
@@ -189,22 +235,65 @@ at the end for browsers.
 
 ## Game types
 
+The names of the scripts are those in Lua. In C#, `fly_camera` is called `FlyCamera`.
+
 | Game type | You get | Scripts to look at |
 | --- | --- | --- |
-| Empty | A camera, a light and boxes that fall | none |
-| Jump and run | Platforms and coins, in 2D on a [level of tiles](2d.md#levels-painted-with-tiles) | `walk` or `run`, `pickup`, `counter` |
-| Shooter | An arena with targets | `shoot`, `bullet`, `aim` |
-| Kart | A track around an island, and cars to choose from | `kart`, `garage`, `chase` |
+| Empty | A small island, a camera, a light and boxes that fall | none |
+| Jump and run | An island in the morning with platforms and coins, in 2D a [level of tiles](2d.md#levels-painted-with-tiles) | `walk` or `run`, `pickup`, `counter` |
+| Shooter | An old arena in autumn, with targets | `shoot`, `bullet`, `aim` |
+| Kart | A track over an island, with spectators, a pond and a ramp, and cars to choose from | `kart`, `garage`, `chase` |
 | Flying | A runway by the sea, rings between islands, and four planes | `plane`, `hangar`, `fly_camera` |
-| Blocks | A grid to build on | `blocks`, `aim` |
-| Adventure | Two rooms, signs, gems, and a slime that [finds its way](walking.md) to the player | `sign`, `pickup`, `slime` |
-| Puzzle | Crates to push onto marks | `step`, `puzzle` |
+| Blocks | A meadow of blossom trees to build on | `blocks`, `aim` |
+| Adventure | Two walled gardens at night, with fires, signs, gems, a horse to ride in 3D, and a slime that [finds its way](walking.md) to the player | `sign`, `pickup`, `slime` |
+| Puzzle | A temple in the snow, with crates to push onto marks | `step`, `puzzle` |
+| Hybrid | A course of crates that is 3D, low poly, 2D or pixel art, all of it also in ASCII, seen from every side | `hybrid`, `walk`, `follow` |
 
 Every project is small on purpose: a scene, a player, a camera and a few short
-Lua scripts in its `scripts` folder. They are starting points, so change and
+scripts in its `scripts` folder. They are starting points, so change and
 delete what you like. [Scripting](scripting.md) explains how they work.
 
 ![Small games: a jump and run, a shooter, a kart race, a flight, blocks, an adventure and a puzzle](../website/img/docs/games.webp "What the game types make, most of them in 3D here.")
+
+![The same kinds of games in 2D: from the side with trees, hills and clouds behind, and from above with roads, paths, walls and snow](../website/img/docs/games-2d.webp "The game types in 2D. All pictures in them are taken from 3D models of the engine.")
+
+### Hybrid
+
+One world, and whoever plays decides how it looks: 3D, low poly, 2D, pixel art,
+or pictures that stand in the 3D world, painted or in pixel art. **L** changes the
+look, **V** the camera, and **T** shows whatever is seen as ASCII, made of colored letters. The buttons at the top
+do all of it, also with a finger. ASCII is remembered for the worlds with depth and for the flat ones separately:
+`ascii_3d` and `ascii_2d` of the script `hybrid` say how the game starts. There is first person, third person, from the side, from above and isometric. The flat
+worlds have those from the side and from above.
+
+![One small world in its looks side by side: 3D, low poly, 2D, pixel art and colored letters](../website/img/docs/hybrid.webp "One world in several looks, the last of them in ASCII.")
+
+[Play it in the browser](https://arealengine.com/play/hybrid/): the project `games/hybrid` adds music, a menu for
+pauses and an end to it, and every coin shows the world in another look, some of them in ASCII.
+
+The player always moves in the same 3D world, with the same collisions. The object **World** holds a group for
+everything that is seen, and `hybrid` [switches the groups off and on](scripting.md#switch-objects-off-and-on),
+together with the look of all images and the settings of the camera. All of them are loaded ahead of time, so that
+changing the look does not stop the game. To make a game of your own from it, take out
+what you do not need: delete a group, its button in **Choices** and its line in the script. As 2D, the
+project starts with the flat look, and as 3D with the camera that you choose under **Default camera**.
+
+### What is around the game
+
+Every game type has a place of its own, with its own light, sky and weather. All of it can
+be changed, and nothing in it is special to a new project:
+
+- In 3D, the island is [ground that can be shaped](terrain.md) from the folder `terrain`: press
+  **T** and pull up a hill. Trees, bushes, rocks and ruins are made [from numbers](objects.md),
+  and paths and roads follow [points that you move](landscape.md). What only decorates lies in **Scenery** in the
+  hierarchy.
+- In 2D, the ground is a [level of tiles](2d.md#levels-painted-with-tiles) that you paint on. Worlds
+  seen from above use the tiles **island**, with grass, sand, paths, roads, water, snow and walls. Everything
+  that stands on it is a picture from the folder `images`, made from one of the engine's 3D
+  models. Each has bumps for [light](2d.md) and a version in pixel art, which
+  `style.set("pixel art")` shows.
+- The player in 2D has **Sprite Moves**, which picks the pictures by how the player moves, and
+  **Sprite Foot**, so that players walk in front of a tree and behind it.
 
 The figure and the crates of 3D projects are made [from numbers](objects.md), so they
 need no files. Select **Figure** in the hierarchy to give it other clothes, hair and
@@ -244,7 +333,8 @@ Each way of looking at the game is one script on the camera:
 | `chase`, `seat` | Behind a car, and out of it |
 | `fly_camera`, `cockpit` | Behind a plane, and over its nose |
 | `switch_view` | Changes between two of them with a key |
-| `camera_2d` | Keeps the player in the picture of a 2D game |
+| `hybrid` | Changes between all of them, and how the world looks |
+| `camera_2d` | Keeps the player in the picture of a 2D game. **Lowest** stops it from going further down |
 
 ![The same kind of game from different cameras: first person, free, from the side, isometric, from above and from a driver's seat](../website/img/docs/cameras.webp "Different ways of looking at a game.")
 

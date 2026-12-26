@@ -25,6 +25,14 @@ pub(super) enum Own {
         version: u64,
         /// Moves corners, so shadows and the scene depth need it too.
         bends: bool,
+        /// Leaves out pixels by itself.
+        cuts: bool,
+        /// How many vectors it reads for every corner, see
+        /// [`Mesh::extras`](super::Mesh::extras).
+        extras: u8,
+        /// A whole program, which passes other values from corners to pixels
+        /// than those of the engine.
+        whole: bool,
     },
 }
 
@@ -33,6 +41,15 @@ pub(super) enum Blend {
     None,
     Cutout,
     Alpha,
+    /// Adds its light to what is behind it.
+    Add,
+}
+
+impl Blend {
+    /// Shows what is behind it.
+    pub fn is_see_through(self) -> bool {
+        matches!(self, Self::Alpha | Self::Add)
+    }
 }
 
 /// The parts of a material and its object that need a program of their own.
@@ -40,6 +57,10 @@ pub(super) enum Blend {
 pub(super) struct Look {
     pub surface: Surface,
     pub blend: Blend,
+    /// See-through, and still hides what lies behind it.
+    pub covers: bool,
+    /// Its own shader changes nothing about its shadow.
+    pub plain_shadow: bool,
     pub double_sided: bool,
     /// A negative scale turns triangles around.
     pub mirrored: bool,
@@ -60,17 +81,24 @@ pub(super) struct Look {
     /// Plain gray or edges only have programs of their own, so that the
     /// usual look pays nothing for them.
     pub view: ViewMode,
+    /// How far it is moved in depth: by its slope and by steps, in quarters.
+    pub offset: [i16; 2],
 }
+
+/// Offsets in depth are whole numbers, so that programs can be compared.
+const OFFSET_STEPS: f32 = 4.0;
 
 impl Look {
     pub fn new(material: &Material, own: Own, mirrored: bool, skinned: bool) -> Self {
         let blend = match (material.surface, material.transparency) {
             _ if own == Own::Broken => Blend::None,
+            (Surface::Lit, Transparency::Blend) if material.adds => Blend::Add,
             (Surface::Lit | Surface::Toon, _) if material.on_top => Blend::Alpha,
             (Surface::Water, _) | (Surface::Lit | Surface::Toon, Transparency::Blend) => {
                 Blend::Alpha
             }
             (Surface::Lit | Surface::Toon, Transparency::Cutout(_)) => Blend::Cutout,
+            _ if material.is_cut() => Blend::Cutout,
             _ => Blend::None,
         };
         let double_sided = match material.surface {
@@ -84,6 +112,8 @@ impl Look {
         Self {
             surface: material.surface,
             blend,
+            covers: material.covers && blend.is_see_through() && !material.on_top,
+            plain_shadow: material.plain_shadow,
             double_sided,
             mirrored,
             // Water and grass have movements of their own.
@@ -94,9 +124,15 @@ impl Look {
                 ),
             relief: material.surface == Surface::Ground,
             sketch: false,
-            picture: material.surface == Surface::Lit && material.unlit && blend != Blend::None,
-            on_top: material.on_top && blend == Blend::Alpha && own != Own::Broken,
+            picture: material.surface == Surface::Lit
+                && material.unlit
+                && !matches!(blend, Blend::None | Blend::Add),
+            on_top: material.on_top && blend.is_see_through() && own != Own::Broken,
             own,
+            offset: material
+                .depth_offset
+                .to_array()
+                .map(|part| (part * OFFSET_STEPS) as i16),
             view: ViewMode::Material,
         }
     }
@@ -125,6 +161,14 @@ impl Look {
         })
     }
 
+    /// How many vectors its program reads for every corner of the mesh.
+    pub fn extras(&self) -> usize {
+        match self.own {
+            Own::Shader { extras, .. } => extras as usize,
+            _ => 0,
+        }
+    }
+
     /// Whether its shader file moves the corners of the mesh.
     pub fn bends(&self) -> bool {
         matches!(self.own, Own::Shader { bends: true, .. })
@@ -140,8 +184,35 @@ impl Look {
         })
     }
 
+    /// How it casts its shadow with [`FullShadow`](super::FullShadow).
+    pub fn solid(self) -> Self {
+        let blend = match self.own {
+            Own::Shader { cuts: true, .. } => Blend::Cutout,
+            _ if self.blend.is_see_through() => Blend::None,
+            _ => self.blend,
+        };
+        Self {
+            blend,
+            covers: false,
+            on_top: false,
+            ..self
+        }
+    }
+
     /// The program for its shadow, if it has one.
     pub fn shadow(&self) -> Option<Pipeline> {
+        let parts = self.solid_parts()?;
+        if self.plain_shadow && parts.own().is_some() {
+            return Some(Pipeline::Shadow {
+                cutout: false,
+                skinned: self.skinned,
+            });
+        }
+        Some(parts)
+    }
+
+    /// What is left of it once its own shader moved it and cut into it.
+    fn solid_parts(&self) -> Option<Pipeline> {
         let solid = matches!(
             self.surface,
             Surface::Lit
@@ -153,10 +224,17 @@ impl Look {
                 | Surface::Melt
         );
         let cutout = self.blend == Blend::Cutout;
-        (solid && self.blend != Blend::Alpha).then_some(match self.own {
-            Own::Shader { version, bends } if bends || cutout => Pipeline::OwnDepth {
+        (solid && !self.blend.is_see_through()).then_some(match self.own {
+            Own::Shader {
+                version,
+                bends,
+                cuts,
+                extras,
+                ..
+            } if bends || cutout => Pipeline::OwnDepth {
                 shader: version,
-                cutout,
+                extras,
+                cutout: cutout || cuts,
                 skinned: self.skinned,
                 shadow: true,
                 objects: false,
@@ -179,7 +257,7 @@ impl Look {
                 objects,
             });
         }
-        self.shadow().map(|shadow| match shadow {
+        self.solid_parts().map(|shadow| match shadow {
             Pipeline::Shadow { cutout, skinned } => Pipeline::Depth {
                 cutout,
                 skinned,
@@ -188,11 +266,13 @@ impl Look {
             },
             Pipeline::OwnDepth {
                 shader,
+                extras,
                 cutout,
                 skinned,
                 ..
             } => Pipeline::OwnDepth {
                 shader,
+                extras,
                 cutout,
                 skinned,
                 shadow: false,
@@ -242,6 +322,7 @@ pub(super) enum Pipeline {
     OwnDepth {
         /// The version of the file.
         shader: u64,
+        extras: u8,
         cutout: bool,
         skinned: bool,
         shadow: bool,
@@ -288,6 +369,16 @@ impl Pipeline {
         }
     }
 
+    /// How many vectors it reads for every corner of a mesh, besides those that
+    /// all meshes have.
+    pub fn extras(self) -> usize {
+        match self {
+            Self::Mesh(look) if self.own().is_some() => look.extras(),
+            Self::OwnDepth { extras, .. } => extras as usize,
+            _ => 0,
+        }
+    }
+
     /// Draws into a picture of the scene, which may keep true light.
     fn is_in_scene(self) -> bool {
         match self {
@@ -308,6 +399,11 @@ impl Pipeline {
     /// Smaller programs that can stand in for this one, best first.
     fn simpler(self) -> &'static [&'static str] {
         match self {
+            // The small ones do not fit to what its corners pass on.
+            Self::Mesh(Look {
+                own: Own::Shader { whole: true, .. },
+                ..
+            }) => &[],
             Self::Mesh(look) if look.view == ViewMode::Material => match look.surface {
                 Surface::Lit | Surface::Toon => &["fs_lit_simple"],
                 Surface::Ground => &["fs_ground_simple", "fs_lit_simple"],
@@ -756,6 +852,18 @@ impl Pipelines {
         }
     }
 
+    /// Whether the last picture kept true light.
+    pub fn keeps_light(&self) -> bool {
+        self.light
+    }
+
+    /// The same for one kind of picture, whichever is drawn now.
+    pub fn warm_for(&mut self, device: &wgpu::Device, pipeline: Pipeline, light: bool) {
+        let now = std::mem::replace(&mut self.light, light);
+        self.warm(device, pipeline);
+        self.light = now;
+    }
+
     /// Chooses the kind of picture that the following programs are for.
     pub fn set_light(&mut self, device: &wgpu::Device, light: bool) {
         self.light = light;
@@ -940,6 +1048,9 @@ impl Pipelines {
             _ => Own::Shader {
                 version,
                 bends: shader.has_vertex(),
+                cuts: shader.whole.as_ref().is_some_and(|whole| whole.cuts),
+                extras: shader.whole.as_ref().map_or(0, |whole| whole.extras as u8),
+                whole: shader.whole.is_some(),
             },
         }
     }
@@ -1200,9 +1311,22 @@ impl Pipelines {
             step_mode: wgpu::VertexStepMode::Vertex,
             attributes: &heat_attributes,
         });
-        let mesh_buffers = [vertices.clone(), instances.clone()];
+        let extra_attributes = wgpu::vertex_attr_array![
+            12 => Float32x4, 13 => Float32x4, 14 => Float32x4, 15 => Float32x4
+        ];
+        let extra_count = pipeline.extras().min(extra_attributes.len());
+        let extras = (extra_count > 0).then(|| {
+            Some(wgpu::VertexBufferLayout {
+                array_stride: (extra_count * size_of::<[f32; 4]>()) as u64,
+                step_mode: wgpu::VertexStepMode::Vertex,
+                attributes: &extra_attributes[..extra_count],
+            })
+        });
+        let mut mesh_buffers = vec![vertices.clone(), instances.clone()];
+        mesh_buffers.extend(extras.clone());
         let melt_buffers = [vertices.clone(), instances.clone(), heat];
-        let skinned_buffers = [vertices, instances.clone(), bones];
+        let mut skinned_buffers = vec![vertices, instances.clone(), bones];
+        skinned_buffers.extend(extras);
         let sprite_buffers = [instances];
         let line_buffers = [lines];
 
@@ -1229,6 +1353,7 @@ impl Pipelines {
             Pipeline::Depth { objects: true, .. } | Pipeline::OwnDepth { objects: true, .. }
         );
         let cutout = matches!(pipeline, Pipeline::Mesh(look) if look.blend == Blend::Cutout);
+        let covers = matches!(pipeline, Pipeline::Mesh(look) if look.covers);
         let Parts {
             layout,
             buffers,
@@ -1246,6 +1371,7 @@ impl Pipelines {
         let fragment = simpler.or(fragment);
         let blend = match pipeline {
             Pipeline::Mesh(look) if look.blend == Blend::Alpha => Some(alpha),
+            Pipeline::Mesh(look) if look.blend == Blend::Add => Some(additive),
             Pipeline::Billboard { additive: true } => Some(additive),
             Pipeline::Sprite
             | Pipeline::Tiles
@@ -1334,11 +1460,11 @@ impl Pipelines {
             },
             depth_stencil: (!pipeline.is_screen_pass()).then(|| wgpu::DepthStencilState {
                 format: if shadow || still { SHADOW } else { DEPTH },
-                depth_write_enabled: Some(solid && pipeline != Pipeline::Sky),
+                depth_write_enabled: Some((solid || covers) && pipeline != Pipeline::Sky),
                 depth_compare: Some(match pipeline {
                     // Things that mirror are drawn twice, at the same depth.
                     Pipeline::Mesh(look) if look.on_top => wgpu::CompareFunction::Always,
-                    Pipeline::Mesh(_) if solid => wgpu::CompareFunction::LessEqual,
+                    Pipeline::Mesh(_) if solid || covers => wgpu::CompareFunction::LessEqual,
                     Pipeline::Mesh(_)
                     | Pipeline::Outline { .. }
                     | Pipeline::Shadow { .. }
@@ -1358,7 +1484,18 @@ impl Pipelines {
                         clamp: 0.0,
                     }
                 } else {
-                    Default::default()
+                    match pipeline {
+                        // Lines cannot be moved.
+                        Pipeline::Mesh(look) if look.view != ViewMode::Wire => {
+                            let [slope, steps] = look.offset.map(|part| part as f32 / OFFSET_STEPS);
+                            wgpu::DepthBiasState {
+                                constant: steps as i32,
+                                slope_scale: slope,
+                                clamp: 0.0,
+                            }
+                        }
+                        _ => Default::default(),
+                    }
                 },
             }),
             multisample: wgpu::MultisampleState {
@@ -1491,6 +1628,8 @@ mod tests {
             surface: Surface::Lit,
             own: Own::None,
             blend: Blend::None,
+            covers: false,
+            plain_shadow: false,
             double_sided: false,
             mirrored: false,
             skinned: false,
@@ -1499,6 +1638,7 @@ mod tests {
             picture: false,
             on_top: false,
             view: ViewMode::Material,
+            offset: [0, 0],
         };
         for surface in [
             Surface::Lit,
@@ -1516,6 +1656,15 @@ mod tests {
             let problems = renderer.pipelines().problems(renderer.device(), pipeline);
             assert!(problems.is_empty(), "{problems:?}");
         }
+        let own = Own::Shader {
+            version: 1,
+            bends: true,
+            cuts: false,
+            extras: 0,
+            whole: true,
+        };
+        let whole = Pipeline::Mesh(Look { own, ..look });
+        assert!(whole.simpler().is_empty(), "none of them fits");
         let problems = renderer
             .pipelines()
             .problems(renderer.device(), Pipeline::Sky);
@@ -1526,7 +1675,13 @@ mod tests {
     fn a_line_never_stays_behind_moved_corners() {
         let material = Material::lit(glam::Vec4::ONE).with_outline(glam::Vec3::ZERO, 4.0);
         let outline = |bends| {
-            let own = Own::Shader { version: 1, bends };
+            let own = Own::Shader {
+                version: 1,
+                bends,
+                cuts: false,
+                extras: 0,
+                whole: false,
+            };
             Look::new(&material, own, false, false).outline()
         };
         assert!(outline(false).is_some());

@@ -3335,6 +3335,7 @@ version = "0.5.0"
 dependencies = [
  "bevy_ecs",
  "image",
+ "js-sys",
  "lighthouse",
  "pollster",
  "real_animation",
@@ -3353,6 +3354,7 @@ dependencies = [
  "real_terrain",
  "real_ui",
  "real_vehicles",
+ "web-time",
 ]
 
 [[package]]
@@ -3574,6 +3576,7 @@ dependencies = [
  "libloading",
  "log",
  "omnilua",
+ "pollster",
  "real_engine",
  "real_scene",
  "ron",

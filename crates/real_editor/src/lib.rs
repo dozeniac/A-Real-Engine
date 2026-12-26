@@ -31,11 +31,13 @@ mod icons;
 mod inspector;
 mod interface;
 mod kinds;
+mod library;
 mod live;
 mod logo;
 mod new_model;
 mod nodes;
 mod objects;
+mod opening;
 mod overlay;
 mod panels;
 mod parts;
@@ -47,6 +49,7 @@ mod scripts;
 mod serve;
 mod shaders;
 mod shell;
+mod splash;
 mod sprites;
 mod templates;
 #[cfg(test)]
@@ -121,6 +124,8 @@ fn start(setup: fn(&mut App)) {
                 export::export(&project, target, Path::new(folder))
             })
             .map(|export| println!("{}", export.summary())),
+        // Checks the entries of the asset library and writes their pictures and list.
+        ["--library", folder, ref only @ ..] => library::build(Path::new(folder), only, setup),
         ["--updated"] => {
             let note = real_mcp::Update::read();
             let project = note.and_then(|note| note.project);

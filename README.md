@@ -12,7 +12,9 @@ writing code, and run it on Windows or in a browser.
   [arealengine.com](https://arealengine.com/#start).
 - **Work with an assistant:** an assistant such as Claude can build and play
   your game in the open editor while you watch.
-  [How that works](docs/assistant.md).
+  [How that works](docs/assistant.md). AI agents start with
+  [agents.md](https://arealengine.com/agents.md).
+- **Ask and show:** [URage on Discord](https://urage.net/discord/).
 
 The engine is young. `memory-bank/tasks.md` shows what works and what is planned.
 
@@ -68,10 +70,10 @@ sudo apt install build-essential pkg-config libasound2-dev libdbus-1-dev libudev
   [in JavaScript and TypeScript](docs/javascript.md) and [in C#](docs/csharp.md), and
   [all script functions](docs/script-api.md)
 - [Games written for three.js](docs/threejs.md), which run in the engine
-- [Scripts from Unity](docs/unity.md), most of which work as they are
 - [Games in Rust](docs/rust.md), without the editor or together with it
 - [3D models](docs/models.md), [things and figures](docs/objects.md)
 - [Landscapes](docs/landscape.md), [ground to dig in](docs/terrain.md) and [rock that melts](docs/melting.md)
+- [Cameras for screens and maps](docs/cameras.md), mirrors and portraits
 - [Figures that find their way](docs/walking.md) around walls and each other
 - [Shaders](docs/shaders.md) of your own, for liquids, glass, bullet holes and more
 - [Animation](docs/animation.md)

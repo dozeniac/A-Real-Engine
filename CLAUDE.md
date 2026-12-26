@@ -1,6 +1,6 @@
 # A Real Engine
 
-A game engine like Unity in Rust, for 2D and 3D, meant to become production
+A game engine in Rust, for 2D and 3D, meant to become production
 ready. It is for the owner's own games, and open source (MIT) for everyone else.
 Website: https://arealengine.com. Code: https://github.com/sysoutch/A-Real-Engine.
 
@@ -19,6 +19,8 @@ Website: https://arealengine.com. Code: https://github.com/sysoutch/A-Real-Engin
 - Say in simple words what was checked and what was not.
 - Never mention detailed amounts of anything on the website, in clips or in release notes, such as "19 weapons" or "23 maps".
   Say what there is without counting it.
+- Never compare with other engines, such as "Like in Unity", in the editor, the guides, the website, clips or release notes.
+  No page about another engine, and no code that runs scripts of one.
 - Commit finished work locally. Never push, publish or deploy without being asked.
 - Ask before downloading anything.
 - This repository will be public. Keep names, email addresses, server addresses
@@ -34,7 +36,8 @@ Website: https://arealengine.com. Code: https://github.com/sysoutch/A-Real-Engin
 - `real_props` makes things (crates, doors, rocks) and figures from numbers. No generated models
   come into this repository: their licenses do not allow it everywhere. The `.glb` files of the games that show things
   are written by `cargo run -p real_props --example game_models`, never by hand, then rebuild the games.
-  `cargo run -p real_props --example write -- <folder>` writes one of each kind to look at. A new kind also needs its picture for the
+  `cargo run -p real_props --example write -- <folder>` writes one of each kind to look at. Platforms of every body and topping in both looks, with their triangles:
+  `cargo run -p real_runtime --example platforms -- --shot <folder>`. A new kind also needs its picture for the
   menu: `cargo run -p real_editor -- --shot crates/real_editor/kinds kinds`.
 - `real_sprites` makes pictures from 3D models for the editor and the demos
   (desktop only). Games never contain it.
@@ -53,9 +56,14 @@ Website: https://arealengine.com. Code: https://github.com/sysoutch/A-Real-Engin
 - `.mcp.json` connects this repository's own editor. An open editor locks
   `real_editor.exe`: close it with the tool `editor_close` before building.
 - Presets for new projects are in `crates/real_editor/src/templates`, and their
-  Lua scripts in `crates/real_editor/templates/scripts`. A test makes and plays
+  scripts in `crates/real_editor/templates/scripts`, in Lua, TypeScript and C#. Change all three:
+  tests compare how they play. Those in `javascript` are made from TypeScript, never by hand:
+  `node crates/real_editor/templates/scripts/tools/javascript.mjs`. Pictures of a project made and played in each
+  language: `cargo run -p real_editor -- --shot <folder> languages`. A test makes and plays
   every combination, so add new choices to `options.rs` first. The hub
-  shows a picture of each preset: after changing what a preset makes, run
+  shows a picture of each preset (`"previews 2d-kart"` makes some of them). The pictures of 2D presets are taken from 3D models
+  (`templates/art.rs`): `cargo run -p real_editor -- --shot crates/real_editor/templates/pictures art [start of a name]`, then build
+  again. `phones` shows all presets on a phone. After changing what a preset makes, run
   `cargo run -p real_editor -- --shot crates/real_editor/previews previews`.
 - After changing `docs/`, run `node website/tools/update.mjs`.
 - The website's styles are SCSS in `website/tools/scss`, one file per part of the
@@ -77,17 +85,22 @@ cargo fmt --check
   `cargo run -p real_demos --example coin_rush -- --tour <folder> 390x844 "low poly" fingers`.
   `--cards <folder>` makes the pictures of its choice of levels, which go smaller
   into `games/coin_rush/images/level_N.jpg`.
-- The tiles of 2D levels: `python games/tools/tiles/build.py` draws the meadow into
-  `crates/real_editor/templates/tiles`. Every tool and state of painting:
+- The tiles of 2D levels: `python games/tools/tiles/build.py` draws the meadow and
+  the island (seen from above) into `crates/real_editor/templates/tiles`. Every tool and state of painting:
   `cargo run -p real_editor -- --shot <folder> tiles`, and `"tiles narrow"`, `"tiles small"`,
   `"tiles large"` for other windows. `"tiles preset"` plays the 2D jump and run in both styles.
   Speed of a map of 1000 by 1000: `cargo run -p real_tiles --example level -- --time`.
 - Objects that become sprites: `cargo run -p real_editor -- --shot <folder> flat` (menus, window, sides, palettes, put in
   their place, and all of them under a moving lamp), and `sprites` for the states of the window.
+- The asset library lies in the repository A-Real-Engine-Assets next to this one. `python games/tools/library/build.py <its folder>` writes our entries,
+  `cargo run -p real_editor -- --library <its folder> [ids]` checks them, takes their pictures and writes the list; then `update.mjs`. Its commits need the noreply
+  address of GitHub. Pictures of the tab: `cargo run -p real_editor -- --shot <folder> "library <its folder>"`, and `"library-camp <its folder>"` for the pictures of the website. `"library-systems <its folder>"` plays the systems in new projects.
+  The server gets it from GitHub every hour (`website/tools/fetch_library.sh`, installed by `assets_setup.ps1`).
 - Every ready-made interface part in every state and theme:
   `cargo run -p real_demos --example interface_parts -- --tour <folder> 390x844
   fingers`. Its scene is written by `python games/tools/interface_parts/build.py`.
   The editor's Interface tab: `cargo run -p real_editor -- --shot <folder> parts`.
+- The card while the editor starts and the loading screen of projects: `cargo run -p real_editor -- --shot <folder> opening`.
 - The sprites of the Platformer: `python crates/real_demos/tools/platformer_pictures.py`.
   The letters of Glyph Mine: `cargo run -p real_demos --example letter_pictures -- <photos>`, `python
   games/tools/glyph_mine/sheet.py <photos>`, then `build.py`. Both are also in two pictures of the front page:
@@ -127,6 +140,11 @@ cargo fmt --check
   the "web" server: `node web/check.mjs http://localhost:8080 <folder> 9451 glyph_mine`.
 - Never start several games, demos, editors or browsers with games at once, also not for
   checks and pictures: one after the other.
+- The game type Hybrid in every look with every camera: `cargo run -p real_editor -- --shot <folder> hybrid`, and `"hybrid wide"` and `"hybrid high"` for phones. The demo
+  `games/hybrid` is made of it: `--shot <folder> "hybrid project"`, then `python games/tools/hybrid/build.py <folder>`, never by hand. Its pictures: the example `hybrid`, and
+  `python website/tools/pictures.py hybrid`.
+- Swimming, climbing, riding and all gaits of the horse: `cargo run -p real_runtime --example moves -- --shot <folder>`, and
+  hands and feet that reach: the example `limbs`.
 - A hundred figures that find their way: `cargo run -p real_demos --example walkers -- --shot
   <folder>`, and `-- --measure` for how long a step takes.
 - Speed in a browser: never trust the app's built-in browser for it, which
@@ -160,7 +178,9 @@ cargo fmt --check
 - New Phosphor icons for the website: `python website/tools/icons.py <name>`.
 - The player for games exported to browsers: `web\build.ps1 -Player` writes it to
   `dist/web_player`, where an editor built from source finds it. Build it again
-  after changes to the engine.
+  after changes to the engine. It also puts .NET for browsers there (`web/dotnet` names its version), which games
+  with C# scripts bring along. How C# is reached is in `crates/real_script`: `Native.cs` and `native.rs` on computers,
+  `Browser.cs`, `browser.rs` and the editor's `web_csharp.js` in browsers. Change them together.
 - Windows installer: `installer\build.ps1` builds the programs for release and
   packs them with Inno Setup into `dist\installer` (needs
   `winget install JRSoftware.InnoSetup`). It stops if a program contains the

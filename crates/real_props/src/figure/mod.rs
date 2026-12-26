@@ -4,6 +4,7 @@ mod body;
 mod chaser;
 mod crab;
 mod field;
+mod horse;
 mod moves;
 mod person;
 mod wear;
@@ -16,6 +17,14 @@ use real_engine::prelude::*;
 use real_engine::render::{Bone, BoneWeights, Skin as Bones};
 use serde::{Deserialize, Serialize};
 
+use person::tip as person_tip;
+
+/// Where the rider of a horse sits, holds the reins and puts the right foot, on a horse
+/// as it is described, from the ground below it.
+pub const HORSE_PLACES: [Vec3; 3] = [horse::SEAT, horse::REINS, horse::STIRRUP];
+/// Where its bone "Body" is, from there too.
+pub const HORSE_BODY: Vec3 = horse::BODY;
+
 use crate::shape::Skin;
 use crate::{given, surface, Store};
 
@@ -26,10 +35,12 @@ pub enum FigureKind {
     Crab,
     /// A ball full of spikes, which rolls when it moves.
     Chaser,
+    /// With a saddle, people can ride it.
+    Horse,
 }
 
 impl FigureKind {
-    pub const ALL: [Self; 3] = [Self::Person, Self::Crab, Self::Chaser];
+    pub const ALL: [Self; 4] = [Self::Person, Self::Crab, Self::Chaser, Self::Horse];
 
     /// What people read.
     pub fn name(self) -> &'static str {
@@ -37,6 +48,7 @@ impl FigureKind {
             Self::Person => "Person",
             Self::Crab => "Crab",
             Self::Chaser => "Spiky ball",
+            Self::Horse => "Horse",
         }
     }
 }
@@ -79,8 +91,9 @@ pub enum Bag {
 /// to negative Z.
 ///
 /// An `AnimationPlayer` on the same entity moves it. Its `model` is the name of the
-/// kind. Person knows Idle, Walk, Run, Jump, Cheer, Sit and Wave, and Crab knows
-/// Idle, Walk and Snap.
+/// kind. Person knows Idle, Walk, Run, Jump, Cheer, Sit, Wave, Swim, Float,
+/// Climb and Ride, Crab knows Idle, Walk and Snap, and Horse knows Idle, Walk, Trot, Gallop,
+/// Graze and Jump.
 ///
 /// It is built when the component is inserted. To change it, insert it again:
 /// changing its fields in place does nothing.
@@ -122,6 +135,8 @@ pub struct Figure {
     pub bag_color: Vec3,
     pub eyes: Vec3,
     pub freckles: bool,
+    /// Shows a person's arms and nothing else, for views out of their own eyes.
+    pub arms_only: bool,
 }
 
 /// How a figure is read: what is missing depends on its kind.
@@ -175,6 +190,8 @@ struct FigureFile {
     eyes: Option<Vec3>,
     #[serde(deserialize_with = "given")]
     freckles: Option<bool>,
+    #[serde(deserialize_with = "given")]
+    arms_only: Option<bool>,
 }
 
 impl From<FigureFile> for Figure {
@@ -205,6 +222,7 @@ impl From<FigureFile> for Figure {
             bag_color: file.bag_color.unwrap_or(usual.bag_color),
             eyes: file.eyes.unwrap_or(usual.eyes),
             freckles: file.freckles.unwrap_or(usual.freckles),
+            arms_only: file.arms_only.unwrap_or(usual.arms_only),
         }
     }
 }
@@ -222,7 +240,10 @@ impl Figure {
             FigureKind::Person => (1.8, [0.80, 0.46, 0.30], [0.80, 0.46, 0.30]),
             FigureKind::Crab => (0.8, [0.62, 0.040, 0.022], [0.86, 0.60, 0.36]),
             FigureKind::Chaser => (1.1, [0.115, 0.030, 0.190], [0.95, 0.30, 0.025]),
+            FigureKind::Horse => (2.3, [0.340, 0.130, 0.045], [0.84, 0.80, 0.72]),
         };
+        let horse = kind == FigureKind::Horse;
+        let either = |of_horse: Vec3, usual: Vec3| if horse { of_horse } else { usual };
         Self {
             kind,
             seed: 1,
@@ -232,7 +253,10 @@ impl Figure {
             color: color.into(),
             accent: accent.into(),
             hair: Hair::Short,
-            hair_color: Vec3::new(0.070, 0.026, 0.016),
+            hair_color: either(
+                Vec3::new(0.040, 0.020, 0.014),
+                Vec3::new(0.070, 0.026, 0.016),
+            ),
             hat: Hat::None,
             hat_color: Vec3::new(0.030, 0.30, 0.34),
             shirt: Vec3::new(0.66, 0.110, 0.070),
@@ -240,14 +264,18 @@ impl Figure {
             trousers: Vec3::new(0.075, 0.085, 0.105),
             shoes: Vec3::new(0.060, 0.075, 0.095),
             boots: false,
-            vest: false,
-            vest_color: Vec3::new(0.070, 0.180, 0.110),
+            vest: horse,
+            vest_color: either(
+                Vec3::new(0.260, 0.095, 0.035),
+                Vec3::new(0.070, 0.180, 0.110),
+            ),
             scarf: false,
-            scarf_color: Vec3::new(0.86, 0.34, 0.030),
+            scarf_color: either(Vec3::new(0.085, 0.130, 0.360), Vec3::new(0.86, 0.34, 0.030)),
             bag: Bag::None,
             bag_color: Vec3::new(0.180, 0.200, 0.070),
             eyes: Vec3::new(0.210, 0.090, 0.025),
             freckles: false,
+            arms_only: false,
         }
     }
 
@@ -273,6 +301,16 @@ impl Figure {
             eyes: Vec3::new(0.045, 0.250, 0.085),
             freckles: true,
             ..self
+        }
+    }
+
+    /// Where its palm or sole is, from the bone of a forearm or shin with this name. For
+    /// hands that are closed, it is the middle of what they hold.
+    pub fn tip(&self, bone: &str) -> Option<Vec3> {
+        match (self.kind, self.arms_only) {
+            (FigureKind::Person, true) => person::grip(bone),
+            (FigureKind::Person, false) => person_tip(bone),
+            _ => None,
         }
     }
 
@@ -307,6 +345,7 @@ impl Figure {
             FigureKind::Person => person::TALL,
             FigureKind::Crab => crab::TALL,
             FigureKind::Chaser => chaser::TALL,
+            FigureKind::Horse => horse::TALL,
         };
         self.sound().height / tall
     }
@@ -316,8 +355,28 @@ impl Figure {
             FigureKind::Person => person::build(self, fine),
             FigureKind::Crab => crab::build(self, fine),
             FigureKind::Chaser => chaser::build(self, fine),
+            FigureKind::Horse => horse::build(self, fine),
         };
-        body.done(1.0)
+        let mut body = body.done(1.0);
+        if self.arms_only && self.kind == FigureKind::Person {
+            let is_arm = |bone: u16| {
+                let name = person::BONES.get(bone as usize);
+                name.is_some_and(|name| name.starts_with("Arm") || name.starts_with("Hand"))
+            };
+            for (_, mesh, weights) in &mut body {
+                keep(mesh, weights, |own| {
+                    let shares = own.bones.iter().zip(own.weights);
+                    let (mut arm, mut all) = (0, 0);
+                    for (bone, share) in shares {
+                        all += share as u32;
+                        arm += if is_arm(*bone) { share as u32 } else { 0 };
+                    }
+                    arm * 2 > all
+                });
+            }
+            body.retain(|(_, mesh, _)| !mesh.indices.is_empty());
+        }
+        body
     }
 
     fn bones(&self) -> Vec<Joint> {
@@ -336,6 +395,11 @@ impl Figure {
                 chaser::BONES.into(),
                 vec![None, None],
                 vec![chaser::MIDDLE; 2],
+            ),
+            FigureKind::Horse => (
+                horse::BONES.into(),
+                horse::parents().into(),
+                horse::joints().into(),
             ),
         };
         let all = names.into_iter().zip(parents).zip(places);
@@ -454,6 +518,7 @@ impl Figure {
             FigureKind::Person => moves::person(scale),
             FigureKind::Crab => moves::crab(scale),
             FigureKind::Chaser => Vec::new(),
+            FigureKind::Horse => moves::horse(scale),
         }
     }
 }
@@ -466,6 +531,30 @@ struct Joint {
 }
 
 type Covered = (Skin, Mesh, Vec<BoneWeights>);
+
+/// Leaves out the triangles that do not hang on the wanted bones with all corners.
+fn keep(mesh: &mut Mesh, weights: &mut Vec<BoneWeights>, wanted: impl Fn(&BoneWeights) -> bool) {
+    let mut kept = Mesh::default();
+    let mut held = Vec::new();
+    let mut known = std::collections::HashMap::new();
+    for corners in mesh.indices.chunks_exact(3) {
+        if !corners
+            .iter()
+            .all(|corner| wanted(&weights[*corner as usize]))
+        {
+            continue;
+        }
+        for corner in corners {
+            let index = *known.entry(*corner).or_insert_with(|| {
+                kept.vertices.push(mesh.vertices[*corner as usize]);
+                held.push(weights[*corner as usize]);
+                held.len() as u32 - 1
+            });
+            kept.indices.push(index);
+        }
+    }
+    (*mesh, *weights) = (kept, held);
+}
 
 fn held(bones: &[Joint], weights: Vec<BoneWeights>, scale: f32) -> Bones {
     Bones {

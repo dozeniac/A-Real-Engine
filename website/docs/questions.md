@@ -18,8 +18,8 @@ inside have licenses of their own, and an exported game comes with their texts i
 
 ## Can I make a game without writing code?
 
-Yes. Scripts can be made of [nodes that you connect with the mouse](visual-scripting.md),
-like Blueprints in Unreal. The preset **Jump and run** comes made of nodes if you want, and
+Yes. Scripts can be made of [nodes that you connect with the mouse](visual-scripting.md).
+The preset **Jump and run** comes made of nodes if you want, and
 any script of nodes can be shown as Lua or JavaScript when you are curious.
 
 ## Do I need to know Rust?
@@ -30,21 +30,13 @@ functions. But you can write a whole game in Rust if you want, or only the parts
 that have to be fast, next to scripts and scenes from the editor.
 [Games in Rust](rust.md) shows both.
 
-## Can I use my scripts from Unity?
-
-Many of them, as they are: save the C# file into the project's `scripts` folder.
-Scenes, prefabs and materials have to be made anew.
-[Scripts from Unity](unity.md) lists what works, what is different and what is
-missing. A Real Engine has no connection to Unity Technologies.
-
 ## Where do games run?
 
 On Windows, and in browsers with WebGPU or WebGL2. Android is next. Linux, macOS
 and iOS are planned, and nobody has built or tested them yet.
 
 The editor exports a finished game for Windows with one click, and for
-[browsers](projects.md#for-browsers) too. C#
-scripts do not run in browsers yet, so use Lua or JavaScript there.
+[browsers](projects.md#for-browsers) too, whichever language its scripts are in.
 
 ## Can an AI assistant make games with it?
 
@@ -104,6 +96,11 @@ connected can stay so: it waits until the editor is open again.
 project from a preset. It can be played at once.
 [Starting a project](projects.md) shows each step. To see what the engine can do
 first, [play a game in the browser](https://arealengine.com/play/glyph_mine/).
+
+## Where can I ask or show my game?
+
+On the [Discord server of URage](https://urage.net/discord/). In the editor, **URage on Discord**
+in the hub and in the **File** menu leads there too.
 
 ## Where is the source code?
 

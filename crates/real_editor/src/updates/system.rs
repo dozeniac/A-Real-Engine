@@ -188,11 +188,10 @@ fn registry(_: For, _: &str, _: &str) -> Option<String> {
     None
 }
 
-/// Only what the Windows installer installed can update itself, so nothing is
-/// ever checked elsewhere.
 #[cfg(not(windows))]
-fn sha256(_: &[u8]) -> Option<[u8; 32]> {
-    None
+fn sha256(bytes: &[u8]) -> Option<[u8; 32]> {
+    use sha2::Digest;
+    Some(sha2::Sha256::digest(bytes).into())
 }
 
 /// The time of the day here, such as 15:42.
@@ -249,12 +248,12 @@ pub fn open_page(address: &str) {
     }
 }
 
-#[cfg(all(test, windows))]
+#[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn windows_answers() {
+    fn checksums_are_right() {
         // The two examples of the standard.
         assert_eq!(
             hash_of(b"abc").unwrap(),
@@ -264,6 +263,11 @@ mod tests {
             hash_of(b"").unwrap(),
             "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_answers() {
         assert!(free_space(&std::env::temp_dir()).unwrap() > 0);
         let windows = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
         let root = registry(For::Everyone, windows, "SystemRoot").unwrap();

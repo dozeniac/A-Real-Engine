@@ -7,7 +7,7 @@
 # changes to the engine. On Windows, web\build.ps1 -Player makes the first one.
 #
 # Needs Rust from rustup. For browsers also wasm-bindgen in the version of
-# Cargo.lock, and for Windows the compiler of MinGW-w64 (mingw-w64-gcc on Arch,
+# Cargo.lock, the .NET SDK if games have C# scripts, and for Windows the compiler of MinGW-w64 (mingw-w64-gcc on Arch,
 # gcc-mingw-w64-x86-64 on Debian and Ubuntu).
 set -eu
 cd "$(dirname "$0")/.."
@@ -62,11 +62,41 @@ Install it: cargo install wasm-bindgen-cli --version $wanted --locked"
         --out-dir dist/web_player --out-name game \
         target/players/wasm32-unknown-unknown/release/real_player.wasm
     check dist/web_player/game.js dist/web_player/game_bg.wasm
+    # .NET without an SDK has the command too.
+    if [ -n "$(dotnet --list-sdks 2>/dev/null)" ]; then
+        csharp
+    else
+        echo "Without the .NET SDK, games with C# scripts cannot be exported for browsers."
+    fi
+}
+
+# .NET for browsers, for games with C# scripts, as Microsoft made it.
+csharp() {
+    dotnet restore web/dotnet/dotnet.csproj --verbosity quiet ||
+        fail ".NET for browsers could not be fetched."
+    version=$(sed -n 's/.*Version="\[\([^]]*\)\]".*/\1/p' web/dotnet/dotnet.csproj)
+    from=${NUGET_PACKAGES:-$HOME/.nuget/packages}/microsoft.netcore.app.runtime.mono.browser-wasm/$version
+    native=$from/runtimes/browser-wasm/native
+    to=dist/web_player/csharp
+    mkdir -p "$to/libraries"
+    cp "$from/LICENSE.TXT" "$from/THIRD-PARTY-NOTICES.TXT" "$native/dotnet.js" \
+        "$native/dotnet.runtime.js" "$native/dotnet.native.js" "$native/dotnet.native.wasm" "$to/"
+    cp "$native/System.Private.CoreLib.dll" "$to/libraries/"
+    for library in "$from"/runtimes/browser-wasm/lib/net10.0/*.dll; do
+        case "$library" in
+            */Microsoft.VisualBasic*) ;;
+            *) cp "$library" "$to/libraries/" ;;
+        esac
+    done
 }
 
 windows() {
     command -v x86_64-w64-mingw32-gcc >/dev/null ||
         fail "The compiler for Windows is missing: install mingw-w64-gcc (Arch) or gcc-mingw-w64-x86-64 (Debian, Ubuntu)."
+    # Lua and JavaScript are written in C, whose compiler has a flag of its own
+    # for the names of folders. The quotes are for folders with spaces.
+    export CC_SHELL_ESCAPED_FLAGS=1
+    export CFLAGS_x86_64_pc_windows_gnu="'-ffile-prefix-map=$HOME=home' '-ffile-prefix-map=$root=engine'"
     # With the libraries of the compiler inside, which Windows does not have, and
     # with room for drivers that translate shaders (see real_runtime/build.rs).
     build x86_64-pc-windows-gnu -Ctarget-feature=+crt-static -Clink-arg=-Wl,--stack,16777216

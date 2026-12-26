@@ -184,7 +184,8 @@ installer/players.sh
 Add `web` or `windows` to build only one of them. It needs Rust from
 [rustup](https://rustup.rs), `wasm-bindgen` in the version that it names, and the
 compiler for Windows: `mingw-w64-gcc` on Arch, `gcc-mingw-w64-x86-64` on Debian and
-Ubuntu.
+Ubuntu. For games with C# scripts in browsers, it also needs the .NET SDK, and fetches
+.NET for browsers.
 
 A game for Windows that was exported on Linux has the engine's gem as the icon of
 its program. Only an editor on Windows can put the game's own there.
@@ -225,7 +226,7 @@ website. Any host for plain files works, and pages like itch.io take it as a zip
 - Export into an empty folder, or into the one of the last export. An
   `index.html` that is not from an export is never replaced.
 - An editor that was built from source needs the player for browsers once:
-  `web\build.ps1 -Player`.
+  `web\build.ps1 -Player`, or on Linux `installer/players.sh web`.
 
 ### Without the window
 

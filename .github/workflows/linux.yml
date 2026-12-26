@@ -36,8 +36,10 @@ jobs:
         include:
           - part: the editor
             packages: -p real_editor
+          - part: the games
+            packages: -p real_demos
           - part: everything else
-            packages: --workspace --exclude real_editor
+            packages: --workspace --exclude real_editor --exclude real_demos
     steps:
       - uses: actions/checkout@v4
       # For sound and gamepads.
@@ -65,6 +67,10 @@ jobs:
           sudo apt-get install --yes libasound2-dev libdbus-1-dev libudev-dev pkg-config gcc-mingw-w64-x86-64
       - name: Rust
         run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown,x86_64-pc-windows-gnu
+      # Fetches .NET for browsers, for games with C# scripts.
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
       # It has to be the version in Cargo.lock.
       - name: wasm-bindgen
         run: |

@@ -15,6 +15,11 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 - The website's pictures of these four demos show it (Taskitty 279): the slides, cards, loading screens, link pictures and the guides about melting and digging. Car maker shows the kart with
   its driver, Ship maker a new view close to the helm (`00-helm`). `pictures.py small` and `docs_pictures.py melting digging` take them all; those about melting had no script before. No clip
   shows these demos. Looked at in Chrome, wide and at the size of a phone. Not checked: a real phone.
+- Why games stutter in their first seconds (Taskitty 281), measured on the live website in Chrome at the size of a phone, each picture timed by itself. Nothing was changed.
+  With WebGPU no game does, also not on a first visit (shaders that the graphics driver has never seen). Glyph Mine dips to about 60 for two seconds once.
+  With WebGL only a first visit does: a few pictures of 0.2 to 0.5 seconds within some ten seconds. Chrome translates each large program aside (2 to 9 seconds with D3DCompile), and when one
+  is done, its graphics process stands still for 0.2 to 0.45 seconds, most likely while the driver makes the program. Only smaller programs for WebGL, or waiting longer on the
+  loading screen, would help. The low numbers that started this (24 to 44 a second) came in four starts in a row and did not come back in 12 later ones, so most likely the computer was busy.
 - A test of the editor failed on GitHub after the last push: a script that was written twice at the same moment counted as unchanged. The editor now also compares the size of files.
   That this was the cause is a guess, as it never happened here.
 - The way to the Discord server of URage (Taskitty 276): a button in the hub, an entry in the **File** menu, and on the website in the opening, in Get started, in the foot of every page and in the

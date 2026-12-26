@@ -16,6 +16,8 @@ mod kind {
     pub const VERSION: u16 = 16;
 }
 
+// Only Windows can write them into a program.
+#[cfg_attr(not(windows), allow(dead_code))]
 struct Resource {
     kind: u16,
     id: u16,

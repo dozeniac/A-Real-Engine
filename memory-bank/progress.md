@@ -5,6 +5,11 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 
 ## 2026-12-26
 
+- The editor and games run on a real Linux with Wayland (SHIP-11). Wayland can name formats with 16 bits per color first, and the window took one: colors
+  were pale, and the editor stopped soon after a project was opened, when it made the picture for the hub. Windows now take a format with four bytes per pixel.
+  The editor also crashed whenever it was closed, because the clipboard outlived the connection to Wayland. Fixed.
+  Checked on Arch Linux with Hyprland and Intel graphics: the editor with and without a project, also over X11, closing it, and Coin rush in the player.
+  Not checked: other desktops and graphics cards, sound, gamepads, exports from Linux, and the same change on Windows.
 - The editor compiles for Linux again, and exports games for Linux, Windows and browsers there (SHIP-11). `installer/players.sh` builds the
   players for the last two on Linux. Windows still exports for Windows and browsers. A game
   whose name has a dot, such as "My game 1.5", finds its pack without `.exe` too. `linux.yml` builds and tests everything on Linux, apart from releases.

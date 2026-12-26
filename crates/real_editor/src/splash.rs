@@ -29,6 +29,7 @@ const WAY: f32 = 1.1;
 /// The name of the engine. `tools/wordmark.py` writes it.
 const WORDS: &[u8] = include_bytes!("wordmark.png");
 /// Something went wrong if the window is not there by then.
+#[cfg_attr(not(windows), allow(dead_code))]
 const LONGEST: Duration = Duration::from_secs(30);
 
 pub struct Splash(Arc<AtomicBool>);

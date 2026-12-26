@@ -10,13 +10,14 @@ use image::{DynamicImage, RgbaImage};
 const SIZES: [u32; 7] = [256, 64, 48, 40, 32, 24, 16];
 
 /// Kinds of resources in a Windows program.
-#[cfg(any(windows, test))]
 mod kind {
     pub const ICON: u16 = 3;
     pub const ICON_GROUP: u16 = 14;
     pub const VERSION: u16 = 16;
 }
 
+// Only Windows can write them into a program.
+#[cfg_attr(not(windows), allow(dead_code))]
 struct Resource {
     kind: u16,
     id: u16,

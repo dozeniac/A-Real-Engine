@@ -5964,6 +5964,22 @@ fn lose_on_wish(renderer: &Renderer) {
     }
 }
 
+/// The format for a window, out of those that it can show. Wayland also offers
+/// ones with 10 or 16 bits per color, and can name them first. Their colors
+/// would look pale, and [`Renderer::read`] needs four bytes per pixel.
+fn window_format(offered: &[wgpu::TextureFormat], srgb: bool) -> Option<wgpu::TextureFormat> {
+    use wgpu::TextureFormat::{Bgra8Unorm, Rgba8Unorm};
+    let usual = |format: &&wgpu::TextureFormat| {
+        matches!(format.remove_srgb_suffix(), Bgra8Unorm | Rgba8Unorm)
+    };
+    let mut usual = offered.iter().filter(usual);
+    let first = usual.clone().next();
+    usual
+        .find(|format| format.is_srgb() == srgb)
+        .or(first)
+        .copied()
+}
+
 /// The window's drawable area.
 pub struct WindowSurface {
     surface: wgpu::Surface<'static>,
@@ -5994,8 +6010,8 @@ impl WindowSurface {
             .get_default_config(&adapter, size.width.max(1), size.height.max(1))
             .ok_or("this graphics card cannot draw to the window")?;
         let formats = surface.get_capabilities(&adapter).formats;
-        if let Some(format) = formats.iter().find(|format| format.is_srgb() == srgb) {
-            config.format = *format;
+        if let Some(format) = window_format(&formats, srgb) {
+            config.format = format;
         }
         config.present_mode = wgpu::PresentMode::AutoVsync;
         surface.configure(&opened.device, &config);
@@ -6056,6 +6072,26 @@ impl WindowSurface {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn windows_get_a_format_with_four_bytes_per_pixel() {
+        use wgpu::TextureFormat::*;
+        // What Hyprland offers on an Intel card.
+        let wayland = [
+            Bgra8UnormSrgb,
+            Rgba8UnormSrgb,
+            Rgba16Float,
+            Rgba16Unorm,
+            Rgb10a2Unorm,
+            Bgra8Unorm,
+            Rgba8Unorm,
+        ];
+        assert_eq!(window_format(&wayland, false), Some(Bgra8Unorm));
+        assert_eq!(window_format(&wayland, true), Some(Bgra8UnormSrgb));
+        let few = [Rgba16Float, Rgba8UnormSrgb];
+        assert_eq!(window_format(&few, false), Some(Rgba8UnormSrgb));
+        assert_eq!(window_format(&[Rgba16Float], false), None);
+    }
 
     #[test]
     fn letters_go_by_the_display() {

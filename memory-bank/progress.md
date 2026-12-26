@@ -35,6 +35,24 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
   starts again, real phones, Firefox, Safari, macOS and Linux.
 - The editor's tests crashed now and then in NVIDIA's driver for Direct3D, which every renderer without a window started although it draws with Vulkan. Vulkan is asked
   first and alone now. The tests passed once in full since, so whether that ends the crashes is not proven. All games are built again for the website, but not uploaded.
+- The editor and games run on a real Linux with Wayland (SHIP-11). Wayland can name formats with 16 bits per color first, and the window took one: colors
+  were pale, and the editor stopped soon after a project was opened, when it made the picture for the hub. Windows now take a format with four bytes per pixel.
+  The editor also crashed whenever it was closed, because the clipboard outlived the connection to Wayland. Fixed.
+  Checked on Arch Linux with Hyprland and Intel graphics: the editor with and without a project, also over X11, closing it, Play with music and sounds, and Coin rush in the player.
+  Not checked: other desktops and graphics cards, gamepads, and the same change on Windows.
+- Exports from Linux were tried for the first time (SHIP-11), after merging `main`. `installer/players.sh` also fetches .NET for browsers, and the paths in the
+  C code of Lua and JavaScript no longer name the user's folder in the player for Windows. The library works on Linux: its checksums came from Windows only.
+  Checked: Coin rush in Lua and in C# exported for Linux and started, and for browsers and played in Chrome with WebGL. Coin rush for Windows is built with MinGW.
+  All tests of the editor and the games pass on Linux. Not checked: starting the game for Windows, WebGPU in browsers on Linux, and `linux.yml` on GitHub.
+  Known: the test `a_walker_rides_a_horse_and_gets_off` fails on Linux every time. For single steps, physics does not move the horse at all, and `ride.rs` then
+  takes its speed away.
+- Games for Linux do not name the user's folder when `installer/players.sh linux` made their player. Without it, the export says so (SHIP-11).
+- The editor compiles for Linux again, and exports games for Linux, Windows and browsers there (SHIP-11). `installer/players.sh` builds the
+  players for the last two on Linux. Windows still exports for Windows and browsers. A game
+  whose name has a dot, such as "My game 1.5", finds its pack without `.exe` too. `linux.yml` builds and tests everything on Linux, apart from releases.
+  Checked: the types of all code for Linux from a Windows computer, exporting on Windows, and Coin rush in a browser with a player that
+  `players.sh` built. Not checked: the player for Windows built with MinGW, linking, the window, sound, gamepads and an
+  exported game on a real Linux, and the pages of the website for the changed guides. Not done: a setup, updates, and the game's own icon in programs for Windows that were exported on Linux.
 - Hands and feet that reach (IK) in the games that did not have them (Taskitty 277, GAME-16). The hero of Coin rush stands on slopes in all three languages. Gem digger and Meltdown show the
   player's own arms, which hold the pickaxe and the weapons. In Car maker someone sits in the kart and turns its wheel, and in Ship maker someone stands at the helm (`makers/crew.rs`).
   New for it: `arms_only` of a Figure leaves only sleeves and closed hands, finer than usual (`grip` in `figure/person.rs`), `Car::seat`, `Ship::helm`, and `real_runtime::people` for

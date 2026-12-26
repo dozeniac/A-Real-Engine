@@ -32,10 +32,11 @@ that have to be fast, next to scripts and scenes from the editor.
 
 ## Where do games run?
 
-On Windows, and in browsers with WebGPU or WebGL2. Android is next. Linux, macOS
+On Windows, and in browsers with WebGPU or WebGL2. On Linux, the engine is built
+from source, and that is new and little tested. Android is next. macOS
 and iOS are planned, and nobody has built or tested them yet.
 
-The editor exports a finished game for Windows with one click, and for
+The editor exports a finished game for the system it runs on with one click, and for
 [browsers](projects.md#for-browsers) too, whichever language its scripts are in.
 
 ## Can an AI assistant make games with it?

@@ -9,7 +9,13 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
   were pale, and the editor stopped soon after a project was opened, when it made the picture for the hub. Windows now take a format with four bytes per pixel.
   The editor also crashed whenever it was closed, because the clipboard outlived the connection to Wayland. Fixed.
   Checked on Arch Linux with Hyprland and Intel graphics: the editor with and without a project, also over X11, closing it, and Coin rush in the player.
-  Not checked: other desktops and graphics cards, sound, gamepads, exports from Linux, and the same change on Windows.
+  Not checked: other desktops and graphics cards, sound, gamepads, and the same change on Windows.
+- Exports from Linux were tried for the first time (SHIP-11), after merging `main`. `installer/players.sh` also fetches .NET for browsers, and the paths in the
+  C code of Lua and JavaScript no longer name the user's folder in the player for Windows. The library works on Linux: its checksums came from Windows only.
+  Checked: Coin rush in Lua and in C# exported for Linux and started, and for browsers and played in Chrome with WebGL. Coin rush for Windows is built with MinGW.
+  All tests of the editor and the games pass on Linux. Not checked: starting the game for Windows, WebGPU in browsers on Linux, and `linux.yml` on GitHub.
+  Known: the test `a_walker_rides_a_horse_and_gets_off` fails on Linux every time. For single steps, physics does not move the horse at all, and `ride.rs` then
+  takes its speed away. A game exported by an editor that was built from source on Linux names the user's folder in its program.
 - The editor compiles for Linux again, and exports games for Linux, Windows and browsers there (SHIP-11). `installer/players.sh` builds the
   players for the last two on Linux. Windows still exports for Windows and browsers. A game
   whose name has a dot, such as "My game 1.5", finds its pack without `.exe` too. `linux.yml` builds and tests everything on Linux, apart from releases.

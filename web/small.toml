@@ -1,0 +1,57 @@
+# How programs for browsers are built, for build.ps1 and installer/players.sh. Players
+# download them, so they should be small. What takes no noticeable time while a game
+# runs is built for size, and the rest for speed. Link-time optimization saves a
+# little more, but takes minutes longer.
+[profile.release]
+codegen-units = 1
+
+[profile.release.package.real_nav]
+opt-level = "s"
+
+[profile.release.package.real_paths]
+opt-level = "s"
+
+[profile.release.package.real_plants]
+opt-level = "s"
+
+[profile.release.package.real_props]
+opt-level = "s"
+
+[profile.release.package.real_runtime]
+opt-level = "s"
+
+[profile.release.package.real_scene]
+opt-level = "s"
+
+[profile.release.package.real_script]
+opt-level = "s"
+
+[profile.release.package.real_tiles]
+opt-level = "s"
+
+[profile.release.package.real_ui]
+opt-level = "s"
+
+[profile.release.package.real_vehicles]
+opt-level = "s"
+
+[profile.release.package.cosmic-text]
+opt-level = "s"
+
+[profile.release.package.harfrust]
+opt-level = "s"
+
+[profile.release.package.naga]
+opt-level = "s"
+
+[profile.release.package.read-fonts]
+opt-level = "s"
+
+[profile.release.package.ron]
+opt-level = "s"
+
+[profile.release.package.serde_json]
+opt-level = "s"
+
+[profile.release.package.skrifa]
+opt-level = "s"

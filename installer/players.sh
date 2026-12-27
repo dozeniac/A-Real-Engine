@@ -39,7 +39,10 @@ build() {
         flags="$flags$(printf '\037')$flag"
     done
     library "$system"
-    CARGO_ENCODED_RUSTFLAGS="$flags" cargo build --locked --release -p real_runtime \
+    small=
+    [ "$system" != wasm32-unknown-unknown ] || small="--config web/small.toml"
+    # shellcheck disable=SC2086 # two words, or none
+    CARGO_ENCODED_RUSTFLAGS="$flags" cargo build $small --locked --release -p real_runtime \
         --bin real_player --target "$system" --target-dir target/players
 }
 

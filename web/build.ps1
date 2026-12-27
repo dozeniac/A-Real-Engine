@@ -7,13 +7,8 @@
 param([string[]]$Example = 'shaders', [string]$Package = 'real_engine', [int]$Jobs = 8, [switch]$Player)
 $root = Split-Path $PSScriptRoot
 $target = Join-Path $root 'target\web'
-# Players download this, so it should be small. What takes no noticeable time while a
-# game runs is built for size, and the rest for speed. Link-time optimization saves
-# a little more, but takes minutes longer.
-$slim = 'real_nav', 'real_paths', 'real_plants', 'real_props', 'real_runtime', 'real_scene', 'real_script', 'real_tiles',
-    'real_ui', 'real_vehicles', 'cosmic-text', 'harfrust', 'naga', 'read-fonts', 'ron', 'serde_json', 'skrifa'
-$small = @('--config', 'profile.release.codegen-units=1')
-foreach ($name in $slim) { $small += '--config', "profile.release.package.$name.opt-level='s'" }
+# Players download this, so it is built to be small.
+$small = '--config', (Join-Path $PSScriptRoot 'small.toml')
 Push-Location $root
 if ($Player) {
     try {

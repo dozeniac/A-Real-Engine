@@ -1,7 +1,8 @@
 ## What is new in 0.6.0
 
 **Play together**
-- Games over the network: one player is the host, friends join with a code, on Windows, Linux and in browsers
+- Games over the network: one player is the host, and friends join from Windows, Linux or a browser
+- In the same house they join with the address of the host. For the internet and for browsers, you run a small lobby program on a server
 - Try it alone: the editor opens more windows for more players, with a network as slow as you like
 
 **The editor**
@@ -25,7 +26,7 @@
 - The editor runs on Linux, and exports games for Linux, Windows and browsers
 
 **Changed**
-- C# scripts use the names of A Real Engine only. Scripts written for other engines have to be translated
+- C# scripts use the names of A Real Engine only
 - The Melt Gun is no longer built in. Add it from the library
 
 ## Installing

@@ -98,6 +98,17 @@
   the owner, who signs `latest.json` by hand for each release. The second needs a small library or Windows' own functions,
   and a plan for a lost key.
 
+## Static batching happens while the game runs, not on export
+
+- Nobody has to mark what is static, and what scripts make takes part too. A look every half a second finds what did not
+  move; one group is joined per picture, which takes about a millisecond. Parts keep their components and are only not
+  drawn (`Joined`), so a group can come apart in the same picture in which a part moves.
+- A group is made only if it stands for at least three calls. Copies of one mesh share a call across the whole scene, and
+  a large group is drawn into more shadow maps: with less, Hybrid and Coin rush had more calls than before.
+- Large parts still hide what is behind them, because joined meshes have too many triangles for that.
+- Leaves that sway stay out: they swing around the foot of their own plant.
+- Off in the editor's world, where every object is about to be changed. `Culling::joined` turns it off for measuring.
+
 ## Conventions
 
 - Right-handed, Y up, meters, radians. 3D cameras look down -Z.

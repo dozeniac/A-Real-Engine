@@ -1,5 +1,6 @@
 //! Models: which of their versions show, and what is drawn of them.
 
+use super::scene::Hiding;
 use super::*;
 
 /// The models that a camera sees, sorted by how they are drawn.
@@ -30,10 +31,36 @@ impl Shared<'_> {
         for model in models.iter().filter(|model| sight.shows(model.layers)) {
             candidates.extend(self.candidate(work, sight, model, &mut occluders));
         }
+        if self.hiding && sight.camera.sky {
+            let hiding = self.scene.hiding.iter();
+            occluders.extend(hiding.filter_map(|part| self.hidden_by(sight, part)));
+        }
         let meshes = |mesh| self.meshes.versioned(mesh);
         work.hides =
             !occluders.is_empty() && work.hidden.draw(sight.clip, self.size, occluders, meshes);
         self.sort_out(work, sight, candidates)
+    }
+
+    /// A part of a joined mesh as something to hide others.
+    fn hidden_by(&self, sight: &Sight, part: &Hiding) -> Option<Occluder> {
+        // The version for far away can be smaller than the full one.
+        let away = part.matrix.w_axis.truncate().distance(sight.position);
+        let is_lighter = |low: LowPoly| low.shown(away, &self.quality);
+        if self.versions.low_poly || part.low_poly.is_some_and(is_lighter) {
+            return None;
+        }
+        let mesh = self.versions.shown(&part.renderer);
+        let shape = self.renderer.meshes.get(&mesh)?;
+        let center = part.matrix.transform_point3(shape.center);
+        let radius = shape.radius * largest_scale(&part.matrix);
+        let occluder = Occluder {
+            mesh,
+            matrix: part.matrix,
+            double_sided: self.materials.get(part.renderer.material)?.double_sided,
+            apparent: radius / center.distance(sight.position).max(0.01),
+            triangles: shape.count as usize / 3,
+        };
+        (occluder.is_useful() && sight.seen.touches(center, radius)).then_some(occluder)
     }
 
     fn is_there(&self, renderer: &MeshRenderer) -> bool {
@@ -205,7 +232,8 @@ impl Shared<'_> {
                     && look.surface != Surface::Grass
                     && !look.bends()
                     && !look.skinned
-                    && !model.always;
+                    && !model.always
+                    && !model.joined;
                 let occluder = Occluder {
                     mesh: full,
                     matrix: *matrix,

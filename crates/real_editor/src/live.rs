@@ -30,6 +30,11 @@ impl Live {
     pub fn new(setup: fn(&mut App)) -> Self {
         let mut app = App::new();
         app.insert_resource(Audio::silent());
+        // Every object is about to be changed, and each one is asked for by itself.
+        app.insert_resource(Culling {
+            joined: false,
+            ..Default::default()
+        });
         Self::with(app, setup)
     }
 

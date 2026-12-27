@@ -151,6 +151,8 @@ pub(super) struct Model {
     pub(super) exact: bool,
     /// See [`AlwaysDrawn`].
     pub(super) always: bool,
+    /// A joined mesh leaves it to its parts to hide what is behind them.
+    pub(super) joined: bool,
     /// Where its bones start.
     pub(super) bones: Option<u32>,
     pub(super) layers: u32,

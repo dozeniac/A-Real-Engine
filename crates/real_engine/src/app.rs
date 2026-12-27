@@ -133,6 +133,10 @@ impl App {
         );
         app.add_systems(Stage::PostUpdate, leave_trails.after(EngineSet::Transforms));
         app.world.init_resource::<StandingParts>();
+        app.add_systems(
+            Stage::PostUpdate,
+            crate::render::joined::join_still.after(EngineSet::Transforms),
+        );
         app.add_systems(Stage::PostUpdate, dress_standing_sprites);
         app.add_systems(Stage::PostUpdate, tune_quality);
         app

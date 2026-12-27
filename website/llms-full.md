@@ -4322,6 +4322,14 @@ What matters stays:
 Many copies of one mesh, such as a fence, are drawn together already. Clean up
 one of them and use it often, instead of joining all.
 
+Different things that stand still are joined by the game itself while it runs, which is
+called static batching. If neighbors share a material, or their materials differ only in
+color, the graphics card gets one draw call for all of them. There is nothing to
+set: as soon as one of them moves, changes or is hidden, it is drawn on its own again, and
+scripts and physics notice nothing of it. So give things that look alike the same
+material, and leave out differences that nobody sees. Leaves that sway in the wind, glass, and things with a
+tint or a shader of their own are not joined.
+
 The built-in cars, ships and planes are cleaned by
 themselves, in the background while the game runs. In a browser they are not.
 

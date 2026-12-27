@@ -1316,6 +1316,9 @@ pub struct Culling {
     /// Shadows of things that stand still, which are kept from picture to
     /// picture.
     pub shadows: bool,
+    /// Draw calls: different things that stand still and share a material are
+    /// joined into one mesh (static batching), until one of them moves.
+    pub joined: bool,
 }
 
 impl Default for Culling {
@@ -1325,6 +1328,7 @@ impl Default for Culling {
             pieces: true,
             steps: true,
             shadows: true,
+            joined: true,
         }
     }
 }
@@ -1934,7 +1938,9 @@ impl LowPoly {
 /// The triangles of everything in the scene, in view or not, as the style shows
 /// it.
 pub fn all_triangles(world: &mut World) -> u64 {
-    let mut objects = world.query::<(&MeshRenderer, Option<&LowPoly>)>();
+    // What is joined counts as what it was joined into.
+    let mut objects =
+        world.query_filtered::<(&MeshRenderer, Option<&LowPoly>), Without<super::joined::Joined>>();
     let sprites = world.query::<&Sprite>().iter(world).count();
     let billboards = world.resource::<super::Billboards>().0.len();
     let low_poly = world.get_resource::<ArtStyle>() == Some(&ArtStyle::LowPoly);

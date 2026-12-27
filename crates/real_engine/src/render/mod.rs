@@ -10,6 +10,7 @@ mod culling;
 mod decode;
 mod filled;
 mod gpu;
+pub(crate) mod joined;
 mod lamps;
 mod light_2d;
 mod mesh;

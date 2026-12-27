@@ -3,6 +3,7 @@
 use super::blocks::Family;
 use super::*;
 use crate::prelude::*;
+use bevy_ecs::entity_disabling::Disabled;
 
 const SIZE: u32 = 128;
 
@@ -1295,4 +1296,104 @@ fn a_picture_made_of_letters_keeps_its_colors_and_shows_dots() {
     );
     assert!(most > least + 60, "no letters: {least} to {most}");
     assert!(letters.iter().all(|now| now[0] > now[1] * 2), "{letters:?}");
+}
+
+#[test]
+fn still_things_are_joined_and_look_the_same() {
+    /// Seconds, longer than anything waits to be joined again.
+    const LONG: f32 = 32.0;
+    let Some(mut renderer) = renderer(false) else {
+        return;
+    };
+    let mut app = world(Look::default());
+    app.world.spawn((
+        DirectionalLight::default(),
+        Transform::default().looking_at(Vec3::new(-0.5, -0.7, -0.4), Vec3::Y),
+    ));
+    // Simpler versions of meshes come from another thread, at any time.
+    let culling = Culling {
+        steps: false,
+        ..Default::default()
+    };
+    app.world.insert_resource(culling);
+    let mut parts = Vec::new();
+    let mut shapes = Vec::new();
+    for at in 0..12 {
+        let shape = match at % 3 {
+            0 => Mesh::cuboid(Vec3::new(1.0, 0.5 + at as f32 * 0.05, 0.8)),
+            1 => Mesh::sphere(0.4 + at as f32 * 0.02),
+            _ => Mesh::cuboid(Vec3::new(0.3, 1.0, 0.4 + at as f32 * 0.03)),
+        };
+        // Some have a color of their own.
+        let color = [Vec4::ONE, Vec4::new(0.9, 0.6, 0.4, 1.0)][at / 2 % 2];
+        let mesh = app.world.resource_mut::<Assets<Mesh>>().add(shape);
+        let mut materials = app.world.resource_mut::<Assets<Material>>();
+        let material = materials.add(Material::lit(color));
+        let mut place =
+            Transform::from_xyz((at % 4) as f32 * 1.4 + 0.3, (at / 4) as f32 * 1.4, 0.5);
+        place.rotation = Quat::from_rotation_y(at as f32);
+        // One is turned inside out, as in a mirror.
+        if at == 3 {
+            place.scale = Vec3::new(-1.2, 0.8, 1.0);
+        }
+        parts.push(
+            app.world
+                .spawn((MeshRenderer { mesh, material }, place))
+                .id(),
+        );
+        shapes.push(mesh);
+    }
+    let mut compare = |app: &mut App, seconds: f32, joined: bool, what: &str| {
+        let ticks = (seconds * 10.0) as u32;
+        (0..ticks).for_each(|_| app.tick(0.1));
+        let now = picture(&mut renderer, app);
+        let draws = app.world.resource::<FrameStats>().draws;
+        app.world.insert_resource(Culling {
+            joined: false,
+            ..culling
+        });
+        app.tick(0.0);
+        let apart = picture(&mut renderer, app);
+        let all = app.world.resource::<FrameStats>().draws;
+        app.world.insert_resource(culling);
+        let far = now.rgba.iter().zip(&apart.rgba);
+        let far = far.map(|(a, b)| a.abs_diff(*b)).max().unwrap();
+        assert!(far <= 3, "{what}: colors are {far} apart");
+        assert_eq!(
+            draws < all,
+            joined,
+            "{what}: {draws} calls instead of {all}"
+        );
+        apart
+    };
+    let first = compare(&mut app, 2.0, true, "standing still");
+    // The very next picture already shows what changed.
+    let mut place = app.world.get_mut::<Transform>(parts[5]).unwrap();
+    place.translation.y += 0.7;
+    // Being switched off by `compare` takes them apart, so they are joined before.
+    let moved = compare(&mut app, 0.1, false, "after moving");
+    assert!(moved.rgba != first.rgba);
+    type Change<'a> = &'a dyn Fn(&mut World);
+    let changes: [(&str, Change); 4] = [
+        ("moved", &|world| {
+            world.get_mut::<Transform>(parts[1]).unwrap().translation.x -= 0.5;
+        }),
+        ("hidden", &|world| {
+            world.entity_mut(parts[2]).insert(Disabled);
+        }),
+        ("gone", &|world| {
+            world.despawn(parts[4]);
+        }),
+        ("another shape", &|world| {
+            let mut meshes = world.resource_mut::<Assets<Mesh>>();
+            meshes.set(shapes[8], Mesh::cuboid(Vec3::splat(1.3)));
+        }),
+    ];
+    for (what, change) in changes {
+        let before = compare(&mut app, LONG, true, what);
+        (0..LONG as u32 * 10).for_each(|_| app.tick(0.1));
+        change(&mut app.world);
+        let after = compare(&mut app, 0.1, false, what);
+        assert!(before.rgba != after.rgba, "{what} is not to be seen");
+    }
 }

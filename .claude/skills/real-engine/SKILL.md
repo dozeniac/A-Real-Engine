@@ -447,7 +447,7 @@ not in the world. They have no `position` of the world.
   parts meet, and makes one mesh for each material. Use it on things built from many shapes, and first with
   `only_look: true`, which changes nothing and gives the numbers. Parts with a
   body, a script or another component stay objects of their own, and the original
-  is kept. Copies of one mesh are drawn together already: clean one, do not join
+  is kept. Different things that stand still are joined by the running game if their materials are the same or differ only in color. Copies of one mesh are drawn together already: clean one, do not join
   all. `closed: true` is for 3D printing, melting and other programs.
 - Ground, walls and platforms of a level from the side or from above are tiles, not many
   sprites. See the next part.
@@ -532,8 +532,8 @@ not in the world. They have no `position` of the world.
   `quality.set_part("shadows", "off")`, `quality.textures("half")` and `quality.auto(true)`,
   which makes the picture cheaper by itself while a game is slow.
 - The engine does by itself: simpler versions of models far away, leaving out what is behind
-  something else or outside of the picture, drawing equal things together, and keeping the
-  shadows of things that stand still. Do not write scripts for that.
+  something else or outside of the picture, drawing equal things together, joining
+  different ones that stand still, and keeping their shadows. Do not write scripts for that.
 - What helps: the same model and material many times instead of many different ones, `destroy`
   for what is no longer needed, such as bullets, and no searching for objects in every frame:
   find them once in `start`.

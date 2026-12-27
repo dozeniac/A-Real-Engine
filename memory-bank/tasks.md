@@ -92,7 +92,7 @@ After that, when a game needs it: impostors and baked light (REND-24), phones.
   - [x] REND-31 Settings for each part of the picture, antialiasing among them
   - [x] REND-30 Compressed textures (BC on desktop, ASTC and ETC on phones): a quarter of the memory
   - [x] REND-31 Smaller meshes: 16 bit indices, packed normals, order that suits the graphics card's cache (`render/packed.rs`)
-  - [ ] REND-32 Things that stand still joined into one mesh when a game is exported
+  - [x] REND-32 Things that stand still joined into one mesh, while the game runs (static batching, `render/joined.rs`, Taskitty 120)
   - [x] REND-33 Light that bounces off things that stand still (`BouncedLight`, `render/bounce`): a grid that things that move are lit by too (Taskitty 289)
   - [x] REND-44 Light in the air: beams of the sun and of lamps (`air_light`, Taskitty 289)
   - [x] REND-45 A camera like a real one: lens blur, eyes that adapt, light through thin things (Taskitty 289)

@@ -203,6 +203,7 @@ fn main() {
             pieces: name != WHOLE_MESHES,
             steps: name != ALL_TRIANGLES,
             shadows: name != SHADOWS_ANEW,
+            joined: true,
         });
         let mut suns = app.world.query::<&mut DirectionalLight>();
         for mut sun in suns.iter_mut(&mut app.world) {
@@ -251,6 +252,7 @@ fn main() {
                 pieces: on,
                 steps: false,
                 shadows: on,
+                joined: true,
             });
             renderer
                 .capture(&mut app.world, SIZE.0, SIZE.1)

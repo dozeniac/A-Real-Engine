@@ -3,6 +3,21 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-27: Things that stand still are joined (static batching)
+
+- Taskitty 120, REND-32, `render/joined.rs`. Why it is made this way is in `decisions.md`.
+- Measured with `cargo run -p real_runtime --example joined -- <project> [folder] [scene]`, which compares both ways: a town of
+  different things needs half the draw calls (4001, then 2119; a picture takes 3.5 ms instead of 5.1), Quiet room a third (440, then 157).
+  Coin rush, Hybrid and Meltdown stay as they were: they mostly show copies, plants and ground.
+- Checked: a test compares pictures joined and apart while parts move, are hidden, go away and change shape. Pictures of the
+  games differ in at most 0.4 % of the pixels. Not checked: phones, and browsers until the games are built again.
+
+## 2026-12-27: Linux on the website
+
+- Taskitty 313. Both download buttons have "Build it on Linux" beside them, and Common questions says how. The table of platforms and the pages
+  for agents no longer say that Linux does not work. A ready download for Linux is Taskitty 312, for 0.6.0.
+- Checked in Chrome at 430, 1280 and 1920. Not deployed yet.
+
 ## 2026-12-27: Small fixes for 0.6.0
 
 - Sprites made from sprites and tilemaps keep their normal maps (Taskitty 230). `real_sprites` lights the picture with 2D suns from four sides, so turned and mirrored tiles are right too. The source now also reads `x_normal.png` of its images, which nothing names.

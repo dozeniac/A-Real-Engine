@@ -169,8 +169,9 @@ impl BounceScene {
     /// will be elsewhere later.
     pub fn new(world: &mut World, moves: impl Fn(&World, Entity) -> bool) -> Self {
         let mut found = Vec::new();
-        let mut all =
-            world.query_filtered::<(Entity, &MeshRenderer, &GlobalTransform), Without<Disabled>>();
+        // Those that are joined into one are there on their own too.
+        type Alone = (Without<Disabled>, Without<crate::render::joined::Whole>);
+        let mut all = world.query_filtered::<(Entity, &MeshRenderer, &GlobalTransform), Alone>();
         for (entity, renderer, place) in all.iter(world) {
             if !moves(world, entity) {
                 found.push((*renderer, place.0));

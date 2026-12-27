@@ -1,6 +1,7 @@
 //! What is in the world for a picture, read once for all of its cameras.
 
 use super::*;
+use crate::render::joined::{Joined, Whole};
 
 /// A camera with its place, its own light, and which layers it sees.
 pub(super) type Seer = (Camera, Mat4, Option<PlainLight>, u32);
@@ -11,6 +12,8 @@ pub(super) struct Scene {
     pub suns: Vec<((DirectionalLight, Mat4), u32)>,
     pub lamps: Vec<(Lamp, u32)>,
     pub models: Vec<Model>,
+    /// Parts of joined meshes, which are not drawn but hide what is behind them.
+    pub hiding: Vec<Hiding>,
     /// The bones of some of the models.
     skinned: Skinned,
     /// What plants and water react to, with a radius each.
@@ -19,6 +22,23 @@ pub(super) struct Scene {
     pub sprites: Vec<(Sprite, f32, Mat4, u32)>,
     pub tiles: Vec<(TileBlock, Mat4, u32)>,
     pub flat: Lights2d,
+}
+
+pub(super) struct Hiding {
+    pub renderer: MeshRenderer,
+    pub low_poly: Option<LowPoly>,
+    pub matrix: Mat4,
+}
+
+fn read_hiding(world: &mut World) -> Vec<Hiding> {
+    let mut parts = world.query::<(&Joined, &MeshRenderer, Option<&LowPoly>, &GlobalTransform)>();
+    let parts = parts.iter(world).filter(|(joined, ..)| joined.hides);
+    let hiding = parts.map(|(_, renderer, low_poly, place)| Hiding {
+        renderer: *renderer,
+        low_poly: low_poly.copied(),
+        matrix: place.0,
+    });
+    hiding.collect()
 }
 
 /// The bones of models, by the numbers of those.
@@ -41,6 +61,7 @@ fn read_models(world: &mut World, seen_layers: u32) -> (Vec<Model>, Skinned) {
             Option<&'a FullShadow>,
             Option<&'a AllTriangles>,
             Option<&'a AlwaysDrawn>,
+            Has<Whole>,
         ),
         Option<&'a Layers>,
         Option<&'a DrawOrder>,
@@ -53,10 +74,10 @@ fn read_models(world: &mut World, seen_layers: u32) -> (Vec<Model>, Skinned) {
         bones,
         values,
         tint,
-        (no_shadow, only_shadow, full_shadow, exact, always),
+        (no_shadow, only_shadow, full_shadow, exact, always, joined),
         layers,
         order,
-    ) in world.query::<Shown>().iter(world)
+    ) in world.query_filtered::<Shown, Without<Joined>>().iter(world)
     {
         if layers_of(layers) & seen_layers == 0 {
             continue;
@@ -76,6 +97,7 @@ fn read_models(world: &mut World, seen_layers: u32) -> (Vec<Model>, Skinned) {
             unseen: only_shadow.is_some(),
             exact: exact.is_some(),
             always: always.is_some(),
+            joined,
             bones: None,
             layers: layers_of(layers),
             order: order.map_or(0, |order| order.0),
@@ -120,6 +142,7 @@ fn add_standing(
             unseen: only_shadow.is_some(),
             exact: true,
             always: false,
+            joined: false,
             bones: None,
             layers: layers_of(layers),
             order: 0,
@@ -224,6 +247,7 @@ impl Scene {
             suns,
             lamps,
             models,
+            hiding: read_hiding(world),
             skinned,
             presences,
             sprites,

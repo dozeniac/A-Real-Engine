@@ -190,7 +190,7 @@ called `My game`, without an ending, and has no icon of its own.
 
 - Pack the folder as `.tar.gz` to give it away. That keeps the program startable,
   which some programs for `.zip` do not.
-- An editor that was built from source needs the player next to it:
+- The downloaded editor has all it needs. One that was built from source needs the player next to it:
   `cargo build --release -p real_editor -p real_runtime` makes both. That player contains the
   names of your folders, and so your user name. For a game to give away, run
   `installer/players.sh linux` first, and again after changes to the engine.
@@ -198,8 +198,8 @@ called `My game`, without an ending, and has no icon of its own.
 
 ### Exporting on Linux
 
-An editor on Linux exports for Linux, Windows and browsers. The players for games
-to give away are built once, and again after changes to the engine:
+An editor on Linux exports for Linux, Windows and browsers. The downloaded one brings the players for
+all three. For an editor that was built from source, they are built once, and again after changes to the engine:
 
 ```
 installer/players.sh
@@ -7450,8 +7450,7 @@ roads that are ready to use. It is small enough to read.
 
 ## What is missing?
 
-The engine is young. There are no apps for phones, no games over the network, and
-no setup for Linux.
+The engine is young. There are no apps for phones and no games over the network.
 
 ## What does the editor need?
 
@@ -7460,9 +7459,21 @@ need the .NET SDK 10.
 
 ## How do I get it on Linux?
 
-There is no setup for Linux yet: you build the engine from its source code. This is new and
-little tested, so tell us what does not work. Install [Rust](https://rustup.rs) and what
-the build needs:
+Versions from 0.6.0 on come with a package for 64-bit Linux, on the page of the
+[newest release](https://github.com/sysoutch/A-Real-Engine/releases/latest). It needs a system
+from about 2022 or newer, such as Ubuntu 22.04. Unpack it and start the editor:
+
+```
+tar xzf a-real-engine-*-linux-x86_64.tar.gz
+cd a-real-engine
+./real_editor
+```
+
+`./menu.sh` puts it into the menu of your desktop. For a newer version, unpack its package over the
+folder. `README.txt` in it names the libraries that it needs, which most desktops have. Linux is new and
+little tested, so tell us what does not work.
+
+You can also build the engine from its source code. Install [Rust](https://rustup.rs) and what the build needs:
 
 ```
 # Debian and Ubuntu

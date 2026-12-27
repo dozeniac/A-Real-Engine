@@ -35,7 +35,7 @@ Decided on 2026-12-22, see `decisions.md`. Each block is needed by the next.
 4. **JavaScript and TypeScript scripts** (GAME-13), done.
 5. **Custom shaders** (REND-15), done.
 6. **Bottlefield slice** (DEMO-4).
-7. **Networking** in Bottlefield's shape.
+7. **Networking** in Bottlefield's shape. The plan: `networking.md`.
 
 After that, when a game needs it: impostors and baked light (REND-24), phones.
 

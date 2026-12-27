@@ -554,7 +554,8 @@ document.addEventListener("click", async (event) => {
   try {
     const answer = await fetch("https://api.github.com/repos/sysoutch/A-Real-Engine/releases/latest", { signal: AbortSignal.timeout(3000) });
     const { assets } = await answer.json();
-    const setup = assets.find(({ name }) => /^a-real-engine-[\d.]+-setup\.exe$/.test(name));
+    const wanted = link.dataset.setup === "linux" ? /^a-real-engine-[\d.]+-linux-x86_64\.tar\.gz$/ : /^a-real-engine-[\d.]+-setup\.exe$/;
+    const setup = assets.find(({ name }) => wanted.test(name));
     if (setup?.browser_download_url.startsWith("https://github.com/sysoutch/A-Real-Engine/releases/download/")) address = setup.browser_download_url;
   } catch { /* The known one is good enough. */ }
   location.assign(address);

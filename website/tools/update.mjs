@@ -530,6 +530,9 @@ function newsIn(notes) {
   return kept.map(({ text }) => (text.length > 160 ? `${text.slice(0, 158).replace(/\s+\S*$/, "")}…` : text));
 }
 
+/** The package for Linux, which releases have since 0.6.0. */
+const linuxFile = (version) => `a-real-engine-${version}-linux-x86_64.tar.gz`;
+
 async function newestRelease() {
   try {
     const answer = await fetch(releases, {
@@ -540,8 +543,9 @@ async function newestRelease() {
     const found = await answer.json();
     const setup = found.assets.find((asset) => /^a-real-engine-[\d.]+-setup\.exe$/.test(asset.name));
     const version = found.tag_name.replace(/^v/, "");
+    const linux = found.assets.some((asset) => asset.name === linuxFile(version));
     if (!setup || !/^\d+(\.\d+)*$/.test(version)) throw new Error("the newest release has no setup");
-    return { version, bytes: setup.size, sha256: await hashOf(found, setup), news: newsIn(found.body ?? ""), day: found.published_at.slice(0, 10), notes: found.body ?? "" };
+    return { version, bytes: setup.size, sha256: await hashOf(found, setup), linux, news: newsIn(found.body ?? ""), day: found.published_at.slice(0, 10), notes: found.body ?? "" };
   } catch (error) {
     console.error(`The download button was left as it was: ${error.message}`);
     return null;
@@ -569,11 +573,13 @@ function addToChangelog(version, day, notes) {
 // The setup that the pages lead to. A click asks GitHub for the newest one
 // (js/site.js), and this is what it gets if GitHub does not answer. So no page names
 // a version or size, which could be old.
-const known = JSON.parse(read(site, "download", "latest.json")).version;
+const { version: known, linux: hasLinux } = JSON.parse(read(site, "download", "latest.json"));
 const setup = `https://github.com/sysoutch/A-Real-Engine/releases/download/v${known}/a-real-engine-${known}-setup.exe`;
 const setupButton = `<a class="button" data-setup href="${setup}"><span class="icon windows" aria-hidden="true"></span>Download for Windows</a>`;
-/** There is no setup for Linux yet, so this one leads to how to build it. */
-const linuxButton = (docs) => `<a class="button second" href="${docs}questions.html#how-do-i-get-it-on-linux"><span class="icon linux" aria-hidden="true"></span>Build it on Linux</a>`;
+/** A release without a file for Linux has a button that leads to how to build it. */
+const linuxButton = (docs) => hasLinux
+  ? `<a class="button second" data-setup="linux" href="https://github.com/sysoutch/A-Real-Engine/releases/download/v${known}/${linuxFile(known)}"><span class="icon linux" aria-hidden="true"></span>Download for Linux</a>`
+  : `<a class="button second" href="${docs}questions.html#how-do-i-get-it-on-linux"><span class="icon linux" aria-hidden="true"></span>Build it on Linux</a>`;
 /** In the bar at the top of every page. */
 const setupLink = `<a class="get" data-setup href="${setup}" title="The newest version, for Windows"><span class="icon download" aria-hidden="true"></span>Download</a>`;
 
@@ -878,13 +884,15 @@ writeFileSync(
       ${setupButton}
       ${linuxButton("docs/")}
       <!-- end download first -->`)
+    .replace(/<!-- linux state -->[^<]*/, `<!-- linux state -->${hasLinux ? "Works" : "From source"}`)
+    .replace(/<!-- linux how -->[^<]*/, `<!-- linux how -->${hasLinux ? "How to start it" : "How to build it"}`)
     .replace(/<!-- setup -->[\s\S]*?<!-- end setup -->/, `<!-- setup -->The setup is for Windows 10 and 11. <a href="changelog/">What is new</a><!-- end setup -->`)
     .replace(/<!-- download -->[\s\S]*?<!-- end download -->/, `<!-- download -->
       <p class="actions">
         ${setupButton}
         ${linuxButton("docs/")}
       </p>
-      <p class="note">The <a href="changelog/">newest version</a>, for Windows 10 and 11. Installs for you alone, without an administrator. On Linux, the engine is built from its source code, which is new and little tested.</p>
+      <p class="note">The <a href="changelog/">newest version</a>, for Windows 10 and 11. Installs for you alone, without an administrator. ${hasLinux ? "For Linux, it is a package to unpack. That is new and little tested." : "On Linux, the engine is built from its source code, which is new and little tested."}</p>
       <!-- end download -->`)
     .replace(/<!-- share -->[\s\S]*?<!-- end share -->/, (all) => {
       const page = read(first);

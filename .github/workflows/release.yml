@@ -1,4 +1,4 @@
-# Builds the Windows installer and puts it on GitHub as a release.
+# Builds the Windows installer and the package for Linux, and puts them on GitHub as a release.
 #
 # A release is made by pushing a tag that names the version in Cargo.toml:
 #   git tag v0.4.0
@@ -88,6 +88,19 @@ jobs:
           path: dist/installer
           run-id: ${{ needs.version.outputs.run || github.run_id }}
           github-token: ${{ github.token }}
+      # A problem on Linux does not hold up the release for Windows.
+      - uses: actions/download-artifact@v4
+        id: linux
+        continue-on-error: true
+        with:
+          name: linux_package
+          path: dist/installer
+          run-id: ${{ needs.version.outputs.run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Say that Linux is missing
+        if: steps.linux.outcome != 'success'
+        shell: bash
+        run: echo "::warning::This release has no file for Linux. See the jobs for Linux in the build."
       - name: Release
         shell: pwsh
         env:

@@ -1,6 +1,6 @@
 // Collects the license texts of every library that is part of the engine's
 // programs into one file, which goes into the installer:
-//   node installer/licenses.mjs <file to write>
+//   node installer/licenses.mjs <file to write> [the computers of the programs]
 // It stops if a library has a license that nobody looked at yet.
 
 import { execFileSync } from "node:child_process";
@@ -17,7 +17,9 @@ if (!output) {
 
 // The programs of the installer, and the computers they are built for.
 const programs = ["real_editor", "real_runtime", "real_mcp"];
-const platforms = ["x86_64-pc-windows-msvc", "wasm32-unknown-unknown"];
+const platforms = [process.argv[3] ?? "x86_64-pc-windows-msvc", "wasm32-unknown-unknown"];
+// The editor for Linux brings the player for Windows along.
+if (platforms[0].includes("linux")) platforms.push("x86_64-pc-windows-msvc");
 
 // Licenses that allow giving the programs away, with what they ask for: the
 // text in this file. MPL-2.0 also asks that the source of those libraries
@@ -51,7 +53,7 @@ for (const platform of platforms) {
   for (const one of metadata.packages) packages.set(one.id, one);
   const nodes = new Map(metadata.resolve.nodes.map((node) => [node.id, node]));
   // Only the player runs in browsers.
-  const roots = platform.startsWith("wasm32") ? ["real_runtime"] : programs;
+  const roots = platform === platforms[0] ? programs : ["real_runtime"];
   const open = metadata.packages.filter((one) => roots.includes(one.name)).map((one) => one.id);
   const seen = new Set();
   while (open.length) {

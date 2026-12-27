@@ -2,6 +2,7 @@
   "version": "0.5.0",
   "bytes": 40916452,
   "sha256": "967eb5d2829db7d26f180ecf74ebabfece7637884c3e00a050b571168b0ab18a",
+  "linux": false,
   "news": [
     "Scripts without code: connect nodes with the mouse. An AI can write them as Markdown, and the editor makes the nodes",
     "Tilemaps: paint 2D levels with tiles that choose their own edges. Colliders and light come with them",

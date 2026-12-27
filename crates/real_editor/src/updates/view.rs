@@ -432,6 +432,10 @@ fn foot(ui: &mut Ui, updates: &mut Updates, release: &Release, spots: &mut Spots
         Stage::Found | Stage::NotInstalled if !updates.can_install() => {
             let why = match updates.installed {
                 Some(_) => "This version cannot be checked from here. Get it from its page.",
+                None if cfg!(target_os = "linux") => {
+                    "Download the new version from its page, and unpack it over the \
+                     folder of this one. Your projects stay as they are."
+                }
                 None => {
                     "This editor was not put here by the Windows installer, so it cannot \
                      replace itself. Get the new version from its page."

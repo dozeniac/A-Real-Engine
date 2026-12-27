@@ -184,7 +184,7 @@ called `My game`, without an ending, and has no icon of its own.
 
 - Pack the folder as `.tar.gz` to give it away. That keeps the program startable,
   which some programs for `.zip` do not.
-- An editor that was built from source needs the player next to it:
+- The downloaded editor has all it needs. One that was built from source needs the player next to it:
   `cargo build --release -p real_editor -p real_runtime` makes both. That player contains the
   names of your folders, and so your user name. For a game to give away, run
   `installer/players.sh linux` first, and again after changes to the engine.
@@ -192,8 +192,8 @@ called `My game`, without an ending, and has no icon of its own.
 
 ### Exporting on Linux
 
-An editor on Linux exports for Linux, Windows and browsers. The players for games
-to give away are built once, and again after changes to the engine:
+An editor on Linux exports for Linux, Windows and browsers. The downloaded one brings the players for
+all three. For an editor that was built from source, they are built once, and again after changes to the engine:
 
 ```
 installer/players.sh

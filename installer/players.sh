@@ -4,6 +4,8 @@
 #   installer/players.sh windows    for Windows, into dist/windows_player
 #   installer/players.sh linux      for Linux, into dist/linux_player
 #   installer/players.sh            all of them
+# and the editor itself, for installer/linux.sh:
+#   installer/players.sh editor     into dist/linux_editor
 # An editor that was built from source finds them there. Build them again after
 # changes to the engine. On Windows, web\build.ps1 -Player makes the first one.
 #
@@ -27,6 +29,9 @@ library() {
     rustup target add "$1"
 }
 
+# What `build` makes.
+programs="-p real_runtime --bin real_player"
+
 # Builds the player for a system, with more flags for the compiler after it.
 # Programs remember where their source files were. The names of the folders are
 # replaced, because the user's name is in them. Other flags mean other program
@@ -41,9 +46,9 @@ build() {
     library "$system"
     small=
     [ "$system" != wasm32-unknown-unknown ] || small="--config web/small.toml"
-    # shellcheck disable=SC2086 # two words, or none
-    CARGO_ENCODED_RUSTFLAGS="$flags" cargo build $small --locked --release -p real_runtime \
-        --bin real_player --target "$system" --target-dir target/players
+    # shellcheck disable=SC2086 # several words, or none
+    CARGO_ENCODED_RUSTFLAGS="$flags" cargo build $small --locked --release $programs \
+        --target "$system" --target-dir target/players
 }
 
 # Lua and JavaScript are written in C, whose compiler has a flag of its own for
@@ -130,7 +135,20 @@ linux() {
     check dist/linux_player/real_player
 }
 
+editor() {
+    here=$(rustc -vV | sed -n 's/^host: //p')
+    hide_folders_in_c "$here"
+    programs="-p real_editor -p real_mcp"
+    build "$here"
+    mkdir -p dist/linux_editor
+    for program in real_editor real_mcp; do
+        strip -o "dist/linux_editor/$program" "target/players/$here/release/$program"
+        check "dist/linux_editor/$program"
+    done
+}
+
 case "${1:-all}" in
+    editor) editor ;;
     web) web ;;
     windows) windows ;;
     linux) linux ;;
@@ -139,5 +157,5 @@ case "${1:-all}" in
         windows
         linux
         ;;
-    *) fail "usage: installer/players.sh [web|windows|linux]" ;;
+    *) fail "usage: installer/players.sh [web|windows|linux|editor]" ;;
 esac

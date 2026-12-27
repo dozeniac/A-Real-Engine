@@ -1,0 +1,60 @@
+#!/bin/sh
+# Packs the editor for Linux, with all it needs to export games, into
+# dist/installer/a-real-engine-<version>-linux-x86_64.tar.gz:
+#   installer/linux.sh             builds the editor and the player for Linux first
+#   installer/linux.sh --pack      packs what is there
+# The players for browsers and Windows have to be there already, in
+# dist/web_player and dist/windows_player: installer/players.sh makes them.
+# Needs Node.js for the licenses. Nothing is uploaded.
+#
+# A program for Linux needs a C library that is at least as new as the one it
+# was built with. So releases are built on an old system (.github/workflows/build.yml).
+set -eu
+cd "$(dirname "$0")/.."
+
+fail() {
+    echo "$1" >&2
+    exit 1
+}
+
+if [ "${1:-}" != --pack ]; then
+    installer/players.sh linux
+    installer/players.sh editor
+fi
+
+version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+name=a-real-engine
+work=target/linux_package
+rm -rf "$work"
+mkdir -p "$work/$name" dist/installer
+to=$work/$name
+
+for file in linux_editor/real_editor linux_editor/real_mcp linux_player/real_player \
+    windows_player/real_player.exe web_player/game.js web_player/game_bg.wasm \
+    web_player/csharp/dotnet.native.wasm web_player/csharp/libraries/System.Private.CoreLib.dll; do
+    [ -f "dist/$file" ] || fail "dist/$file is missing. installer/players.sh makes the players."
+done
+cp dist/linux_editor/real_editor dist/linux_editor/real_mcp "$to/"
+cp -r dist/linux_player dist/windows_player dist/web_player "$to/"
+chmod 755 "$to/real_editor" "$to/real_mcp" "$to/linux_player/real_player"
+
+# What only builds for tests may have: another place to get updates from.
+if grep -rqaF REAL_TEST_ "$to"; then
+    fail "This accepts updates from a test server and must not be given away."
+fi
+if [ -n "${HOME:-}" ] && [ "$HOME" != / ] && grep -rlaF "$HOME/" "$to"; then
+    fail "These files contain $HOME and must not be given away."
+fi
+
+# The licenses ask that their texts come along.
+node installer/licenses.mjs "$to/licenses.txt" x86_64-unknown-linux-gnu
+cp LICENSE "$to/license.txt"
+cp website/img/icon.png "$to/icon.png"
+cp installer/linux/menu.sh installer/linux/README.txt "$to/"
+chmod 755 "$to/menu.sh"
+
+file=dist/installer/$name-$version-linux-x86_64.tar.gz
+# Without the name of whoever packs it.
+tar --owner=0 --group=0 --numeric-owner --sort=name -C "$work" -czf "$file" "$name"
+(cd dist/installer && sha256sum "$(basename "$file")" >"$(basename "$file").sha256")
+ls -lh "$file"

@@ -77,6 +77,7 @@ sudo apt install build-essential pkg-config libasound2-dev libdbus-1-dev libudev
 - [Figures that find their way](docs/walking.md) around walls and each other
 - [Shaders](docs/shaders.md) of your own, for liquids, glass, bullet holes and more
 - [Animation](docs/animation.md)
+- [Keys, gamepads and fingers](docs/input.md), with keys that players change, and several players
 - [User interfaces](docs/interface.md)
 
 ## In the browser

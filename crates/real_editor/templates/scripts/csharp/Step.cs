@@ -22,7 +22,7 @@ public class Step : Script
     {
         if (moving)
             return;
-        var want = Controls.Move();
+        var want = Actions.Vector("Move");
         var (x, y) = (0, 0);
         if (MathF.Abs(want.X) > 0.5f)
             x = MathF.Sign(want.X);

@@ -318,6 +318,23 @@ def room():
     return "room"
 
 
+def controls():
+    """Crate crash with its window for keys, and the editor's tab Input."""
+    subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_demos", "--example", "crate_crash"], cwd=root, check=True)
+    with tempfile.TemporaryDirectory() as folder:
+        taken = Path(folder)
+        for run in ([target / "release/examples/crate_crash", "--shot", folder, "1600x900"], [target / "release/real_editor", "--shot", folder, "input"]):
+            subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        save(Image.open(taken / "two_players.png"), "input-game")
+        save(Image.open(taken / "changed.png"), "input-rebind")
+        for file, name in (("02-action", "input-tab"), ("14-watch-keys", "input-watch")):
+            picture = Image.open(taken / f"{file}.png")
+            # Only the tab.
+            x, y = picture.width / 1600, picture.height / 900
+            save(picture.crop((int(248 * x), int(76 * y), int(1232 * x), int(612 * y))), name)
+    return "input"
+
+
 def demos():
     """Pictures from demos, and the editor's brushes for ground."""
     # Example: {name of its picture: name on the website}
@@ -390,13 +407,13 @@ images.mkdir(parents=True, exist_ok=True)
 clips.mkdir(parents=True, exist_ok=True)
 if not shutil.which("ffmpeg"):
     sys.exit("ffmpeg is missing")
-wanted = sys.argv[1:] or [*PICTURES, "views", "demos", "room", "melting", "digging", "textures"]
+wanted = sys.argv[1:] or [*PICTURES, "views", "demos", "room", "melting", "digging", "textures", "input"]
 if not {"room", "melting", "digging"}.issuperset(wanted):
     subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_editor"], cwd=root, check=True)
 if "rust" in wanted:
     games = ["-p", "lighthouse", "--example", "editor", "-p", "real_demos", "--example", "guide_pictures"]
     subprocess.run(["cargo", "build", "--release", "-q", *games], cwd=root, check=True)
 # One game at a time, so that the computer stays usable.
-apart = {"views": views, "demos": demos, "room": room, "melting": melting, "digging": digging, "textures": textures}
+apart = {"views": views, "demos": demos, "room": room, "melting": melting, "digging": digging, "textures": textures, "input": controls}
 for name in wanted:
     print("done:", apart[name]() if name in apart else take(name), flush=True)

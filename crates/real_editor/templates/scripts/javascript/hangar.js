@@ -1,5 +1,3 @@
-import { Controls } from "./controls.js";
-
 // Sizes in meters. `physics` changes the component "PlanePhysics", whose fields are
 // explained in the editor. `eyes` is where the camera is in first person:
 // over the nose.
@@ -33,15 +31,14 @@ function light(color) {
 }
 
 // Changes the plane while it stands on the ground. The engine builds each one from the
-// numbers of its component "Airplane", so there is no model to load.
+// settings of its component "Airplane", so there is no model to load.
 export default class Hangar extends Script {
-	key = "c";
 	twoD = false; // the plane is inside the player in a 2D game
 	_chosen = 0;
 
 	update() {
 		const plane = this.entity;
-		if (!Controls.changePlane(this.key) || !plane.grounded || plane.airSpeed > 1) return;
+		if (!actions.pressed("Change plane") || !plane.grounded || plane.airSpeed > 1) return;
 		this._chosen = (this._chosen + 1) % KINDS.length;
 		this.choose(KINDS[this._chosen]);
 		audio.play("click");

@@ -76,7 +76,7 @@ All [script functions](script-api.md) exist with C# names:
 
 | Lua | C# |
 | --- | --- |
-| `input.key_pressed("space")` | `Input.KeyPressed("space")` |
+| `actions.pressed("Jump")` | `Actions.Pressed("Jump")` |
 | `audio.play("coin", { volume = 0.5 })` | `Audio.Play("coin", volume: 0.5f)` |
 | `find("Player")`, `spawn(…)`, `quit()` | `Find("Player")`, `Spawn(…)`, `Quit()` |
 | `entity:look_at(place)` | `Entity.LookAt(place)` |
@@ -88,7 +88,7 @@ All [script functions](script-api.md) exist with C# names:
 
 Functions that a script can have: `Start`, `Update`, `FixedUpdate`, `OnTouch`,
 `OnLeave`, `OnArrive`, `OnClick`, `OnChange`, `OnToggle`, `OnChoose`, `OnType`, `OnSubmit`,
-`OnClose`, `OnAnimationEnd` and `Reloaded`.
+`OnClose`, `OnPerform`, `OnAction`, `OnInput`, `OnAnimationEnd` and `Reloaded`.
 
 `Send` also reaches scripts in other languages, and the other way round. In Lua
 `OnHit` is called `on_hit`, and in JavaScript `onHit`. They are told a moment

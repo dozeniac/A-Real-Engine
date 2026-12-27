@@ -56,6 +56,11 @@
 .docs th, .docs td { padding: 12px 16px 12px 0; }
 .docs .table { font-size: 16px; }
 .docs td:first-child { min-width: 128px; }
+/* On a phone, long names of functions break so that the words next to them have room. */
+@include below(tablet) {
+  .docs td code { overflow-wrap: break-word; box-decoration-break: clone; }
+  .docs td:nth-child(2):last-child { min-width: 150px; }
+}
 // Without room for a column, the other guides come after this one. The page
 // that lists them all needs no second list.
 @media (max-width: 1023px) {

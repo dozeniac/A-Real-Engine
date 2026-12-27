@@ -25,6 +25,7 @@ pub use controls::{
 };
 pub use icon_names::ICONS;
 pub use input::{set_toggle, UiEvent, UiState};
+pub use keys::UiControls;
 pub use layout::{arrange, theme_of, Area};
 pub use text::Font;
 pub use text_2d::{text_area, write, write_for, Text2d};
@@ -87,6 +88,7 @@ pub fn plugin(app: &mut App) {
     app.world.resource_mut::<text::Text>().medium = Some(medium);
     app.world.init_resource::<GameTheme>();
     app.world.init_resource::<UiState>();
+    app.world.init_resource::<UiControls>();
     app.add_systems(Stage::PreUpdate, input::interact.in_set(UiSet::Input));
     app.add_systems(
         Stage::PostUpdate,

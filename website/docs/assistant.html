@@ -61,6 +61,7 @@
   <a href="csharp.html">Scripting in C#</a>
   <a href="rust.html">Games in Rust</a>
   <a href="script-api.html">Script functions</a>
+  <a href="input.html">Keys, gamepads and fingers</a>
   <a href="models.html">3D models</a>
   <a href="library.html">The library</a>
   <a href="objects.html">Things and figures</a>
@@ -90,7 +91,7 @@
 <p>To start from nothing, start the assistant in any folder that has the server set up, for example the engine's own, and say what game you want. It makes the project from one of the editor's presets and opens it.</p>
 <h2 id="a-project-you-already-have">A project you already have</h2>
 <p>Open it in the editor and choose <strong>Assistant → Set up for this project</strong>. That writes a few small files into the project:</p>
-<div class="table" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th scope="col">File</th><th scope="col">What it is for</th></tr></thead><tbody><tr><td><code>.mcp.json</code></td><td>Tells the assistant where the server is</td></tr><tr><td><code>.claude/skills/real-engine/SKILL.md</code></td><td>Teaches it how to work in the editor</td></tr><tr><td><code>AGENTS.md</code></td><td>A short note about the project, for assistants that read it</td></tr><tr><td><code>CLAUDE.md</code></td><td>Points Claude to <code>AGENTS.md</code></td></tr></tbody></table></div>
+<div class="table" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th scope="col">File</th><th scope="col">What it is for</th></tr></thead><tbody><tr><td><code>.<wbr>mcp.<wbr>json</code></td><td>Tells the assistant where the server is</td></tr><tr><td><code>.<wbr>claude/<wbr>skills/<wbr>real-engine/<wbr>SKILL.<wbr>md</code></td><td>Teaches it how to work in the editor</td></tr><tr><td><code>AGENTS.<wbr>md</code></td><td>A short note about the project, for assistants that read it</td></tr><tr><td><code>CLAUDE.<wbr>md</code></td><td>Points Claude to <code>AGENTS.<wbr>md</code></td></tr></tbody></table></div>
 <figure style="max-width:960px"><a class="zoom" href="../img/docs/menu.webp"><img src="../img/docs/menu.webp" srcset="../img/docs/menu-small.webp 1000w, ../img/docs/menu.webp 1200w" sizes="(min-width: 1320px) 960px, (min-width: 1024px) 70vw, 94vw" width="1200" height="720" loading="lazy" alt="The Assistant menu of the editor is open and offers to set up the project"></a><figcaption>The Assistant menu.</figcaption></figure>
 <p>Your own <code>AGENTS.md</code>, <code>CLAUDE.md</code> and other servers in <code>.mcp.json</code> are never changed. The skill is renewed when the engine brings a newer one, so choose the menu entry again after updating the engine.</p>
 <p><code>.mcp.json</code> names the server's program with its full path on your computer. Leave it out of a repository that others use, or let them set it up again.</p>

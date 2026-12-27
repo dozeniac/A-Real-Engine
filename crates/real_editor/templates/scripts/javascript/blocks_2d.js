@@ -6,7 +6,7 @@ export default class Blocks extends Script {
 	block = "prefabs/block.prefab.ron";
 
 	update() {
-		const { put, take } = Controls.build();
+		const { put, take } = Controls.build("Build", "Take");
 		const mouse = camera.mouse();
 		if ((!put && !take) || !mouse) return;
 		const place = vec(Math.floor(mouse.x + 0.5), Math.floor(mouse.y + 0.5), 0);

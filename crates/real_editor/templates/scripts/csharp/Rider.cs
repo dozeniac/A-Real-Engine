@@ -20,7 +20,7 @@ public class Rider : Script
 
     public override void Update(float dt)
     {
-        if (!Controls.Ride())
+        if (!Actions.Pressed("Ride"))
             return;
         if (Entity.Riding != null)
         {

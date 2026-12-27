@@ -240,6 +240,7 @@ fn kind_name(kind: AssetKind) -> &'static str {
         AssetKind::Tileset => "tileset",
         AssetKind::Sprite => "sprite",
         AssetKind::Texture => "texture",
+        AssetKind::Input => "input",
     }
 }
 

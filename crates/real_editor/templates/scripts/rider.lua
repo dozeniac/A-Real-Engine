@@ -1,5 +1,3 @@
-local Controls = require("controls")
-
 -- Gets on the animal that stands close, and off again. What another script sets as
 -- the velocity then moves the animal. Animals need a Mount.
 local Rider = {
@@ -20,7 +18,7 @@ function Rider:nearest()
 end
 
 function Rider:update()
-	if not Controls.ride() then
+	if not actions.pressed("Ride") then
 		return
 	end
 	if self.entity.riding then

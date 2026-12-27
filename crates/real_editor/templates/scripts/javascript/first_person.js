@@ -1,5 +1,3 @@
-import { Controls } from "./controls.js";
-
 const SMALLEST = 0.001; // a scale of zero would break what belongs to the body
 
 // Looks through the eyes of the player. The mouse, a finger or the right stick
@@ -9,8 +7,7 @@ export default class FirstPerson extends Script {
 	target = "Player";
 	eyeHeight = 0.7; // above the middle of the player
 	turn = 0; // degrees to the left at the start
-	mouseSpeed = 0.15; // degrees per pixel
-	stickSpeed = 150; // degrees per second
+	lookSpeed = 1; // 2 turns twice as fast
 	_tilt = 0;
 	_free = false;
 
@@ -26,10 +23,10 @@ export default class FirstPerson extends Script {
 		else if (input.mousePressed("left") && !ui.hovered()) this._free = false;
 		input.lockMouse(!this._free);
 
-		const moved = Controls.look().times(this.mouseSpeed);
-		const stick = vec(input.padAxis("right x"), -input.padAxis("right y")).times(this.stickSpeed * dt);
-		this.turn -= moved.x + stick.x;
-		this._tilt = Math.max(-85, Math.min(85, this._tilt - moved.y - stick.y));
+		// Degrees. X is right, Y is up.
+		const look = actions.vector("Look").times(this.lookSpeed);
+		this.turn -= look.x;
+		this._tilt = Math.max(-85, Math.min(85, this._tilt + look.y));
 
 		this.entity.position = player.position.plus(vec(0, this.eyeHeight, 0));
 		this.entity.rotation = vec(this._tilt, this.turn, 0);

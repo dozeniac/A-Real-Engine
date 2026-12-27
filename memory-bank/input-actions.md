@@ -1,6 +1,6 @@
 # Input actions: what was asked for
 
-The owner's request of 2026-12-27 (Taskitty "Input actions"), in short but complete. Status: not started.
+The owner's request of 2026-12-27 (Taskitty "Input actions"), in short but complete. Status: done, see `progress.md`.
 
 **Goal.** A modular, extensible input framework between devices and the game: scripts ask for actions (Move, Look, Jump,
 Attack, Interact, Sprint, Pause, Navigate, Submit, Cancel), never for keys. Not a wrapper around the keyboard. Nothing
@@ -57,3 +57,60 @@ specific to one game, nothing that only fits keyboard and mouse.
 - Functions for scripts in all languages, nodes for visual scripting, an editor tab, tools for the assistant, a guide,
   the skill, and the presets and ready-made settings menus using it. Everything also in browsers and on phones.
 - Real terms with a short explanation, no comparisons with other engines, Phosphor icons.
+
+# Design
+
+**Overview.** Devices report values of controls. Bindings read controls, composites join several, processors change the
+value, interactions decide when an action starts, performs and ends. Scripts only see actions.
+
+```mermaid
+flowchart LR
+  W[window, gilrs] --> E[real_engine Input: ordered changes]
+  T[other threads] --> R[Reporter]
+  D[own Driver] --> V
+  E --> V[Devices: values of controls]
+  R --> V
+  V --> B[bindings, composites] --> P[processors] --> I[interactions] --> A[action state]
+  A --> Q[scripts ask]
+  A --> N[events, on_action]
+  A --> U[interface: navigate, submit, cancel]
+  V --> L[rebinding listens]
+  L --> B
+```
+
+**Where it is.** `crates/real_input`: `value`, `device` (kinds, layouts, `Driver`, `Reporter`), `builtin` (keyboard,
+mouse, gamepads, touch from the engine's `Input`), `path` ("gamepad/left stick/up"), `config` (the file, checks,
+migration), `step` ("dead zone(min=0.15)"), `processor`, `composite`, `interaction` (a trait and a register each),
+`player`, `evaluate`, `rebind`, `actions` (the manager, a resource). `real_runtime/src/input.rs` joins it with projects,
+scripts, saves and the interface.
+
+**Data.** `InputConfig` (version, maps, schemes) > `MapConfig` (id, priority, context) > `ActionConfig` (id, kind, value)
+> `BindingConfig` (id, control or composite with parts, groups). A player holds the state of every action, its devices,
+its scheme and what it bound differently. Compiled bindings hold numbers of controls instead of names.
+
+**A frame.** `Stage::First` (new, before the fixed steps): take changes, work out all actions. Mode `Frame`: once, and a
+key that was down only between two frames counts for one. `Events`: once after every change, in order. `Fixed`: at each
+fixed step. Presses are kept separately for `update` and `fixed_update`, so each sees each press exactly once.
+
+**Life of an action.** Every Started is followed by exactly one Canceled; between them come none, one or several Performed.
+
+```mermaid
+stateDiagram-v2
+  Waiting --> Started: control used
+  Started --> Performed: interaction fulfilled
+  Performed --> Performed: value changed
+  Started --> Waiting: Canceled (let go, map off, device lost)
+  Performed --> Waiting: Canceled
+```
+
+**Rules.**
+- Several bindings of one action: the one moved furthest counts, the first one if equal.
+- Several active maps: all of the same priority get a control. A map that `takes` its controls hides those in use from
+  maps of lower priority.
+- `Game` maps rest while a window of the interface or a text field is open. A button that was held when a map came on
+  counts only after it was let go; values such as walking count at once.
+- Scheme by itself: the device used last names the scheme, and bindings of all groups work. By hand: only its groups do.
+- Player 1 has every device that nobody else has. A lost device is given back when one of its kind connects.
+- Rebinding: everything else is deaf until the new control was let go.
+
+**API.** `Actions` in Rust; `actions.*` for scripts in all languages.

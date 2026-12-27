@@ -11,6 +11,43 @@ for how to write scripts. Arguments in brackets can be left out.
 - `platform()`: What the game runs on: `"windows"`, `"macos"`, `"linux"`, `"android"`, `"ios"` or `"web"`
 - `quit()`: Ends the game
 - `spawn(what, [position], [rotation])`: Adds an object: the name of a prefab, or a table of components such as `{ name = "Box", MeshRenderer = {} }`
+- `actions.controls(action, [player])`: The keys and buttons of an action, as this player has them: a list of tables with `control`, `text` for the screen, `part`, `schemes` and `changed`
+- `actions.devices([player])`: Connected devices, or those that one player uses: a list of tables with `id`, `kind`, such as `"gamepad"`, and `name`
+- `actions.disable(map, [player])`: Turns a map of actions off. What was held in it is let go
+- `actions.enable(map, [player])`: Turns a map of actions on, such as `"Player"`, for one player or for all
+- `actions.enable_action(action, on, [player])`: Turns a single action on or off, such as a jump that the player has not learned yet
+- `actions.held(action, [player])`: Whether the player uses an action now, such as `"Sprint"`
+- `actions.is_enabled(map, [player])`: Whether a map of actions is on
+- `actions.is_rebinding()`: Whether the game waits for a new key or button now
+- `actions.last_value(action, [player])`: The same as actions.value, one picture earlier
+- `actions.last_vector(action, [player])`: The same as actions.vector, one picture earlier
+- `actions.leave(player)`: Takes a player out of the game. Their devices are free again
+- `actions.list([map])`: All actions, or those of one map, for a settings menu: a list of tables with `name`, `map`, `path`, `about` and `kind`, which is `"button"`, `"value"` or `"pass through"`
+- `actions.load([player])`: Brings back what actions.save kept, for a menu that can be left without saving
+- `actions.pair(player, device)`: Gives a device, by its id, to a player. Nobody else has it then, unless the settings let devices be shared
+- `actions.performed(action, [player])`: Whether an action did what it is for: a button was pressed, held long enough or tapped, or a value changed
+- `actions.players()`: The numbers of all players. The first one is 1
+- `actions.pressed(action, [player])`: Whether the player just began to use an action, such as `"Jump"`. The Input tab of the editor says which key, button or finger that is. For an action that has to be held or tapped, it is the moment when that is done
+- `actions.prompt(action, [player])`: What to write on the screen for an action, for the devices that the player uses now: `"Space"`, `"A"` or `"W A S D"`
+- `actions.rebind(action, [options])`: Waits for the next key or button of the player and gives it to an action. Until then nothing else hears it. How it ended is in actions.rebound, and scripts hear `on_input`. Options: `part` for one of several keys, such as `"up"` of `"Move"`, `scheme`, `player`, `cancel`, the control that ends it (`"keyboard/escape"`), `seconds` (8), and `on_conflict`, when another action has the control: `"warn"`, `"refuse"`, `"allow"` or `"swap"`
+- `actions.rebound()`: How the choice of a new key ended, in the frame in which it did, else nil: a table with `action`, `result` (`"bound"`, `"refused"`, `"canceled"` or `"timed out"`), `control`, `text` for the screen, and `conflicts`, other actions that use it
+- `actions.released(action, [player])`: Whether the player just stopped using an action
+- `actions.report(control, value)`: Moves a control as if a device had done it, such as `"touch/jump"` or one of a device of your own: `actions.report("wheel/angle", 0.5)`. The value is a number, true or false, or a direction, and stays until the next one
+- `actions.reset([action], [player])`: Back to the keys that the game came with, for one action or for all
+- `actions.save([player])`: Keeps the keys and settings that a player chose. The next time they are there by themselves
+- `actions.scheme([player])`: Which devices the player uses now, by the name of the control scheme: `"Keyboard and mouse"`, `"Gamepad"` or `"Touch"`. Nil before anything was used
+- `actions.schemes()`: The names of all control schemes
+- `actions.sensitivity(action, [player])`: How strongly movements of an action count for this player: a table with `amount`, normally 1, `invert_x` and `invert_y`
+- `actions.set_control(action, control, [options])`: Gives an action a key or button at once: `actions.set_control("Jump", "keyboard/j")`. An empty text takes it away. Options: `part`, `scheme` and `player`
+- `actions.set_enabled(on)`: Whether actions work at all, for a film between two levels. Turned off, everything that was held is let go
+- `actions.set_scheme([scheme], [player])`: Uses only the keys and buttons of one control scheme. Without a name, the device used last decides again
+- `actions.set_sensitivity(action, amount, [options])`: How strongly movements of an action count: 2 turns the camera twice as fast. Options: `invert_x`, `invert_y` and `player`. What is left out stays
+- `actions.start_joining([most])`: Whoever presses a button on a device that nobody has joins the game with it, until there are `most` (4) players. The first one is player 1. Scripts hear `on_input`
+- `actions.stop_joining()`: From now on nobody else joins. A player who is alone gets all devices
+- `actions.stop_rebinding()`: Ends the waiting for a new key without a change
+- `actions.switch_to(map, [player])`: Turns a map on and the others for the game off, such as from `"Player"` to `"Vehicle"`. Those for menus stay as they are
+- `actions.value(action, [player])`: How far an action is used, as a number: 0 or 1 for a button, and between them for a trigger
+- `actions.vector(action, [player])`: The direction of an action, such as `"Move"`: X is right and Y is up or forward, at most 1 long. For `"Look"` it is how far to turn for this frame
 - `audio.music(sound, [options])`: Plays music instead of the current one. Options: `volume`, `fade` in seconds and `loop`
 - `audio.play(sound, [options])`: Plays a sound. Options: `volume`, `pitch`, `variation` (random pitch), `pan` and `position` in the world
 - `audio.set_volume(group, volume)`: 0 to 1 for `"music"`, `"effects"`, `"voice"` or `"interface"`
@@ -175,6 +212,8 @@ for how to write scripts. Arguments in brackets can be left out.
 - `object:get(component)`: A copy of a component's settings as a table, or nil if it has no such component
 - `object:get_off()`: Ends what `ride` started, beside the animal
 - `object:get_shader(name)`: A value of the shader file that the object's material names
+- `object:hear_action([action], [player])`: From now on the scripts of the object hear when players use an action, or any: `on_perform(action, value, player)` when it did what it is for, and `on_action(action, phase, value, player)` with the phases `"started"`, `"performed"` and `"canceled"`. Asking twice changes nothing. The component HearsActions does the same
+- `object:ignore_action([action])`: The scripts of the object no longer hear an action, or any
 - `object:keep()`: Keeps the object and everything inside when another scene is loaded
 - `object:let_go([part])`: Ends what `reach` started, for one hand or foot or for all of them
 - `object:look_at(place)`: Turns towards a place in the world
@@ -213,6 +252,43 @@ findWith(component: string): Entity[]
 platform(): "windows" | "macos" | "linux" | "android" | "ios" | "web"
 quit(): void
 spawn(what: string | ({ name?: string } & Record<string, unknown>), position?: Vector | null, rotation?: Vector | null): Entity
+actions.controls(action: string, player?: number | null): { control: string; text: string; part?: string; schemes: string[]; changed: boolean }[]
+actions.devices(player?: number | null): { id: number; kind: string; name: string }[]
+actions.disable(map: string, player?: number | null): void
+actions.enable(map: string, player?: number | null): void
+actions.enableAction(action: string, on: boolean, player?: number | null): void
+actions.held(action: string, player?: number | null): boolean
+actions.isEnabled(map: string, player?: number | null): boolean
+actions.isRebinding(): boolean
+actions.lastValue(action: string, player?: number | null): number
+actions.lastVector(action: string, player?: number | null): Vector
+actions.leave(player: number): void
+actions.list(map?: string | null): { name: string; map: string; path: string; about: string; kind: string }[]
+actions.load(player?: number | null): void
+actions.pair(player: number, device: number): void
+actions.performed(action: string, player?: number | null): boolean
+actions.players(): number[]
+actions.pressed(action: string, player?: number | null): boolean
+actions.prompt(action: string, player?: number | null): string
+actions.rebind(action: string, options?: { part?: string; scheme?: string; player?: number; cancel?: string; seconds?: number; on_conflict?: string }): void
+actions.rebound(): { action: string; result: string; control: string; text: string; conflicts: string[] } | null
+actions.released(action: string, player?: number | null): boolean
+actions.report(control: string, value: number | boolean | Vector): void
+actions.reset(action?: string | null, player?: number | null): void
+actions.save(player?: number | null): void
+actions.scheme(player?: number | null): string | null
+actions.schemes(): string[]
+actions.sensitivity(action: string, player?: number | null): { amount: number; invert_x: boolean; invert_y: boolean }
+actions.setControl(action: string, control: string, options?: { part?: string; scheme?: string; player?: number }): void
+actions.setEnabled(on: boolean): void
+actions.setScheme(scheme?: string | null, player?: number | null): void
+actions.setSensitivity(action: string, amount?: number | null, options?: { invert_x?: boolean; invert_y?: boolean; player?: number }): void
+actions.startJoining(most?: number): void
+actions.stopJoining(): void
+actions.stopRebinding(): void
+actions.switchTo(map: string, player?: number | null): void
+actions.value(action: string, player?: number | null): number
+actions.vector(action: string, player?: number | null): Vector
 audio.music(sound: string, options?: { volume?: number; fade?: number; loop?: boolean }): void
 audio.play(sound: string, options?: { volume?: number; pitch?: number; variation?: number; pan?: number; position?: Vector }): void
 audio.setVolume(group: "music" | "effects" | "voice" | "interface", volume: number): void
@@ -373,6 +449,8 @@ object.fly(throttle: number, pitch: number, roll: number, yaw?: number, flaps?: 
 object.get(component: string): any
 object.getOff(): void
 object.getShader(name: string): number | Vector | number[] | null
+object.hearAction(action?: string | null, player?: number | null): void
+object.ignoreAction(action?: string | null): void
 object.keep(): void
 object.letGo(part?: string): void
 object.lookAt(place: Vector): void

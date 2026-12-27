@@ -55,13 +55,13 @@ fn no_problems(recipe: &Recipe, when: &str) {
 fn game(recipe: &Recipe) -> App {
     remember_between_games();
     let texts = files(recipe).expect("the recipe is valid");
+    let project = ron::to_string(&settings(recipe, &texts)).unwrap();
     let mut files: Vec<(String, Vec<u8>)> = super::binary_files(&texts)
         .into_iter()
         .map(|(name, bytes)| (name.into(), bytes.into()))
         .collect();
     let texts = texts.into_iter();
     files.extend(texts.map(|(name, text)| (name, text.into_bytes())));
-    let project = ron::to_string(&settings(recipe)).unwrap();
     files.push(("project.ron".into(), project.into_bytes()));
     let mut app = App::new();
     app.insert_resource(real_audio::Audio::silent());
@@ -676,7 +676,7 @@ fn phones_are_played_with_several_fingers(language: Language) {
             };
             if recipe.first_camera() == Some(Camera::FirstPerson) {
                 // Through the eyes: down, where there is ground within reach.
-                let at = start + Vec2::new(60.0, 230.0);
+                let at = start + Vec2::new(60.0, 160.0);
                 put(&mut app, 3, TouchPhase::Moved, at);
             }
             let place = button(&mut app, name).expect("there is a button");
@@ -1054,5 +1054,37 @@ fn games_with_both_cameras_start_with_the_chosen_one() {
             assert_eq!(seen, [first, !first, first], "{language:?} {camera:?}");
             no_problems(&recipe, "while changing the camera");
         }
+    }
+}
+
+/// New projects bring exactly the actions that their scripts ask for, with keys that never
+/// do two things at once.
+#[test]
+fn the_actions_of_every_project_are_fine() {
+    use real_input::{Actions, InputConfig};
+    let languages = [Language::Lua, Language::TypeScript, Language::CSharp];
+    let mut seen = std::collections::BTreeSet::new();
+    for recipe in languages.into_iter().flat_map(all) {
+        let slug = recipe.slug();
+        let files = files(&recipe).unwrap();
+        let Some((_, text)) = files.iter().find(|(name, _)| name == super::input::FILE) else {
+            assert_eq!(recipe.game, Game::Empty, "{slug} has no actions");
+            continue;
+        };
+        let config = InputConfig::read(text).unwrap();
+        assert_eq!(config.conflicts(), [], "{slug}");
+        let actions = Actions::new(config.clone());
+        assert!(
+            actions.problems().is_empty(),
+            "{slug}: {:?}",
+            actions.problems()
+        );
+        let all = config.maps.iter().flat_map(|map| &map.actions);
+        seen.extend(all.map(|action| action.name.clone()));
+    }
+    for name in [
+        "Move", "Look", "Dive", "Ride", "Take", "Steer", "Yaw", "ASCII", "Submit",
+    ] {
+        assert!(seen.contains(name), "nobody has {name}");
     }
 }

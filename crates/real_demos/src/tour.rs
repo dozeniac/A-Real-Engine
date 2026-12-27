@@ -24,7 +24,7 @@ impl Tour {
     }
 
     /// Where a button is, in pixels.
-    fn find(&mut self, wanted: &str) -> Vec2 {
+    pub fn find(&mut self, wanted: &str) -> Vec2 {
         let world = &mut self.app.world;
         let mut names = world.query::<(Entity, &Name)>();
         let state = world.resource::<UiState>();

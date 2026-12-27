@@ -82,6 +82,12 @@ declare class Script {
   onLeave?(other: Entity): void;
   /** The object came to the goal of `walkTo`, or to what its NavAgent follows. */
   onArrive?(): void;
+  /** A player used an action that the object hears, see `entity.hearAction`. */
+  onPerform?(action: string, value: boolean | number | Vector, player: number): void;
+  /** The same for all its phases: "started", "performed" and "canceled". */
+  onAction?(action: string, phase: string, value: boolean | number | Vector, player: number): void;
+  /** Something happened to players or devices, for objects that hear actions: "connected", "disconnected", "joined", "left", "lost", "found", "scheme", "map on", "map off" or "rebound". */
+  onInput?(what: string, player: number, more: any): void;
   /** A button of the interface was pressed: this object, or one inside of it. */
   onClick?(button: Entity): void;
   /** The player moved a slider: this object, or one inside of it. */

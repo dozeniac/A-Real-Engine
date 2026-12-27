@@ -17,7 +17,7 @@ public class Counter : Script
             return;
         }
         Entity.Text = done;
-        if (Input.KeyPressed("r") || Input.PadPressed("start"))
+        if (Actions.Pressed("Restart"))
             Scene.Restart();
     }
 

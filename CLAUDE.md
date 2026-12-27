@@ -116,6 +116,10 @@ cargo fmt --check
 - Fields of scripts, for objects and events, set with the mouse and played: `cargo run -p real_editor -- --shot <folder> fields`.
   `"fields web"` exports a small game with a script in every language for browsers, and `node web/fields.mjs <folder>/web <pictures>` plays it in Chrome.
   An editor takes the player `web_player` that lies next to it, else the first `dist/web_player` in the folders above it. With a shared `target` folder that can be an older one of another checkout.
+- Input actions: `cargo run -p real_editor -- --shot <folder> input` uses the tab Input with mouse and keys in all states and sizes. The actions of the presets are in
+  `crates/real_editor/templates/game.input.ron`: a new project gets those whose names its scripts have in quotes. `games/crate_crash` shows two players and keys changed while playing:
+  `cargo run -p real_demos --example crate_crash -- --shot <folder>`, `--tour <folder> 390x844 fingers` for its menus. `python games/tools/crate_crash/build.py` writes its scene.
+  Pictures of the guide: `docs_pictures.py input`. How fast it is: `cargo run --release -p real_input --example speed`.
 - Scripts made of nodes: `cargo run -p real_editor -- --shot <folder> nodes` shows the Nodes tab in all
   states and sizes, `nodes game` makes a small game with the mouse only and plays it, and `nodes export`
   exports it and two presets for Windows and browsers (needs `web\build.ps1 -Player`). How an AI

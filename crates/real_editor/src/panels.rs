@@ -43,6 +43,7 @@ impl egui_dock::TabViewer for Workspace {
             Tab::Scene => self.scene_tab(ui),
             Tab::Game => self.game_tab(ui),
             Tab::Nodes => self.nodes_tab(ui),
+            Tab::Input => self.input_tab(ui),
             Tab::Hierarchy => self.hierarchy_tab(ui),
             Tab::Inspector => self.inspector_tab(ui),
             Tab::Assets => self.assets_tab(ui),
@@ -154,6 +155,9 @@ impl Workspace {
             self.game_focus = false;
         }
         if context.text_edit_focused() || self.game_focus || self.rename.is_some() {
+            return;
+        }
+        if self.input.takes_keys() {
             return;
         }
         if self.nodes.takes_keys() {

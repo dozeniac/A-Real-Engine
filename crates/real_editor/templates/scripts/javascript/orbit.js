@@ -1,5 +1,3 @@
-import { Controls } from "./controls.js";
-
 const RADIANS = Math.PI / 180; // in one degree
 
 // Stays behind the player and turns around them with the mouse, a finger or
@@ -11,8 +9,7 @@ export default class Orbit extends Script {
 	height = 1; // looks at a place this far above the middle of the player
 	turn = 0; // degrees around the player at the start
 	tilt = 20; // degrees above the player at the start
-	mouseSpeed = 0.15; // degrees per pixel
-	stickSpeed = 150; // degrees per second
+	lookSpeed = 1; // 2 turns twice as fast
 	_free = false;
 
 	update(dt) {
@@ -22,10 +19,10 @@ export default class Orbit extends Script {
 		else if (input.mousePressed("left") && !ui.hovered()) this._free = false;
 		input.lockMouse(!this._free);
 
-		const moved = Controls.look().times(this.mouseSpeed);
-		const stick = vec(input.padAxis("right x"), -input.padAxis("right y")).times(this.stickSpeed * dt);
-		this.turn -= moved.x + stick.x;
-		this.tilt = Math.max(-10, Math.min(80, this.tilt + moved.y + stick.y));
+		// Degrees. X is right, Y is up.
+		const look = actions.vector("Look").times(this.lookSpeed);
+		this.turn -= look.x;
+		this.tilt = Math.max(-10, Math.min(80, this.tilt - look.y));
 
 		const turn = this.turn * RADIANS;
 		const tilt = this.tilt * RADIANS;

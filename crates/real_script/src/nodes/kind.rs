@@ -4,7 +4,6 @@
 use real_engine::prelude::{QualityPart, SkyPreset};
 use serde::{Deserialize, Serialize};
 
-use crate::core;
 use crate::data::Data;
 
 #[derive(
@@ -287,10 +286,10 @@ impl<'a> Reader<'a> {
 fn choices(name: &str) -> Option<Vec<String>> {
     let texts = |names: &[&str]| names.iter().map(|name| name.to_string()).collect();
     Some(match name {
-        "Key" => texts(core::KEYS),
-        "MouseButton" => texts(core::MOUSE_BUTTONS),
-        "PadButton" => texts(core::PAD_BUTTONS),
-        "PadAxis" => texts(core::PAD_AXES),
+        "Key" => texts(real_engine::names::KEYS),
+        "MouseButton" => texts(real_engine::names::MOUSE_BUTTONS),
+        "PadButton" => texts(real_engine::names::PAD_BUTTONS),
+        "PadAxis" => texts(real_engine::names::PAD_AXES),
         "QualityPart" => texts(&QualityPart::ALL.map(QualityPart::name)),
         "QualityDetail" => texts(&["off", "low", "medium", "high", "ultra"]),
         "Sky" => texts(&SkyPreset::ALL.map(SkyPreset::name)),

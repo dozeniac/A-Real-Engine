@@ -61,6 +61,7 @@
   <a href="csharp.html">Scripting in C#</a>
   <a href="rust.html">Games in Rust</a>
   <a href="script-api.html">Script functions</a>
+  <a href="input.html">Keys, gamepads and fingers</a>
   <a href="models.html">3D models</a>
   <a href="library.html">The library</a>
   <a href="objects.html">Things and figures</a>
@@ -186,6 +187,15 @@
 <h2 id="particles-set">particles_set</h2>
 <p>Changes single settings of an object's particle effect, and leaves the others alone. Can also start over from one of the ready-made effects, or give the particles an image of the project.</p>
 <ul><li><code>effect</code>: Replaces all settings with a ready-made effect first, such as fire or smoke. catalog lists them. Also gives an object without particles an effect.</li><li><code>image</code>: An image of the project for the particles, such as images/leaf.png, or &quot;none&quot; for the picture in the settings.</li><li><code>object</code>, needed: An object of the scene: its number from scene_objects, or its name if only one object has it.</li><li><code>set</code>: Settings by name, as particles_get shows them, for example {&quot;rate&quot;: 60, &quot;lifetime&quot;: [0.5, 1.2], &quot;gravity&quot;: [0, 2, 0], &quot;shape&quot;: &quot;Cone(angle: 0.3, radius: 0.2)&quot;, &quot;color&quot;: [[0, [1, 0.6, 0.2, 1]], [1, [1, 0, 0, 0]]]}.</li></ul>
+<h2 id="input-get">input_get</h2>
+<p>Shows what players can do in the game and with which keys, buttons and fingers: control schemes, maps, their actions and bindings, mistakes, and keys that do two things. Scripts ask for the actions by name, such as actions.pressed(&quot;Jump&quot;).</p>
+<ul><li><code>controls</code>: List the names of all controls of a device instead: keyboard, mouse, gamepad, joystick or touch.</li><li><code>kinds</code>: Also list the interactions, processors and composites there are, with their settings.</li><li><code>map</code>: Only this map.</li></ul>
+<h2 id="input-change">input_change</h2>
+<p>Changes actions, their keys, maps and control schemes, all in one step that the user can undo in the tab Input. A running game uses it at once. Call input_get first.</p>
+<ul><li><code>changes</code>, needed: One after the other. Each names one of: action, map, scheme, settings or remove. What does not exist yet is added, and fields that are left out stay as they are.</li></ul>
+<h2 id="input-watch">input_watch</h2>
+<p>Shows what the running game receives: devices, players with their control scheme and maps, actions in use, and the last events. The first call begins the list of events, so call it, use game_input, and call it again.</p>
+<ul><li><code>action</code>: Show what each binding of this action says, to find out why it does nothing.</li></ul>
 <h2 id="nodes-catalog">nodes_catalog</h2>
 <p>Lists the nodes that scripts can be made of: events, branches, loops, maths, and one for every function of the engine. Without anything it lists all names by group. With <code>group</code> or <code>search</code> it shows what each node takes (<code>with</code>), gives, and its ways on (<code>next</code>).</p>
 <ul><li><code>group</code>: Such as Events, Flow, Physics or Sound.</li><li><code>search</code>: Words of its name or of what it does.</li></ul>

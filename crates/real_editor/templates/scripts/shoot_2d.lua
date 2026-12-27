@@ -12,7 +12,7 @@ function Shoot:start()
 end
 
 function Shoot:update()
-	if not Controls.fire() or time.now() < self.next_shot then
+	if not Controls.fire("Shoot") or time.now() < self.next_shot then
 		return
 	end
 	self.next_shot = time.now() + self.pause

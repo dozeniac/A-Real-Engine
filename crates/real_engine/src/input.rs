@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::hash::Hash;
 
 use bevy_ecs::prelude::Resource;
@@ -50,17 +50,23 @@ impl<T: Copy + Eq + Hash> Buttons<T> {
         }
     }
 
-    fn set(&mut self, button: T, down: bool) {
+    /// Says whether that is something new.
+    fn set(&mut self, button: T, down: bool) -> bool {
         if down {
             // Key repeat sends extra presses, which are not new ones.
-            if self.held.insert(button) {
+            let new = self.held.insert(button);
+            if new {
                 self.frame.pressed.insert(button);
                 self.fixed.pressed.insert(button);
             }
-        } else if self.held.remove(&button) {
+            return new;
+        }
+        let new = self.held.remove(&button);
+        if new {
             self.frame.released.insert(button);
             self.fixed.released.insert(button);
         }
+        new
     }
 
     /// As if the button had never been pressed.
@@ -125,6 +131,25 @@ pub enum Typed {
     Whole(String, usize, usize),
 }
 
+/// Something that a keyboard, mouse or gamepad reported. Gamepads have a number each.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Change {
+    Key(KeyCode, bool),
+    Mouse(MouseButton, bool),
+    Pad(u32, GamepadButton, bool),
+    PadAxis(u32, GamepadAxis, f32),
+    /// How far a button is pressed, from 0 to 1, for triggers.
+    PadPressure(u32, GamepadButton, f32),
+    /// With its name.
+    PadJoined(u32, String),
+    PadLeft(u32),
+    /// The window is no longer in front, so nothing is held any more.
+    AllReleased,
+}
+
+/// Which gamepad it is when nobody says so, as in tests.
+const SOME_PAD: u32 = 0;
+
 /// Keyboard, mouse, touch and gamepad state.
 #[derive(Resource, Debug)]
 pub struct Input {
@@ -165,6 +190,14 @@ pub struct Input {
     /// The one that moves the cursor.
     finger: Option<u64>,
     in_fixed: bool,
+    /// What happened since [`Self::take_changes`], in order, once someone asked.
+    changes: Option<Vec<Change>>,
+    /// Buttons that each gamepad holds.
+    pads: BTreeMap<u32, HashSet<GamepadButton>>,
+    /// See [`Self::capture`].
+    captured: bool,
+    /// See [`Self::used`].
+    used: Vec<Change>,
 }
 
 impl Default for Input {
@@ -191,17 +224,44 @@ impl Default for Input {
             fingers: Vec::new(),
             finger: None,
             in_fixed: false,
+            changes: None,
+            pads: BTreeMap::new(),
+            captured: false,
+            used: Vec::new(),
         }
     }
 }
 
 impl Input {
+    /// What keyboard, mouse and gamepads reported since the last call, in order. They
+    /// are only remembered from the first call on.
+    pub fn take_changes(&mut self) -> Vec<Change> {
+        self.changes.replace(Vec::new()).unwrap_or_default()
+    }
+
+    fn note(&mut self, change: Change) {
+        if let Some(changes) = &mut self.changes {
+            changes.push(change);
+        }
+    }
+
+    /// Hides keys and buttons from everyone else, while the game waits for the one
+    /// that the player wants to use for something.
+    pub fn capture(&mut self, captured: bool) {
+        self.captured = captured;
+    }
+
+    /// Whether a fixed step runs now.
+    pub fn is_in_fixed(&self) -> bool {
+        self.in_fixed
+    }
+
     pub fn key(&self, key: KeyCode) -> bool {
-        self.keys.held.contains(&key)
+        !self.captured && self.keys.held.contains(&key)
     }
 
     pub fn key_pressed(&self, key: KeyCode) -> bool {
-        self.keys.edges(self.in_fixed).pressed.contains(&key)
+        !self.captured && self.keys.edges(self.in_fixed).pressed.contains(&key)
     }
 
     pub fn key_released(&self, key: KeyCode) -> bool {
@@ -210,7 +270,8 @@ impl Input {
 
     /// All keys that were pressed this frame, in no order.
     pub fn keys_pressed(&self) -> impl Iterator<Item = KeyCode> + '_ {
-        self.keys.edges(self.in_fixed).pressed.iter().copied()
+        let pressed = self.keys.edges(self.in_fixed).pressed.iter().copied();
+        pressed.filter(|_| !self.captured)
     }
 
     /// All keys that were let go this frame, in no order.
@@ -219,11 +280,11 @@ impl Input {
     }
 
     pub fn mouse(&self, button: MouseButton) -> bool {
-        self.mouse.held.contains(&button)
+        !self.captured && self.mouse.held.contains(&button)
     }
 
     pub fn mouse_pressed(&self, button: MouseButton) -> bool {
-        self.mouse.edges(self.in_fixed).pressed.contains(&button)
+        !self.captured && self.mouse.edges(self.in_fixed).pressed.contains(&button)
     }
 
     pub fn mouse_released(&self, button: MouseButton) -> bool {
@@ -231,17 +292,17 @@ impl Input {
     }
 
     pub fn pad(&self, button: GamepadButton) -> bool {
-        self.pad.held.contains(&button)
+        !self.captured && self.pad.held.contains(&button)
     }
 
     pub fn pad_pressed(&self, button: GamepadButton) -> bool {
-        self.pad.edges(self.in_fixed).pressed.contains(&button)
+        !self.captured && self.pad.edges(self.in_fixed).pressed.contains(&button)
     }
 
     /// Stick position in -1..1, with a small dead zone.
     pub fn pad_axis(&self, axis: GamepadAxis) -> f32 {
         let value = self.axes.get(&axis).copied().unwrap_or(0.0);
-        if value.abs() < 0.12 {
+        if self.captured || value.abs() < 0.12 {
             0.0
         } else {
             value
@@ -253,32 +314,84 @@ impl Input {
         self.key(positive) as i32 as f32 - self.key(negative) as i32 as f32
     }
 
+    /// Keys and buttons of gamepads that something was done with in this picture.
+    pub fn used(&self) -> &[Change] {
+        &self.used
+    }
+
     /// Something was done with this press, so that nothing else reacts to it.
     pub fn use_key(&mut self, key: KeyCode) {
+        self.used.push(Change::Key(key, true));
         self.keys.frame.pressed.remove(&key);
         self.keys.fixed.pressed.remove(&key);
     }
 
     /// The same for a button of a gamepad.
     pub fn use_pad(&mut self, button: GamepadButton) {
+        self.used.push(Change::Pad(SOME_PAD, button, true));
         self.pad.frame.pressed.remove(&button);
         self.pad.fixed.pressed.remove(&button);
     }
 
     pub fn set_key(&mut self, key: KeyCode, down: bool) {
-        self.keys.set(key, down);
+        if self.keys.set(key, down) {
+            self.note(Change::Key(key, down));
+        }
     }
 
     pub fn set_mouse(&mut self, button: MouseButton, down: bool) {
-        self.mouse.set(button, down);
+        if self.mouse.set(button, down) {
+            self.note(Change::Mouse(button, down));
+        }
     }
 
     pub fn set_pad(&mut self, button: GamepadButton, down: bool) {
-        self.pad.set(button, down);
+        self.set_pad_of(SOME_PAD, button, down);
     }
 
     pub fn set_pad_axis(&mut self, axis: GamepadAxis, value: f32) {
+        self.set_pad_axis_of(SOME_PAD, axis, value);
+    }
+
+    /// A button of one of several gamepads.
+    pub fn set_pad_of(&mut self, pad: u32, button: GamepadButton, down: bool) {
+        let held = self.pads.entry(pad).or_default();
+        let new = match down {
+            true => held.insert(button),
+            false => held.remove(&button),
+        };
+        if new {
+            self.note(Change::Pad(pad, button, down));
+        }
+        // Another one may still hold the same button.
+        let down = self.pads.values().any(|held| held.contains(&button));
+        self.pad.set(button, down);
+    }
+
+    /// A stick or trigger of one of several gamepads.
+    pub fn set_pad_axis_of(&mut self, pad: u32, axis: GamepadAxis, value: f32) {
         self.axes.insert(axis, value);
+        self.note(Change::PadAxis(pad, axis, value));
+    }
+
+    /// How far a button of a gamepad is pressed, from 0 to 1.
+    pub fn set_pad_pressure(&mut self, pad: u32, button: GamepadButton, amount: f32) {
+        self.note(Change::PadPressure(pad, button, amount));
+    }
+
+    pub fn add_pad(&mut self, pad: u32, name: &str) {
+        self.pads.entry(pad).or_default();
+        self.note(Change::PadJoined(pad, name.into()));
+    }
+
+    /// The gamepad is gone, and with it everything that it held.
+    pub fn remove_pad(&mut self, pad: u32) {
+        for button in self.pads.remove(&pad).unwrap_or_default() {
+            let down = self.pads.values().any(|held| held.contains(&button));
+            self.pad.set(button, down);
+        }
+        self.axes.clear();
+        self.note(Change::PadLeft(pad));
     }
 
     /// Adds one movement of the mouse as a browser reports it, unless it is a
@@ -398,7 +511,9 @@ impl Input {
     /// Gives the keyboard to a text field, or back to the game.
     pub fn set_typing(&mut self, typing: bool) {
         if typing && !self.typing {
-            self.keys.release_all();
+            for key in self.keys.held.clone() {
+                self.set_key(key, false);
+            }
         }
         self.typing = typing;
     }
@@ -423,7 +538,7 @@ impl Input {
                 });
                 if self.finger.is_none() {
                     self.finger = Some(finger);
-                    self.set_mouse(MouseButton::Left, true);
+                    self.mouse.set(MouseButton::Left, true);
                 }
             }
             TouchPhase::Moved | TouchPhase::Ended | TouchPhase::Cancelled => {
@@ -439,7 +554,7 @@ impl Input {
             self.cursor = at;
             if matches!(phase, TouchPhase::Ended | TouchPhase::Cancelled) {
                 self.finger = None;
-                self.set_mouse(MouseButton::Left, false);
+                self.mouse.set(MouseButton::Left, false);
             }
         }
     }
@@ -479,7 +594,9 @@ impl Input {
         self.keys.release_all();
         self.mouse.release_all();
         self.pad.release_all();
+        self.pads.values_mut().for_each(HashSet::clear);
         self.axes.clear();
+        self.note(Change::AllReleased);
         self.finger = None;
         for finger in &mut self.fingers {
             finger.lifted = true;
@@ -498,6 +615,7 @@ impl Input {
     }
 
     pub(crate) fn end_frame(&mut self) {
+        self.used.clear();
         self.typed.clear();
         self.keys.frame.clear();
         self.mouse.frame.clear();
@@ -515,6 +633,22 @@ impl Input {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_gamepad_that_is_unplugged_lets_go_of_everything() {
+        let mut input = Input::default();
+        input.take_changes();
+        input.add_pad(3, "Pad");
+        input.set_pad_of(3, GamepadButton::South, true);
+        input.set_pad_of(4, GamepadButton::South, true);
+        input.set_pad_axis_of(3, GamepadAxis::LeftStickX, 1.0);
+        input.remove_pad(3);
+        assert!(input.pad(GamepadButton::South), "the other one holds it");
+        assert_eq!(input.pad_axis(GamepadAxis::LeftStickX), 0.0);
+        input.remove_pad(4);
+        assert!(!input.pad(GamepadButton::South));
+        assert_eq!(input.take_changes().last(), Some(&Change::PadLeft(4)));
+    }
 
     #[test]
     fn false_jumps_of_the_mouse_are_left_out() {

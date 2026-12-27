@@ -1,5 +1,3 @@
-import { Controls } from "./controls.js";
-
 const LOOKS = [
 	{ name: "3D", style: "stylized", groups: ["World 3D", "Models"] },
 	{ name: "Low poly", style: "low poly", groups: ["World 3D", "Models"] },
@@ -50,9 +48,6 @@ export default class Hybrid extends Script {
 	view = "Third person";
 	ascii3d = false; // whether worlds with depth are made of letters
 	ascii2d = false; // and flat ones
-	lookKey = "l";
-	viewKey = "v";
-	asciiKey = "t";
 
 	start() {
 		this.show();
@@ -66,14 +61,14 @@ export default class Hybrid extends Script {
 
 	update() {
 		const look = named(LOOKS, this.look);
-		if (input.keyPressed(this.lookKey) || input.padPressed("x")) {
+		if (actions.pressed("Change look")) {
 			this.look = after(LOOKS, this.look, () => true);
 			this.show();
-		} else if (Controls.changeView(this.viewKey)) {
+		} else if (actions.pressed("Change view")) {
 			const fits = (view) => !look.flat || view.flatOffset !== undefined;
 			this.view = after(VIEWS, this.shownView(look).name, fits);
 			this.show();
-		} else if (input.keyPressed(this.asciiKey) || input.padPressed("b")) {
+		} else if (actions.pressed("ASCII")) {
 			this[letters(look)] = !this[letters(look)];
 			this.show();
 		}

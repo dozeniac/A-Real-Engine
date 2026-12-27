@@ -7,8 +7,7 @@ public class Orbit : View
     public float height = 1; // looks at a place this far above the middle of the player
     public float turn = 0; // degrees around the player at the start
     public float tilt = 20; // degrees above the player at the start
-    public float mouseSpeed = 0.15f; // degrees per pixel
-    public float stickSpeed = 150; // degrees per second
+    public float lookSpeed = 1; // 2 turns twice as fast
 
     const float Radians = MathF.PI / 180; // in one degree
     bool free;
@@ -26,10 +25,10 @@ public class Orbit : View
             free = false;
         Input.LockMouse(!free);
 
-        var moved = Controls.Look() * mouseSpeed;
-        var stick = new Vector(Input.PadAxis("right x"), -Input.PadAxis("right y")) * stickSpeed * dt;
-        turn -= moved.X + stick.X;
-        tilt = Math.Clamp(tilt + moved.Y + stick.Y, -10, 80);
+        // Degrees. X is right, Y is up.
+        var look = Actions.Vector("Look") * lookSpeed;
+        turn -= look.X;
+        tilt = Math.Clamp(tilt - look.Y, -10, 80);
 
         var (around, up) = (turn * Radians, tilt * Radians);
         var flat = MathF.Cos(up);

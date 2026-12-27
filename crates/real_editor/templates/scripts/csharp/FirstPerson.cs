@@ -5,8 +5,7 @@ public class FirstPerson : View
     public string target = "Player";
     public float eyeHeight = 0.7f; // above the middle of the player
     public float turn = 0; // degrees to the left at the start
-    public float mouseSpeed = 0.15f; // degrees per pixel
-    public float stickSpeed = 150; // degrees per second
+    public float lookSpeed = 1; // 2 turns twice as fast
 
     const float Smallest = 0.001f; // a scale of zero would break what belongs to the body
     float tilt;
@@ -30,10 +29,10 @@ public class FirstPerson : View
             free = false;
         Input.LockMouse(!free);
 
-        var moved = Controls.Look() * mouseSpeed;
-        var stick = new Vector(Input.PadAxis("right x"), -Input.PadAxis("right y")) * stickSpeed * dt;
-        turn -= moved.X + stick.X;
-        tilt = Math.Clamp(tilt - moved.Y - stick.Y, -85, 85);
+        // Degrees. X is right, Y is up.
+        var look = Actions.Vector("Look") * lookSpeed;
+        turn -= look.X;
+        tilt = Math.Clamp(tilt + look.Y, -85, 85);
 
         Entity.Position = player.Position + Vector.Up * eyeHeight;
         Entity.Rotation = new Vector(tilt, turn, 0);

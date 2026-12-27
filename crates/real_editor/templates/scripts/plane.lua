@@ -1,5 +1,3 @@
-local Controls = require("controls")
-
 -- Flies an airplane. The component "PlanePhysics" does the hard part: wings that
 -- only carry when air flows over them, and that stall when it is too slow.
 -- This only tells it what the player wants. An "Airplane" on it or inside it
@@ -39,7 +37,13 @@ function Plane:fixed_update(dt)
 	end
 	self.before = now
 
-	local wants = Controls.fly()
+	local wants = {
+		pitch = actions.value("Plane/Pitch"), -- 1 is nose up
+		roll = actions.value("Plane/Roll"), -- 1 is right
+		yaw = actions.value("Plane/Yaw"), -- 1 is right
+		throttle = actions.value("Plane/Throttle"), -- 1 is more, -1 is less
+		brake = actions.held("Plane/Brake"),
+	}
 	if self.invert then
 		wants.pitch = -wants.pitch
 	end
@@ -71,7 +75,7 @@ end
 
 function Plane:update(dt)
 	local entity = self.entity
-	if Controls.restart() then
+	if actions.pressed("Restart") then
 		self:back()
 	elseif self.crashed then
 		self.waits = self.waits - dt

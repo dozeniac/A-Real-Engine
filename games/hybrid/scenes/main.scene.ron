@@ -3745,6 +3745,7 @@
                 "UiPanel": (color: (0.02, 0.03, 0.05, 0.45), corner: 48),
                 "UiIcon": (name: "arrow-left", filled: true, size: 44),
                 "UiButton": (keyboard: false),
+                "TouchControl": (control: "left"),
             },
         ),
         (
@@ -3755,6 +3756,7 @@
                 "UiPanel": (color: (0.02, 0.03, 0.05, 0.45), corner: 48),
                 "UiIcon": (name: "arrow-right", filled: true, size: 44),
                 "UiButton": (keyboard: false),
+                "TouchControl": (control: "right"),
             },
         ),
         (
@@ -3765,6 +3767,7 @@
                 "UiPanel": (color: (0.02, 0.03, 0.05, 0.45), corner: 48),
                 "UiIcon": (name: "arrow-up", filled: true, size: 44),
                 "UiButton": (keyboard: false),
+                "TouchControl": (control: "up"),
             },
         ),
         (
@@ -3775,6 +3778,7 @@
                 "UiPanel": (color: (0.02, 0.03, 0.05, 0.45), corner: 48),
                 "UiIcon": (name: "arrow-down", filled: true, size: 44),
                 "UiButton": (keyboard: false),
+                "TouchControl": (control: "down"),
             },
         ),
         (
@@ -3785,6 +3789,7 @@
                 "UiPanel": (color: (0.02, 0.03, 0.05, 0.45), corner: 48),
                 "UiIcon": (name: "arrow-fat-up", filled: true, size: 44),
                 "UiButton": (keyboard: false),
+                "TouchControl": (control: "jump"),
             },
         ),
         (

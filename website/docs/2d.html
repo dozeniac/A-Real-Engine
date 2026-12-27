@@ -61,6 +61,7 @@
   <a href="csharp.html">Scripting in C#</a>
   <a href="rust.html">Games in Rust</a>
   <a href="script-api.html">Script functions</a>
+  <a href="input.html">Keys, gamepads and fingers</a>
   <a href="models.html">3D models</a>
   <a href="library.html">The library</a>
   <a href="objects.html">Things and figures</a>
@@ -126,7 +127,7 @@
 <span class="k">return</span> Circle</code></pre></div>
 <h2 id="pictures-that-light-can-shape">Pictures that light can shape</h2>
 <p>A flat picture gets brighter as a whole. With a <strong>normal map</strong> next to it, light knows where every spot of the picture faces, and a lamp on the left lights the left side of a barrel. The engine finds it by its name:</p>
-<div class="table" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th scope="col">File</th><th scope="col">What it is</th></tr></thead><tbody><tr><td><code>barrel.png</code></td><td>The colors, best without light and shadows painted in</td></tr><tr><td><code>barrel_normal.png</code></td><td>Where each spot faces</td></tr><tr><td><code>barrel_pixel.png</code></td><td>The same picture in pixel art</td></tr><tr><td><code>barrel_pixel_normal.png</code></td><td>A normal map for the pixel art. If there is none, the other one is used</td></tr></tbody></table></div>
+<div class="table" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th scope="col">File</th><th scope="col">What it is</th></tr></thead><tbody><tr><td><code>barrel.<wbr>png</code></td><td>The colors, best without light and shadows painted in</td></tr><tr><td><code>barrel_<wbr>normal.<wbr>png</code></td><td>Where each spot faces</td></tr><tr><td><code>barrel_<wbr>pixel.<wbr>png</code></td><td>The same picture in pixel art</td></tr><tr><td><code>barrel_<wbr>pixel_<wbr>normal.<wbr>png</code></td><td>A normal map for the pixel art. If there is none, the other one is used</td></tr></tbody></table></div>
 <figure style="max-width:960px"><a class="zoom" href="../img/docs/maps-2d.webp"><img src="../img/docs/maps-2d.webp" srcset="../img/docs/maps-2d-small.webp 1000w, ../img/docs/maps-2d.webp 1440w" sizes="(min-width: 1320px) 960px, (min-width: 1024px) 70vw, 94vw" width="1440" height="480" loading="lazy" alt="A hut three times: its colors, its normal map and its pixel art"></a><figcaption>The colors, the normal map and the pixel art of a hut.</figcaption></figure>
 <h2 id="pixel-art-or-both">Pixel art, or both</h2>
 <p>If a game is only pixel art, tick <strong>Pixel art</strong> in the project's settings. All images keep their hard edges then.</p>

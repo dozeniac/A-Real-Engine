@@ -1,5 +1,3 @@
-local Controls = require("controls")
-
 -- Moves from square to square, and pushes crates. Walls and crates need a
 -- Collider, so that the player can ask what is on a square.
 local Step = {
@@ -30,7 +28,7 @@ function Step:update()
 	if self.moving then
 		return
 	end
-	local want = Controls.move()
+	local want = actions.vector("Move")
 	local x, y = 0, 0
 	if math.abs(want.x) > 0.5 then
 		x = want.x > 0 and 1 or -1

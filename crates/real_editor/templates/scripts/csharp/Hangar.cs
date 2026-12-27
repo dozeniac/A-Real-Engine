@@ -1,8 +1,7 @@
 // Changes the plane while it stands on the ground. The engine builds each one from the
-// numbers of its component "Airplane", so there is no model to load.
+// settings of its component "Airplane", so there is no model to load.
 public class Hangar : Script
 {
-    public string key = "c";
     public bool twoD = false; // the plane is inside the player in a 2D game
 
     // Sizes in meters. `Physics` changes the component "PlanePhysics", whose fields are
@@ -43,7 +42,7 @@ public class Hangar : Script
 
     public override void Update(float dt)
     {
-        if (!Controls.ChangePlane(key) || !Entity.Grounded || Entity.AirSpeed > 1)
+        if (!Actions.Pressed("Change plane") || !Entity.Grounded || Entity.AirSpeed > 1)
             return;
         chosen = (chosen + 1) % Kinds.Length;
         Choose(Kinds[chosen]);

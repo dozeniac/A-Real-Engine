@@ -1,5 +1,3 @@
-import { Controls } from "./controls.js";
-
 // Drives a car. The component "CarPhysics" does the hard part: springs, grip and
 // slides. This only tells it what the player wants. A "Car" inside it shows
 // its wheels where they really are.
@@ -18,7 +16,9 @@ export default class Kart extends Script {
 	fixedUpdate() {
 		const { entity } = this;
 		if (this.active) {
-			const { throttle, steer, handbrake } = Controls.drive();
+			const throttle = actions.value("Vehicle/Throttle");
+			const steer = actions.value("Vehicle/Steer");
+			const handbrake = actions.held("Vehicle/Handbrake");
 			entity.drive(throttle, steer, handbrake);
 		} else {
 			entity.drive(0, 0, true); // it waits
@@ -27,7 +27,7 @@ export default class Kart extends Script {
 	}
 
 	update() {
-		if (this.active && Controls.restart()) this.back();
+		if (this.active && actions.pressed("Restart")) this.back();
 		const shown = find("Speed");
 		if (shown) shown.text = `${Math.round(Math.abs(this.entity.carSpeed) * 3.6)} km/h`;
 	}

@@ -33,6 +33,7 @@ impl Workspace {
         let store = SaveStore::new(self.project.path(".editor/saves"));
         live.app.insert_resource(Saves::new(Some(store)));
         live.app.insert_resource(self.project.settings.frame_rate());
+        self.use_input(&mut live.app.world);
         self.play = Some(Play {
             live,
             paused: false,
@@ -64,6 +65,7 @@ impl Workspace {
 
     /// Passes input on to the running game.
     pub fn window_event(&mut self, event: &WindowEvent, pixels_per_point: f32) {
+        self.input.listen_to(event);
         let (focus, rect) = (self.game_focus, self.game_rect);
         let Some(play) = &mut self.play else {
             return;
@@ -95,7 +97,9 @@ impl Workspace {
         if !busy {
             self.commit();
             self.save_theme();
+            self.save_input();
         }
+        self.finish_input();
         self.work_on_library(context, delta);
         self.finish_nodes();
         self.settle();

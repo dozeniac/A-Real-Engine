@@ -57,7 +57,8 @@ JavaScript:
 
 | Lua | JavaScript |
 | --- | --- |
-| `input.key_pressed("space")` | `input.keyPressed("space")` |
+| `actions.pressed("Jump")` | `actions.pressed("Jump")` |
+| `actions.set_scheme("Gamepad")` | `actions.setScheme("Gamepad")` |
 | `entity:look_at(place)` | `entity.lookAt(place)` |
 | `entity:script("health"):hurt(5)` | `other.script("health").hurt(5)`, or with its class: `other.script(Health)` |
 | `entity:send("on_hit", 5)` | `other.send("onHit", 5)` |
@@ -70,7 +71,7 @@ Settings of a function keep the names that the list shows, such as
 
 Functions that a script can have: `start`, `update`, `fixedUpdate`, `onTouch`,
 `onLeave`, `onArrive`, `onClick`, `onChange`, `onToggle`, `onChoose`, `onType`, `onSubmit`,
-`onClose` and `onAnimationEnd`. They are called
+`onClose`, `onPerform`, `onAction`, `onInput` and `onAnimationEnd`. They are called
 [when the ones in Lua are](scripting.md#when-functions-are-called).
 
 `send` also reaches scripts in other languages, and the other way round. They

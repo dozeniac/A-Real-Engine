@@ -90,10 +90,21 @@ impl Gamepads {
     /// Writes everything that changed since the last call to `input`.
     pub fn poll(&mut self, input: &mut Input) {
         while let Some(event) = self.0.as_mut().and_then(Gilrs::next_event) {
+            // 0 is for tests and tools, see `Input::set_pad`.
+            let pad = usize::from(event.id) as u32 + 1;
             match event.event {
-                EventType::ButtonPressed(button, _) => input.set_pad(button, true),
-                EventType::ButtonReleased(button, _) => input.set_pad(button, false),
-                EventType::AxisChanged(axis, value, _) => input.set_pad_axis(axis, value),
+                EventType::Connected => {
+                    let known = self.0.as_ref().map(|all| all.gamepad(event.id));
+                    let name = known.map(|known| known.name().to_string());
+                    input.add_pad(pad, &name.unwrap_or_default());
+                }
+                EventType::Disconnected => input.remove_pad(pad),
+                EventType::ButtonPressed(button, _) => input.set_pad_of(pad, button, true),
+                EventType::ButtonReleased(button, _) => input.set_pad_of(pad, button, false),
+                EventType::ButtonChanged(button, amount, _) => {
+                    input.set_pad_pressure(pad, button, amount);
+                }
+                EventType::AxisChanged(axis, value, _) => input.set_pad_axis_of(pad, axis, value),
                 _ => {}
             }
         }

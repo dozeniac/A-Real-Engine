@@ -1,11 +1,8 @@
-local Controls = require("controls")
-
 -- Lets the player choose a car before driving, and again whenever they like.
 -- Belongs to the object "Garage" of the interface. Its buttons are named like the
 -- kinds of cars below, "Color 1" and so on. The engine builds each car from the
 -- numbers of its component "Car", so there is no model to load.
 local Garage = {
-	key = "c", -- opens the choice again
 	size = 1, -- of the cars in the world
 	two_d = false, -- seen from above in a 2D game
 	kind = "Kart", -- what is chosen first
@@ -176,7 +173,7 @@ end
 function Garage:update(dt)
 	self:arrange()
 	if not self.choosing then
-		if input.key_pressed(self.key) or input.pad_pressed("x") then
+		if actions.pressed("Change car") then
 			self:open(true)
 		end
 		self:show_driver()

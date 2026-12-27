@@ -19,7 +19,7 @@ export default class Puzzle extends Script {
 		const placed = crates.filter((crate) => this.isOnAMark(crate, marks)).length;
 		const solved = placed === crates.length;
 		this.entity.text = solved ? this.done : `In place: ${placed} of ${crates.length}`;
-		if (input.keyPressed("r") || input.padPressed("start")) scene.restart();
+		if (actions.pressed("Restart")) scene.restart();
 	}
 
 	onClick() {

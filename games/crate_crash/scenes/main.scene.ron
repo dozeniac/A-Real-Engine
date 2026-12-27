@@ -1,0 +1,884 @@
+(
+    version: 1,
+    environment: Some((
+        sky: (0.0134, 0.1473, 0.7484, 1),
+        horizon: (0.5071, 0.7484, 0.9331, 1),
+        skybox: (clouds: 0.46),
+        ambient: 0.8,
+        fog_density: 0.004,
+        shadow_distance: 40,
+        shadow_softness: 1.5,
+        ambient_occlusion: 0.7,
+        look: (contrast: 1.08, saturation: 1.12, temperature: 0.08, bloom: 0.3, bloom_threshold: 0.8, vignette: 0.15),
+    )),
+    entities: [
+        (
+            name: Some("Sun"),
+            components: {
+                "Transform": (rotation: (-0.29317, 0.48398, 0.17615, 0.80547)),
+                "DirectionalLight": (color: (1, 0.95, 0.86), intensity: 3),
+            },
+        ),
+        (
+            name: Some("Camera"),
+            components: {
+                "Transform": (translation: (0, 9, 13)),
+                "Camera": (),
+                "Scripts": [(file: "scripts/camera.lua")],
+            },
+        ),
+        (
+            name: Some("Game"),
+            components: {
+                "Transform": (),
+                "Scripts": [(file: "scripts/game.lua")],
+            },
+        ),
+        (
+            name: Some("Island"),
+            components: {
+                "Transform": (translation: (0.00, -1.50, 0.00), rotation: (0, 0.00000, 0, 1.00000)),
+                "Collider": (shape: Box(size: (15.0, 3, 15.0))),
+                "RigidBody": (kind: Fixed),
+            },
+        ),
+        (
+            name: Some("Ground"),
+            parent: Some(3),
+            components: {
+                "Transform": (translation: (0, -1.5, 0)),
+                "Prop": (kind: Block, size: (15.0, 3, 15.0), body: Bricks, top: Grass, thick: 0.35, tufts: 0.5, moss: 0.5, solid: false),
+            },
+        ),
+        (
+            name: Some("Sea"),
+            components: {
+                "Transform": (translation: (0, -4, 0), scale: (260, 1, 260)),
+                "MeshRenderer": (mesh: "water plane", material: "water"),
+            },
+        ),
+        (
+            name: Some("Crate"),
+            components: {
+                "Transform": (translation: (-3.00, 0.68, -2.00), rotation: (0, 0.08716, 0, 0.99619)),
+                "RigidBody": (),
+                "Collider": (shape: Box(size: (1.25, 1.25, 1.25))),
+                "Scripts": [(file: "scripts/crate.lua")],
+            },
+        ),
+        (
+            name: Some("Crate"),
+            parent: Some(6),
+            components: {
+                "Transform": (translation: (0, -0.625, 0)),
+                "Prop": (kind: Crate, size: (1.25, 1.25, 1.25), solid: false),
+            },
+        ),
+        (
+            name: Some("Crate"),
+            components: {
+                "Transform": (translation: (0.00, 0.55, -3.00), rotation: (0, 0.30071, 0, 0.95372)),
+                "RigidBody": (),
+                "Collider": (shape: Box(size: (1.0, 1.0, 1.0))),
+                "Scripts": [(file: "scripts/crate.lua")],
+            },
+        ),
+        (
+            name: Some("Crate"),
+            parent: Some(8),
+            components: {
+                "Transform": (translation: (0, -0.5, 0)),
+                "Prop": (kind: Crate, size: (1.0, 1.0, 1.0), solid: false),
+            },
+        ),
+        (
+            name: Some("Crate"),
+            components: {
+                "Transform": (translation: (3.00, 0.55, -2.00), rotation: (0, -0.13053, 0, 0.99144)),
+                "RigidBody": (),
+                "Collider": (shape: Box(size: (1.0, 1.0, 1.0))),
+                "Scripts": [(file: "scripts/crate.lua")],
+            },
+        ),
+        (
+            name: Some("Crate"),
+            parent: Some(10),
+            components: {
+                "Transform": (translation: (0, -0.5, 0)),
+                "Prop": (kind: Crate, size: (1.0, 1.0, 1.0), solid: false),
+            },
+        ),
+        (
+            name: Some("Crate"),
+            components: {
+                "Transform": (translation: (-4.60, 0.68, 1.20), rotation: (0, 0.50000, 0, 0.86603)),
+                "RigidBody": (),
+                "Collider": (shape: Box(size: (1.25, 1.25, 1.25))),
+                "Scripts": [(file: "scripts/crate.lua")],
+            },
+        ),
+        (
+            name: Some("Barrel"),
+            parent: Some(12),
+            components: {
+                "Transform": (translation: (0, -0.625, 0)),
+                "Prop": (kind: Barrel, size: (1.25, 1.25, 1.25), solid: false),
+            },
+        ),
+        (
+            name: Some("Crate"),
+            components: {
+                "Transform": (translation: (4.60, 0.55, 1.20), rotation: (0, 0.21644, 0, 0.97630)),
+                "RigidBody": (),
+                "Collider": (shape: Box(size: (1.0, 1.0, 1.0))),
+                "Scripts": [(file: "scripts/crate.lua")],
+            },
+        ),
+        (
+            name: Some("Crate"),
+            parent: Some(14),
+            components: {
+                "Transform": (translation: (0, -0.5, 0)),
+                "Prop": (kind: Crate, size: (1.0, 1.0, 1.0), solid: false),
+            },
+        ),
+        (
+            name: Some("Crate"),
+            components: {
+                "Transform": (translation: (-1.40, 0.55, 0.20), rotation: (0, 0.04362, 0, 0.99905)),
+                "RigidBody": (),
+                "Collider": (shape: Box(size: (1.0, 1.0, 1.0))),
+                "Scripts": [(file: "scripts/crate.lua")],
+            },
+        ),
+        (
+            name: Some("Crate"),
+            parent: Some(16),
+            components: {
+                "Transform": (translation: (0, -0.5, 0)),
+                "Prop": (kind: Crate, size: (1.0, 1.0, 1.0), solid: false),
+            },
+        ),
+        (
+            name: Some("Crate"),
+            components: {
+                "Transform": (translation: (1.60, 0.68, 0.40), rotation: (0, -0.25882, 0, 0.96593)),
+                "RigidBody": (),
+                "Collider": (shape: Box(size: (1.25, 1.25, 1.25))),
+                "Scripts": [(file: "scripts/crate.lua")],
+            },
+        ),
+        (
+            name: Some("Crate"),
+            parent: Some(18),
+            components: {
+                "Transform": (translation: (0, -0.625, 0)),
+                "Prop": (kind: Crate, size: (1.25, 1.25, 1.25), solid: false),
+            },
+        ),
+        (
+            name: Some("Crate"),
+            components: {
+                "Transform": (translation: (0.00, 0.55, -5.40), rotation: (0, 0.00000, 0, 1.00000)),
+                "RigidBody": (),
+                "Collider": (shape: Box(size: (1.0, 1.0, 1.0))),
+                "Scripts": [(file: "scripts/crate.lua")],
+            },
+        ),
+        (
+            name: Some("Barrel"),
+            parent: Some(20),
+            components: {
+                "Transform": (translation: (0, -0.5, 0)),
+                "Prop": (kind: Barrel, size: (1.0, 1.0, 1.0), solid: false),
+            },
+        ),
+        (
+            name: Some("Far island"),
+            components: {
+                "Transform": (translation: (-14.00, -2.60, -22.00), rotation: (0, -0.75471, 0, 0.65606)),
+            },
+        ),
+        (
+            name: Some("Ground"),
+            parent: Some(22),
+            components: {
+                "Transform": (translation: (0, -3, 0)),
+                "Prop": (kind: Block, size: (6, 3, 6), body: Bricks, top: Grass, thick: 0.35, tufts: 0.5, moss: 0.5, solid: false),
+            },
+        ),
+        (
+            name: Some("Tree"),
+            parent: Some(22),
+            components: {
+                "Transform": (),
+                "Plant": (kind: Leafy),
+            },
+        ),
+        (
+            name: Some("Far island"),
+            components: {
+                "Transform": (translation: (17.00, -2.60, -26.00), rotation: (0, 0.86163, 0, 0.50754)),
+            },
+        ),
+        (
+            name: Some("Ground"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (0, -3, 0)),
+                "Prop": (kind: Block, size: (8, 3, 8), body: Bricks, top: Grass, thick: 0.35, tufts: 0.5, moss: 0.5, solid: false),
+            },
+        ),
+        (
+            name: Some("Tree"),
+            parent: Some(25),
+            components: {
+                "Transform": (),
+                "Plant": (kind: Fir),
+            },
+        ),
+        (
+            name: Some("Far island"),
+            components: {
+                "Transform": (translation: (3.00, -2.60, -34.00), rotation: (0, 0.18224, 0, 0.98325)),
+            },
+        ),
+        (
+            name: Some("Ground"),
+            parent: Some(28),
+            components: {
+                "Transform": (translation: (0, -3, 0)),
+                "Prop": (kind: Block, size: (9, 3, 9), body: Bricks, top: Grass, thick: 0.35, tufts: 0.5, moss: 0.5, solid: false),
+            },
+        ),
+        (
+            name: Some("Tree"),
+            parent: Some(28),
+            components: {
+                "Transform": (),
+                "Plant": (kind: Leafy),
+            },
+        ),
+        (
+            name: Some("Far island"),
+            components: {
+                "Transform": (translation: (-25.00, -2.60, 6.00), rotation: (0, -0.99905, 0, 0.04362)),
+            },
+        ),
+        (
+            name: Some("Ground"),
+            parent: Some(31),
+            components: {
+                "Transform": (translation: (0, -3, 0)),
+                "Prop": (kind: Block, size: (7, 3, 7), body: Bricks, top: Grass, thick: 0.35, tufts: 0.5, moss: 0.5, solid: false),
+            },
+        ),
+        (
+            name: Some("Tree"),
+            parent: Some(31),
+            components: {
+                "Transform": (),
+                "Plant": (kind: Fir),
+            },
+        ),
+        (
+            name: Some("Far island"),
+            components: {
+                "Transform": (translation: (25.00, -2.60, 4.00), rotation: (0, 0.99905, 0, 0.04362)),
+            },
+        ),
+        (
+            name: Some("Ground"),
+            parent: Some(34),
+            components: {
+                "Transform": (translation: (0, -3, 0)),
+                "Prop": (kind: Block, size: (7, 3, 7), body: Bricks, top: Grass, thick: 0.35, tufts: 0.5, moss: 0.5, solid: false),
+            },
+        ),
+        (
+            name: Some("Tree"),
+            parent: Some(34),
+            components: {
+                "Transform": (),
+                "Plant": (kind: Leafy),
+            },
+        ),
+        (
+            name: Some("Interface"),
+            components: {
+                "UiElement": (fill: (1, 1)),
+            },
+        ),
+        (
+            name: Some("Points 1"),
+            parent: Some(37),
+            components: {
+                "UiElement": (anchor: TopLeft, position: (28, 22)),
+                "UiText": (text: "", size: 26, align: TopLeft, color: (1, 1, 1, 1), outline: 2),
+            },
+        ),
+        (
+            name: Some("Points 2"),
+            parent: Some(37),
+            components: {
+                "UiElement": (anchor: TopRight, position: (-28, 22)),
+                "UiText": (text: "", size: 26, align: TopRight, color: (1, 1, 1, 1), outline: 2),
+            },
+        ),
+        (
+            name: Some("Hints"),
+            parent: Some(37),
+            components: {
+                "UiElement": (anchor: Bottom, position: (0, -20), size: (-40, 0), fill: (1, 0)),
+                "UiText": (text: "", size: 20, align: Bottom, color: (1, 1, 1, 1), outline: 2),
+            },
+        ),
+        (
+            name: Some("Touch move"),
+            parent: Some(37),
+            components: {
+                "UiElement": (anchor: BottomLeft, position: (34, -34), size: (170, 170), visible: false),
+                "UiPanel": (color: (0.02, 0.04, 0.08, 0.45), corner: 85.0),
+                "UiButton": (keyboard: false),
+                "TouchControl": (control: "move", only_with_fingers: true, stick: true),
+            },
+        ),
+        (
+            name: Some("Knob"),
+            parent: Some(41),
+            components: {
+                "UiElement": (anchor: Center, size: (70, 70)),
+                "UiPanel": (color: (1, 1, 1, 0.75), corner: 35),
+            },
+        ),
+        (
+            name: Some("Touch jump"),
+            parent: Some(37),
+            components: {
+                "UiElement": (anchor: BottomRight, position: (-34, -34), size: (104, 104), visible: false),
+                "UiPanel": (color: (0.02, 0.04, 0.08, 0.45), corner: 52.0),
+                "UiButton": (keyboard: false),
+                "TouchControl": (control: "jump", only_with_fingers: true),
+                "UiIcon": (name: "arrow-fat-up", size: 46.800000000000004),
+            },
+        ),
+        (
+            name: Some("Touch attack"),
+            parent: Some(37),
+            components: {
+                "UiElement": (anchor: BottomRight, position: (-156, -34), size: (104, 104), visible: false),
+                "UiPanel": (color: (0.02, 0.04, 0.08, 0.45), corner: 52.0),
+                "UiButton": (keyboard: false),
+                "TouchControl": (control: "attack", only_with_fingers: true),
+                "UiIcon": (name: "hand-fist", size: 46.800000000000004),
+            },
+        ),
+        (
+            name: Some("Touch sprint"),
+            parent: Some(37),
+            components: {
+                "UiElement": (anchor: BottomRight, position: (-34, -156), size: (80, 80), visible: false),
+                "UiPanel": (color: (0.02, 0.04, 0.08, 0.45), corner: 40.0),
+                "UiButton": (keyboard: false),
+                "TouchControl": (control: "sprint", only_with_fingers: true),
+                "UiIcon": (name: "lightning", size: 36.0),
+            },
+        ),
+        (
+            name: Some("Touch pause"),
+            parent: Some(37),
+            components: {
+                "UiElement": (anchor: TopLeft, position: (24, 70), size: (60, 60), visible: false),
+                "UiPanel": (color: (0.02, 0.04, 0.08, 0.45), corner: 30.0),
+                "UiButton": (keyboard: false),
+                "TouchControl": (control: "pause", only_with_fingers: true),
+                "UiIcon": (name: "pause", size: 27.0),
+            },
+        ),
+        (
+            name: Some("Menu"),
+            parent: Some(37),
+            components: {
+                "UiElement": (anchor: Center, size: (380, 0), padding: (40, 34), order: 10, visible: false),
+                "UiStyle": (look: Panel),
+                "UiWindow": (),
+                "UiFade": (),
+                "UiList": (gap: 14, align: Center),
+            },
+        ),
+        (
+            name: Some("Title"),
+            parent: Some(47),
+            components: {
+                "UiElement": (),
+                "UiStyle": (look: Title),
+                "UiText": (text: "Paused", size: 40, align: Center),
+            },
+        ),
+        (
+            name: Some("Continue"),
+            parent: Some(47),
+            prefab: Some("ui button"),
+            components: {
+                "UiElement": (size: (260, 56)),
+                "UiStyle": (look: Primary),
+                "UiText": (text: "Continue", size: 24, align: Center),
+                "UiIcon": (name: "play", size: 28),
+                "UiOpen": (closes: true),
+            },
+        ),
+        (
+            name: Some("Open controls"),
+            parent: Some(47),
+            prefab: Some("ui button"),
+            components: {
+                "UiElement": (size: (260, 56)),
+                "UiStyle": (look: Secondary),
+                "UiText": (text: "Controls", size: 24, align: Center),
+                "UiIcon": (name: "game-controller", size: 28),
+                "UiOpen": (opens: "Controls"),
+            },
+        ),
+        (
+            name: Some("Leave"),
+            parent: Some(47),
+            prefab: Some("ui button"),
+            components: {
+                "UiElement": (size: (260, 56)),
+                "UiStyle": (look: Secondary),
+                "UiText": (text: "Player 2 leaves", size: 24, align: Center),
+                "UiIcon": (name: "sign-out", size: 28),
+                "UiOpen": (closes: true),
+            },
+        ),
+        (
+            name: Some("Controls"),
+            parent: Some(37),
+            components: {
+                "UiElement": (anchor: Center, size: (720, -32), fill: (0, 1), order: 11, visible: false),
+                "UiStyle": (look: Panel),
+                "UiWindow": (),
+                "UiFade": (),
+                "Scripts": [(file: "scripts/rebind.lua")],
+            },
+        ),
+        (
+            name: Some("Head"),
+            parent: Some(52),
+            components: {
+                "UiElement": (anchor: Top, position: (0, 22), size: (-56, 56), fill: (1, 0)),
+            },
+        ),
+        (
+            name: Some("Title"),
+            parent: Some(53),
+            components: {
+                "UiElement": (anchor: Left),
+                "UiStyle": (look: Title),
+                "UiText": (text: "Controls", size: 34, align: Left),
+            },
+        ),
+        (
+            name: Some("Close"),
+            parent: Some(53),
+            prefab: Some("ui icon button"),
+            components: {
+                "UiElement": (anchor: Right, size: (52, 52)),
+                "UiStyle": (look: Plain),
+                "UiIcon": (name: "x", size: 28),
+                "UiOpen": (closes: true),
+                "UiHint": (text: "Close"),
+            },
+        ),
+        (
+            name: Some("Rows"),
+            parent: Some(52),
+            components: {
+                "UiElement": (anchor: Top, position: (0, 90), size: (-56, -230), fill: (1, 1)),
+                "UiScroll": (),
+                "UiList": (gap: 8, align: Start),
+            },
+        ),
+        (
+            name: Some("Action"),
+            parent: Some(56),
+            components: {
+                "UiElement": (size: (-22, 50), fill: (1, 0)),
+            },
+        ),
+        (
+            name: Some("Label"),
+            parent: Some(57),
+            components: {
+                "UiElement": (anchor: Left),
+                "UiStyle": (look: Text),
+                "UiText": (text: "Action", size: 23, align: Left),
+            },
+        ),
+        (
+            name: Some("Heading"),
+            parent: Some(57),
+            components: {
+                "UiElement": (anchor: Right, position: (-216, 0), size: (208, 48)),
+                "UiStyle": (look: Note),
+                "UiText": (text: "Keyboard, mouse", size: 20, align: Center),
+            },
+        ),
+        (
+            name: Some("Heading"),
+            parent: Some(57),
+            components: {
+                "UiElement": (anchor: Right, position: (0, 0), size: (208, 48)),
+                "UiStyle": (look: Note),
+                "UiText": (text: "Gamepad", size: 20, align: Center),
+            },
+        ),
+        (
+            name: Some("Forward"),
+            parent: Some(56),
+            components: {
+                "UiElement": (size: (-22, 50), fill: (1, 0)),
+            },
+        ),
+        (
+            name: Some("Label"),
+            parent: Some(61),
+            components: {
+                "UiElement": (anchor: Left),
+                "UiStyle": (look: Text),
+                "UiText": (text: "Forward", size: 23, align: Left),
+            },
+        ),
+        (
+            name: Some("Move/Keyboard and mouse/up"),
+            parent: Some(61),
+            prefab: Some("ui button"),
+            components: {
+                "UiElement": (anchor: Right, position: (-216, 0), size: (208, 48)),
+                "UiStyle": (look: Field),
+                "UiText": (text: "", size: 21, align: Center),
+            },
+        ),
+        (
+            name: Some("Move/Gamepad"),
+            parent: Some(61),
+            prefab: Some("ui button"),
+            components: {
+                "UiElement": (anchor: Right, position: (0, 0), size: (208, 48)),
+                "UiStyle": (look: Field),
+                "UiText": (text: "", size: 21, align: Center),
+            },
+        ),
+        (
+            name: Some("Back"),
+            parent: Some(56),
+            components: {
+                "UiElement": (size: (-22, 50), fill: (1, 0)),
+            },
+        ),
+        (
+            name: Some("Label"),
+            parent: Some(65),
+            components: {
+                "UiElement": (anchor: Left),
+                "UiStyle": (look: Text),
+                "UiText": (text: "Back", size: 23, align: Left),
+            },
+        ),
+        (
+            name: Some("Move/Keyboard and mouse/down"),
+            parent: Some(65),
+            prefab: Some("ui button"),
+            components: {
+                "UiElement": (anchor: Right, position: (-216, 0), size: (208, 48)),
+                "UiStyle": (look: Field),
+                "UiText": (text: "", size: 21, align: Center),
+            },
+        ),
+        (
+            name: Some("Left"),
+            parent: Some(56),
+            components: {
+                "UiElement": (size: (-22, 50), fill: (1, 0)),
+            },
+        ),
+        (
+            name: Some("Label"),
+            parent: Some(68),
+            components: {
+                "UiElement": (anchor: Left),
+                "UiStyle": (look: Text),
+                "UiText": (text: "Left", size: 23, align: Left),
+            },
+        ),
+        (
+            name: Some("Move/Keyboard and mouse/left"),
+            parent: Some(68),
+            prefab: Some("ui button"),
+            components: {
+                "UiElement": (anchor: Right, position: (-216, 0), size: (208, 48)),
+                "UiStyle": (look: Field),
+                "UiText": (text: "", size: 21, align: Center),
+            },
+        ),
+        (
+            name: Some("Right"),
+            parent: Some(56),
+            components: {
+                "UiElement": (size: (-22, 50), fill: (1, 0)),
+            },
+        ),
+        (
+            name: Some("Label"),
+            parent: Some(71),
+            components: {
+                "UiElement": (anchor: Left),
+                "UiStyle": (look: Text),
+                "UiText": (text: "Right", size: 23, align: Left),
+            },
+        ),
+        (
+            name: Some("Move/Keyboard and mouse/right"),
+            parent: Some(71),
+            prefab: Some("ui button"),
+            components: {
+                "UiElement": (anchor: Right, position: (-216, 0), size: (208, 48)),
+                "UiStyle": (look: Field),
+                "UiText": (text: "", size: 21, align: Center),
+            },
+        ),
+        (
+            name: Some("Jump"),
+            parent: Some(56),
+            components: {
+                "UiElement": (size: (-22, 50), fill: (1, 0)),
+            },
+        ),
+        (
+            name: Some("Label"),
+            parent: Some(74),
+            components: {
+                "UiElement": (anchor: Left),
+                "UiStyle": (look: Text),
+                "UiText": (text: "Jump", size: 23, align: Left),
+            },
+        ),
+        (
+            name: Some("Jump/Keyboard and mouse"),
+            parent: Some(74),
+            prefab: Some("ui button"),
+            components: {
+                "UiElement": (anchor: Right, position: (-216, 0), size: (208, 48)),
+                "UiStyle": (look: Field),
+                "UiText": (text: "", size: 21, align: Center),
+            },
+        ),
+        (
+            name: Some("Jump/Gamepad"),
+            parent: Some(74),
+            prefab: Some("ui button"),
+            components: {
+                "UiElement": (anchor: Right, position: (0, 0), size: (208, 48)),
+                "UiStyle": (look: Field),
+                "UiText": (text: "", size: 21, align: Center),
+            },
+        ),
+        (
+            name: Some("Attack"),
+            parent: Some(56),
+            components: {
+                "UiElement": (size: (-22, 50), fill: (1, 0)),
+            },
+        ),
+        (
+            name: Some("Label"),
+            parent: Some(78),
+            components: {
+                "UiElement": (anchor: Left),
+                "UiStyle": (look: Text),
+                "UiText": (text: "Attack", size: 23, align: Left),
+            },
+        ),
+        (
+            name: Some("Attack/Keyboard and mouse"),
+            parent: Some(78),
+            prefab: Some("ui button"),
+            components: {
+                "UiElement": (anchor: Right, position: (-216, 0), size: (208, 48)),
+                "UiStyle": (look: Field),
+                "UiText": (text: "", size: 21, align: Center),
+            },
+        ),
+        (
+            name: Some("Attack/Gamepad"),
+            parent: Some(78),
+            prefab: Some("ui button"),
+            components: {
+                "UiElement": (anchor: Right, position: (0, 0), size: (208, 48)),
+                "UiStyle": (look: Field),
+                "UiText": (text: "", size: 21, align: Center),
+            },
+        ),
+        (
+            name: Some("Sprint"),
+            parent: Some(56),
+            components: {
+                "UiElement": (size: (-22, 50), fill: (1, 0)),
+            },
+        ),
+        (
+            name: Some("Label"),
+            parent: Some(82),
+            components: {
+                "UiElement": (anchor: Left),
+                "UiStyle": (look: Text),
+                "UiText": (text: "Sprint", size: 23, align: Left),
+            },
+        ),
+        (
+            name: Some("Sprint/Keyboard and mouse"),
+            parent: Some(82),
+            prefab: Some("ui button"),
+            components: {
+                "UiElement": (anchor: Right, position: (-216, 0), size: (208, 48)),
+                "UiStyle": (look: Field),
+                "UiText": (text: "", size: 21, align: Center),
+            },
+        ),
+        (
+            name: Some("Sprint/Gamepad"),
+            parent: Some(82),
+            prefab: Some("ui button"),
+            components: {
+                "UiElement": (anchor: Right, position: (0, 0), size: (208, 48)),
+                "UiStyle": (look: Field),
+                "UiText": (text: "", size: 21, align: Center),
+            },
+        ),
+        (
+            name: Some("Pause"),
+            parent: Some(56),
+            components: {
+                "UiElement": (size: (-22, 50), fill: (1, 0)),
+            },
+        ),
+        (
+            name: Some("Label"),
+            parent: Some(86),
+            components: {
+                "UiElement": (anchor: Left),
+                "UiStyle": (look: Text),
+                "UiText": (text: "Pause", size: 23, align: Left),
+            },
+        ),
+        (
+            name: Some("Pause/Keyboard and mouse"),
+            parent: Some(86),
+            prefab: Some("ui button"),
+            components: {
+                "UiElement": (anchor: Right, position: (-216, 0), size: (208, 48)),
+                "UiStyle": (look: Field),
+                "UiText": (text: "", size: 21, align: Center),
+            },
+        ),
+        (
+            name: Some("Pause/Gamepad"),
+            parent: Some(86),
+            prefab: Some("ui button"),
+            components: {
+                "UiElement": (anchor: Right, position: (0, 0), size: (208, 48)),
+                "UiStyle": (look: Field),
+                "UiText": (text: "", size: 21, align: Center),
+            },
+        ),
+        (
+            name: Some("Looking around"),
+            parent: Some(56),
+            components: {
+                "UiElement": (size: (-22, 50), fill: (1, 0)),
+            },
+        ),
+        (
+            name: Some("Label"),
+            parent: Some(90),
+            components: {
+                "UiElement": (anchor: Left),
+                "UiStyle": (look: Text),
+                "UiText": (text: "Looking around", size: 23, align: Left),
+            },
+        ),
+        (
+            name: Some("Sensitivity"),
+            parent: Some(90),
+            prefab: Some("ui slider"),
+            components: {
+                "UiElement": (anchor: Right, size: (424, 22)),
+                "UiBar": (value: 0.44, slider: true),
+            },
+        ),
+        (
+            name: Some("Play with"),
+            parent: Some(56),
+            components: {
+                "UiElement": (size: (-22, 50), fill: (1, 0)),
+            },
+        ),
+        (
+            name: Some("Label"),
+            parent: Some(93),
+            components: {
+                "UiElement": (anchor: Left),
+                "UiStyle": (look: Text),
+                "UiText": (text: "Play with", size: 23, align: Left),
+            },
+        ),
+        (
+            name: Some("Scheme"),
+            parent: Some(93),
+            prefab: Some("ui stepper"),
+            components: {
+                "UiElement": (anchor: Right, size: (424, 48)),
+                "UiChoice": (options: ["The one used last", "Keyboard and mouse", "Gamepad", "Touch"], chosen: 0),
+            },
+        ),
+        (
+            name: Some("Message"),
+            parent: Some(52),
+            components: {
+                "UiElement": (anchor: Bottom, position: (0, -92), size: (-56, 30), fill: (1, 0)),
+                "UiStyle": (look: Note),
+                "UiText": (text: "Choose a key to change it.", size: 20, align: Left),
+            },
+        ),
+        (
+            name: Some("Foot"),
+            parent: Some(52),
+            components: {
+                "UiElement": (anchor: Bottom, position: (0, -20), size: (-56, 56), fill: (1, 0)),
+            },
+        ),
+        (
+            name: Some("Reset"),
+            parent: Some(97),
+            prefab: Some("ui button"),
+            components: {
+                "UiElement": (size: (250, 54), anchor: Left),
+                "UiStyle": (look: Outlined),
+                "UiText": (text: "Reset all keys", size: 24, align: Center),
+                "UiIcon": (name: "arrow-counter-clockwise", size: 28),
+            },
+        ),
+        (
+            name: Some("Done"),
+            parent: Some(97),
+            prefab: Some("ui button"),
+            components: {
+                "UiElement": (size: (180, 54), anchor: Right),
+                "UiStyle": (look: Primary),
+                "UiText": (text: "Done", size: 24, align: Center),
+                "UiIcon": (name: "check", size: 28),
+                "UiOpen": (closes: true),
+            },
+        ),
+    ],
+)

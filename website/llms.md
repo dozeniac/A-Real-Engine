@@ -23,6 +23,7 @@
 - [Scripting in C#](https://arealengine.com/docs/csharp.md): What is different in C#, what you need for it, and the names of the functions.
 - [Games in Rust](https://arealengine.com/docs/rust.md): A small game from an empty folder, and Rust together with the editor and scripts.
 - [Script functions](https://arealengine.com/docs/script-api.md): Every function and property that scripts can use, in one list.
+- [Keys, gamepads and fingers](https://arealengine.com/docs/input.md): Actions instead of keys, for keyboard, gamepad and touch, changed by players, and for several players.
 - [3D models](https://arealengine.com/docs/models.md): How to bring in glTF models, make them solid and use them in scripts.
 - [The library](https://arealengine.com/docs/library.md): Free models, effects, sounds and things that already work, added with a double-click.
 - [Things and figures](https://arealengine.com/docs/objects.md): Crates, chests, doors, rocks, people and a crab that are built in, with their settings.

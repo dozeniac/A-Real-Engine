@@ -1,5 +1,3 @@
-local Controls = require("controls")
-
 -- Changes how the whole world looks and where it is seen from, with keys, a gamepad or
 -- the buttons inside this object. The player always moves in the same 3D world: only
 -- what is seen differs. The groups inside "World" are switched on and off for it.
@@ -8,9 +6,6 @@ local Hybrid = {
 	view = "Third person",
 	ascii_3d = false, -- whether worlds with depth are made of letters
 	ascii_2d = false, -- and flat ones
-	look_key = "l",
-	view_key = "v",
-	ascii_key = "t",
 }
 
 -- `flat` worlds have a camera without far and near, and pictures as bright as they are.
@@ -88,17 +83,17 @@ end
 
 function Hybrid:update()
 	local look = named(LOOKS, self.look)
-	if input.key_pressed(self.look_key) or input.pad_pressed("x") then
+	if actions.pressed("Change look") then
 		self.look = after(LOOKS, self.look, function()
 			return true
 		end)
 		self:show()
-	elseif Controls.change_view(self.view_key) then
+	elseif actions.pressed("Change view") then
 		self.view = after(VIEWS, self:shown_view(look).name, function(view)
 			return not look.flat or view.flat_offset ~= nil
 		end)
 		self:show()
-	elseif input.key_pressed(self.ascii_key) or input.pad_pressed("b") then
+	elseif actions.pressed("ASCII") then
 		self[letters(look)] = not self[letters(look)]
 		self:show()
 	end

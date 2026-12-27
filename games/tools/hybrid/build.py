@@ -21,6 +21,7 @@ assert (made / "project.ron").exists(), f"no project in {made}"
 for folder in ("images", "levels", "materials", "scenes", "scripts", "terrain", "tiles"):
     shutil.rmtree(GAME / folder, ignore_errors=True)
     shutil.copytree(made / folder, GAME / folder)
+shutil.copy(made / "game.input.ron", GAME / "game.input.ron")
 for script in (HERE / "scripts").glob("*.lua"):
     shutil.copy(script, GAME / "scripts" / script.name)
 
@@ -38,17 +39,13 @@ def change(path, *changes):
     main_scene: "scenes/main.scene.ron",
     pixel_art: false,
     two_d: false,
+    input: "game.input.ron",
     platforms: [Desktop, Web, Mobile],
 )
 """, encoding="utf-8", newline="\n")
 
 # ---------------------------------------------------------------- scripts
 
-change("scripts/controls.lua",
-       ("local Controls = { held = {}, tapped = {} }", "local Controls = { paused = false, held = {}, tapped = {} }"),
-       ("function Controls.move()\n", "function Controls.move()\n\tif Controls.paused then\n\t\treturn vec()\n\tend\n"),
-       ("function Controls.jump()\n", "function Controls.jump()\n\tif Controls.paused then\n\t\treturn false\n\tend\n"),
-       ("function Controls.look()\n", "function Controls.look()\n\tif Controls.paused then\n\t\treturn vec()\n\tend\n"))
 # The menu catches the mouse and lets it go.
 for name in ("orbit", "first_person"):
     path = f"scripts/{name}.lua"

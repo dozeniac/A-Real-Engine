@@ -25,6 +25,7 @@ impl Drop for Folder {
     }
 }
 
+mod input;
 mod nodes;
 
 struct Hands {

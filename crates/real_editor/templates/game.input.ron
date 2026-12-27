@@ -1,0 +1,117 @@
+// Every action that the scripts of the presets ask for. A new project gets those that its
+// own scripts use, see `src/templates/input.rs`.
+(
+    version: 1,
+    schemes: [
+        (name: "Keyboard and mouse", needs: ["keyboard"], may: ["mouse"]),
+        (name: "Gamepad", needs: ["gamepad"]),
+        (name: "Touch", needs: ["touch"]),
+    ],
+    maps: [
+        (
+            name: "Player",
+            actions: [
+                (
+                    name: "Move", description: "Walk. Up is forward", kind: Value, value: Vec2,
+                    bindings: [
+                        (composite: "directions", parts: {"up": "keyboard/w", "down": "keyboard/s", "left": "keyboard/a", "right": "keyboard/d"}),
+                        (composite: "directions", parts: {"up": "keyboard/up", "down": "keyboard/down", "left": "keyboard/left", "right": "keyboard/right"}),
+                        (control: "gamepad/left stick", processors: ["dead zone"]),
+                        (control: "gamepad/d-pad"),
+                        (composite: "directions", parts: {"up": "touch/up", "down": "touch/down", "left": "touch/left", "right": "touch/right"}),
+                    ],
+                ),
+                (
+                    name: "Look", description: "Turn the camera, in degrees for this frame", kind: Value, value: Vec2,
+                    bindings: [
+                        (control: "mouse/moved", processors: ["scale(by=0.15)"]),
+                        (control: "gamepad/right stick", processors: ["dead zone", "sensitivity(curve=1.6)", "per second(by=180)"]),
+                        (control: "touch/drag", processors: ["scale(by=0.25)"]),
+                    ],
+                ),
+                (name: "Jump", bindings: [(control: "keyboard/space"), (control: "gamepad/a"), (control: "touch/jump")]),
+                (name: "Dive", description: "Down in the water", bindings: [(control: "keyboard/c"), (control: "gamepad/left bumper"), (control: "touch/dive")]),
+                (name: "Ride", description: "On an animal, and off again", bindings: [(control: "keyboard/e"), (control: "gamepad/x"), (control: "touch/ride")]),
+                (name: "Shoot", bindings: [(control: "mouse/left"), (control: "gamepad/right trigger"), (control: "touch/shoot")]),
+                (name: "Build", description: "Put a block", bindings: [(control: "mouse/left"), (control: "gamepad/right trigger"), (control: "touch/build")]),
+                (name: "Take", description: "Take a block away", bindings: [(control: "mouse/right"), (control: "gamepad/left trigger"), (control: "touch/take")]),
+                (name: "Tap", description: "A finger on the game, not on a button", bindings: [(control: "touch/press")]),
+            ],
+        ),
+        (
+            name: "Vehicle",
+            actions: [
+                (
+                    name: "Throttle", description: "1 is forward, -1 is back", kind: Value, value: Number,
+                    bindings: [
+                        (composite: "axis", parts: {"negative": "keyboard/s", "positive": "keyboard/w"}),
+                        (composite: "axis", parts: {"negative": "keyboard/down", "positive": "keyboard/up"}),
+                        (composite: "axis", parts: {"negative": "gamepad/left trigger", "positive": "gamepad/right trigger"}),
+                        (control: "gamepad/left stick/y", processors: ["dead zone"]),
+                        (composite: "axis", parts: {"negative": "touch/down", "positive": "touch/up"}),
+                    ],
+                ),
+                (
+                    name: "Steer", description: "1 is right, -1 is left", kind: Value, value: Number,
+                    bindings: [
+                        (composite: "axis", parts: {"negative": "keyboard/a", "positive": "keyboard/d"}),
+                        (composite: "axis", parts: {"negative": "keyboard/left", "positive": "keyboard/right"}),
+                        (control: "gamepad/left stick/x", processors: ["dead zone"]),
+                        (composite: "axis", parts: {"negative": "touch/left", "positive": "touch/right"}),
+                    ],
+                ),
+                (name: "Handbrake", bindings: [(control: "keyboard/space"), (control: "gamepad/a"), (control: "touch/handbrake")]),
+            ],
+        ),
+        (
+            name: "Plane",
+            actions: [
+                (
+                    name: "Pitch", description: "1 is nose up", kind: Value, value: Number,
+                    bindings: [
+                        (composite: "axis", parts: {"negative": "keyboard/down", "positive": "keyboard/up"}),
+                        (control: "gamepad/left stick/y", processors: ["dead zone"]),
+                        (composite: "axis", parts: {"negative": "touch/down", "positive": "touch/up"}),
+                    ],
+                ),
+                (
+                    name: "Roll", description: "1 is right", kind: Value, value: Number,
+                    bindings: [
+                        (composite: "axis", parts: {"negative": "keyboard/a", "positive": "keyboard/d"}),
+                        (composite: "axis", parts: {"negative": "keyboard/left", "positive": "keyboard/right"}),
+                        (control: "gamepad/left stick/x", processors: ["dead zone"]),
+                        (composite: "axis", parts: {"negative": "touch/left", "positive": "touch/right"}),
+                    ],
+                ),
+                (
+                    name: "Yaw", description: "1 is right", kind: Value, value: Number,
+                    bindings: [
+                        (composite: "axis", parts: {"negative": "keyboard/q", "positive": "keyboard/e"}),
+                        (composite: "axis", parts: {"negative": "gamepad/left bumper", "positive": "gamepad/right bumper"}),
+                    ],
+                ),
+                (
+                    name: "Throttle", description: "1 is more, -1 is less", kind: Value, value: Number,
+                    bindings: [
+                        (composite: "axis", parts: {"negative": "keyboard/s", "positive": "keyboard/w"}),
+                        (composite: "axis", parts: {"negative": "gamepad/left trigger", "positive": "gamepad/right trigger"}),
+                        (composite: "axis", parts: {"negative": "touch/slower", "positive": "touch/faster"}),
+                    ],
+                ),
+                (name: "Brake", bindings: [(control: "keyboard/space"), (control: "gamepad/a")]),
+            ],
+        ),
+        (
+            name: "Game",
+            context: Always,
+            actions: [
+                (name: "Restart", description: "Begin again", bindings: [(control: "keyboard/r"), (control: "gamepad/select")]),
+                (name: "Change view", bindings: [(control: "keyboard/v"), (control: "gamepad/y"), (control: "touch/view")]),
+                (name: "Change look", bindings: [(control: "keyboard/l"), (control: "gamepad/x")]),
+                (name: "ASCII", description: "The world made of letters, or not", bindings: [(control: "keyboard/t"), (control: "gamepad/b")]),
+                (name: "Change car", bindings: [(control: "keyboard/c"), (control: "gamepad/x")]),
+                (name: "Change plane", bindings: [(control: "keyboard/c"), (control: "gamepad/x"), (control: "touch/plane")]),
+            ],
+        ),
+    ],
+)

@@ -1,5 +1,3 @@
-local Controls = require("controls")
-
 -- Stays behind the player and turns around them with the mouse, a finger or
 -- the right stick. Click to catch the mouse, press Escape to let it go.
 local Orbit = {
@@ -9,8 +7,7 @@ local Orbit = {
 	height = 1, -- looks at a place this far above the middle of the player
 	turn = 0, -- degrees around the player at the start
 	tilt = 20, -- degrees above the player at the start
-	mouse_speed = 0.15, -- degrees per pixel
-	stick_speed = 150, -- degrees per second
+	look_speed = 1, -- 2 turns twice as fast
 }
 
 function Orbit:update(dt)
@@ -25,10 +22,10 @@ function Orbit:update(dt)
 	end
 	input.lock_mouse(not self.free)
 
-	local moved = Controls.look() * self.mouse_speed
-	local stick = vec(input.pad_axis("right x"), -input.pad_axis("right y")) * self.stick_speed * dt
-	self.turn = self.turn - moved.x - stick.x
-	self.tilt = math.max(-10, math.min(80, self.tilt + moved.y + stick.y))
+	-- Degrees. X is right, Y is up.
+	local look = actions.vector("Look") * self.look_speed
+	self.turn = self.turn - look.x
+	self.tilt = math.max(-10, math.min(80, self.tilt - look.y))
 
 	local turn, tilt = math.rad(self.turn), math.rad(self.tilt)
 	local away = vec(math.sin(turn) * math.cos(tilt), math.sin(tilt), math.cos(turn) * math.cos(tilt))

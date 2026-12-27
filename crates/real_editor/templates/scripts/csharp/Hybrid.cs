@@ -7,9 +7,6 @@ public class Hybrid : Script
     public string view = "Third person";
     public bool ascii3d = false; // whether worlds with depth are made of letters
     public bool ascii2d = false; // and flat ones
-    public string lookKey = "l";
-    public string viewKey = "v";
-    public string asciiKey = "t";
 
     // Flat worlds have a camera without far and near, and pictures as bright as they are.
     // Those with pictures show them instead of models.
@@ -74,12 +71,12 @@ public class Hybrid : Script
     public override void Update(float dt)
     {
         var now = LookOf(look);
-        if (Input.KeyPressed(lookKey) || Input.PadPressed("x"))
+        if (Actions.Pressed("Change look"))
         {
             look = Looks[(Array.IndexOf(Looks, now) + 1) % Looks.Length].Name;
             Show();
         }
-        else if (Controls.ChangeView(viewKey))
+        else if (Actions.Pressed("Change view"))
         {
             var index = Array.IndexOf(Ways, ShownWay(now));
             do
@@ -88,7 +85,7 @@ public class Hybrid : Script
             view = Ways[index].Name;
             Show();
         }
-        else if (Input.KeyPressed(asciiKey) || Input.PadPressed("b"))
+        else if (Actions.Pressed("ASCII"))
         {
             SetLetters(now, !InLetters(now));
             Show();

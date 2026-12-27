@@ -1,5 +1,3 @@
-local Controls = require("controls")
-
 -- Walks and jumps in a 3D world. Needs a CharacterController. With Swimming and
 -- Climbing on the same object, the velocity moves it in water and up walls too.
 local Walk = {
@@ -30,7 +28,7 @@ end
 
 -- A key press lasts one frame, so it is remembered for the next physics step.
 function Walk:update()
-	if Controls.jump() then
+	if actions.pressed("Jump") then
 		self.jump_asked = true
 	end
 end
@@ -38,7 +36,7 @@ end
 -- Movement belongs here, because it runs in step with the physics.
 function Walk:fixed_update()
 	local entity = self.entity
-	local want = Controls.move()
+	local want = actions.vector("Move")
 	local way
 	if self.side_only then
 		way = vec(want.x, 0, 0)
@@ -54,7 +52,7 @@ function Walk:fixed_update()
 		audio.play("jump", { variation = 0.1 })
 	end
 	self.jump_asked = false
-	if entity.swimming and Controls.dive() then
+	if entity.swimming and actions.held("Dive") then
 		up = -self.speed * 0.5
 	end
 	entity.velocity = vec(way.x * self.speed, up, way.z * self.speed)

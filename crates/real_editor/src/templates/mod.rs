@@ -9,6 +9,7 @@ mod files;
 mod flat;
 mod games;
 mod garage;
+mod input;
 mod land;
 mod looks;
 mod options;
@@ -61,8 +62,10 @@ fn make(mut build: build::Build) -> std::collections::BTreeMap<String, String> {
     build.finish()
 }
 
-pub fn settings(recipe: &Recipe) -> ProjectSettings {
+fn settings(recipe: &Recipe, files: &[(String, String)]) -> ProjectSettings {
+    let input = files.iter().find(|(name, _)| name == input::FILE);
     ProjectSettings {
+        input: input.map_or(String::new(), |(name, _)| name.clone()),
         name: recipe.name.clone(),
         two_d: recipe.two_d(),
         platforms: recipe.platforms.clone(),
@@ -78,7 +81,7 @@ pub fn create(folder: &Path, recipe: &Recipe) -> Result<(), String> {
     if used {
         return Err(format!("{} is not empty", folder.display()));
     }
-    let project = Project::create(folder, settings(recipe))?;
+    let project = Project::create(folder, settings(recipe, &files))?;
     for (name, text) in &files {
         project.write(name, text)?;
     }

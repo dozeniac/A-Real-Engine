@@ -17,6 +17,7 @@ real_plants.workspace = true
 real_props.workspace = true
 real_runtime.workspace = true
 real_ui.workspace = true
+real_input.workspace = true
 real_vehicles.workspace = true
 real_scene.workspace = true
 real_script.workspace = true

@@ -66,6 +66,22 @@ pub(crate) fn held_direction(input: &Input, with_keys: bool) -> (i32, i32) {
     )
 }
 
+/// What the player wants from the interface, if a game says that itself, with actions
+/// that the player can give other keys. What is not set is asked of the keys.
+#[derive(Resource, Debug, Clone, Copy, Default, PartialEq)]
+pub struct UiControls {
+    /// To the right and down.
+    pub direction: Option<(i32, i32)>,
+    pub submit: Option<bool>,
+    pub cancel: Option<bool>,
+    /// One tab further, or back.
+    pub turn: Option<i32>,
+    /// To the right and up, from -1 to 1.
+    pub scroll: Option<Vec2>,
+    /// They come from a gamepad.
+    pub by_pad: bool,
+}
+
 /// Something that keys can choose.
 #[derive(Clone, Copy)]
 pub(crate) struct Control {
@@ -249,21 +265,40 @@ pub(crate) fn keys(world: &mut World, state: &mut UiState, delta: f32) {
     let all = controls(world, state);
     let there = |entity: &Entity| all.iter().any(|one| one.entity == *entity);
     state.focused = state.focused.filter(there);
+    state.choices = !all.is_empty();
 
     let input = world.resource::<Input>();
-    let direction = held_direction(input, true);
+    let wanted = *world.resource::<UiControls>();
+    let direction = wanted
+        .direction
+        .unwrap_or_else(|| held_direction(input, true));
     let pad = |button| input.pad_pressed(button);
     let key = |key| input.key_pressed(key);
-    let enter = key(KeyCode::Enter) || key(KeyCode::NumpadEnter);
-    let south = pad(GamepadButton::South);
+    let (enter, south) = match wanted.submit {
+        Some(submit) => (submit && !wanted.by_pad, submit && wanted.by_pad),
+        None => (
+            key(KeyCode::Enter) || key(KeyCode::NumpadEnter),
+            pad(GamepadButton::South),
+        ),
+    };
     let space = key(KeyCode::Space);
-    let escape = key(KeyCode::Escape) || pad(GamepadButton::East);
+    let escape = wanted
+        .cancel
+        .unwrap_or_else(|| key(KeyCode::Escape) || pad(GamepadButton::East));
     let tab = key(KeyCode::Tab).then(|| input.shift());
-    let turn = pad(GamepadButton::RightTrigger) as i32 - pad(GamepadButton::LeftTrigger) as i32;
+    let turn = wanted.turn.unwrap_or_else(|| {
+        pad(GamepadButton::RightTrigger) as i32 - pad(GamepadButton::LeftTrigger) as i32
+    });
     let page = key(KeyCode::PageDown) as i32 - key(KeyCode::PageUp) as i32;
     let end = key(KeyCode::End) as i32 - key(KeyCode::Home) as i32;
-    let stick = -input.pad_axis(GamepadAxis::RightStickY);
-    let stick_x = input.pad_axis(GamepadAxis::RightStickX);
+    let tilt = wanted.scroll.unwrap_or_else(|| {
+        let axis = |axis| input.pad_axis(axis);
+        Vec2::new(
+            axis(GamepadAxis::RightStickX),
+            axis(GamepadAxis::RightStickY),
+        )
+    });
+    let (stick, stick_x) = (-tilt.y, tilt.x);
     let menu = state.focused.is_some() || state.top_window().is_some() || state.popup.is_some();
 
     if escape {

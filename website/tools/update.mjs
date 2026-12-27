@@ -36,6 +36,7 @@ const pages = [
   ["csharp", "Scripting in C#"],
   ["rust", "Games in Rust"],
   ["script-api", "Script functions"],
+  ["input", "Keys, gamepads and fingers"],
   ["models", "3D models"],
   ["library", "The library"],
   ["objects", "Things and figures"],
@@ -66,6 +67,7 @@ const titles = {
   csharp: "Game scripting in C#",
   rust: "Write a game in Rust, step by step",
   "script-api": "Lua, JavaScript and C# script functions",
+  input: "Game input: actions, gamepads, touch, rebinding and local multiplayer",
   models: "3D models: glTF, low-poly versions and quality",
   library: "Free game assets in the editor: models, sounds and working things",
   objects: "Crates, doors, rocks and people to change in the Inspector",
@@ -96,6 +98,7 @@ const abouts = {
   csharp: "What is different in C#, what you need for it, and the names of the functions.",
   rust: "A small game from an empty folder, and Rust together with the editor and scripts.",
   "script-api": "Every function and property that scripts can use, in one list.",
+  input: "Actions instead of keys, for keyboard, gamepad and touch, changed by players, and for several players.",
   models: "How to bring in glTF models, make them solid and use them in scripts.",
   library: "Free models, effects, sounds and things that already work, added with a double-click.",
   objects: "Crates, chests, doors, rocks, people and a crab that are built in, with their settings.",
@@ -167,6 +170,10 @@ function listing(code, language) {
   if (!languages[language]) throw new Error(`add ${language} to languages`);
   return `<div class="listing"><div class="code-head"><span>${languages[language]}</span></div>${block(code, language)}</div>`;
 }
+
+// Where a long name in a narrow table may go on in the next line: after a dot, a bracket or a line between words.
+const breakable = (cell) =>
+  cell.replace(/<code>(.+?)<\/code>/g, (_, code) => `<code>${code.replace(/[.:(_/](?=[^\s.:()_/])/g, "$&<wbr>")}</code>`);
 
 function inline(text) {
   return text
@@ -279,7 +286,7 @@ function convert(markdown) {
       while (lines[at]?.startsWith("|")) rows.push(cells(lines[at++]));
       out.push(
         `<div class="table" tabindex="0" role="region" aria-label="Table"><table><thead><tr>${head.map((c) => `<th scope="col">${c}</th>`).join("")}</tr></thead><tbody>` +
-          rows.map((row) => `<tr>${row.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("") +
+          rows.map((row) => `<tr>${row.map((c) => `<td>${breakable(c)}</td>`).join("")}</tr>`).join("") +
           "</tbody></table></div>",
       );
     } else if (/^(- |\d+\. )/.test(line)) {

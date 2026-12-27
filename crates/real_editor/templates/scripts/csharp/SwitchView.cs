@@ -2,11 +2,10 @@
 // At the start, one of them has to be active and the other one not.
 public class SwitchView : Script
 {
-    public string key = "v";
 
     public override void Update(float dt)
     {
-        if (!Controls.ChangeView(key))
+        if (!Actions.Pressed("Change view"))
             return;
         foreach (var view in Entity.Scripts<View>())
             view.active = !view.active;

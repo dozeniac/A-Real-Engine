@@ -32,12 +32,12 @@ public class Walk : Script
     }
 
     // A key press lasts one frame, so it is remembered for the next physics step.
-    public override void Update(float dt) => jumpAsked |= Controls.Jump();
+    public override void Update(float dt) => jumpAsked |= Actions.Pressed("Jump");
 
     // Movement belongs here, because it runs in step with the physics.
     public override void FixedUpdate(float dt)
     {
-        var want = Controls.Move();
+        var want = Actions.Vector("Move");
         var way = new Vector(want.X, 0, 0);
         if (!sideOnly)
         {
@@ -53,7 +53,7 @@ public class Walk : Script
             Audio.Play("jump", variation: 0.1f);
         }
         jumpAsked = false;
-        if (Entity.Swimming && Controls.Dive())
+        if (Entity.Swimming && Actions.Held("Dive"))
             up = -speed * 0.5f;
         Entity.Velocity = new Vector(way.X * speed, up, way.Z * speed);
 

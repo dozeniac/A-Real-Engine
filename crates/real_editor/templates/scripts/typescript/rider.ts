@@ -1,5 +1,3 @@
-import { Controls } from "./controls.ts";
-
 // Gets on the animal that stands close, and off again. What another script sets as
 // the velocity then moves the animal. Animals need a Mount.
 export default class Rider extends Script {
@@ -20,7 +18,7 @@ export default class Rider extends Script {
 	}
 
 	update(): void {
-		if (!Controls.ride()) return;
+		if (!actions.pressed("Ride")) return;
 		if (this.entity.riding) {
 			this.entity.getOff();
 			return;

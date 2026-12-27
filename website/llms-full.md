@@ -357,7 +357,7 @@ Each way of looking at the game is one script on the camera:
 | `follow` | Keeps a fixed angle. Its **Offset** decides whether that is from the side, from above or from a corner |
 | `chase`, `seat` | Behind a car, and out of it |
 | `fly_camera`, `cockpit` | Behind a plane, and over its nose |
-| `switch_view` | Changes between two of them with a key |
+| `switch_view` | Changes between two of them with the action "Change view" |
 | `hybrid` | Changes between all of them, and how the world looks |
 | `camera_2d` | Keeps the player in the picture of a 2D game. **Lowest** stops it from going further down |
 
@@ -367,23 +367,22 @@ Each way of looking at the game is one script on the camera:
 
 ## Controls
 
-All scripts ask `controls.lua` what the player wants, so keys, gamepads and
-fingers are in one place:
+Scripts ask what the player wants, such as "Move" or "Jump", and never for a key. So keys, gamepads and
+fingers all work, and one place changes them: the tab **Input**.
 
 ```lua
-local Controls = require("controls")
-
 function Player:fixed_update()
-	local want = Controls.move() -- x is right, y is up or forward
+	local want = actions.vector("Move") -- x is right, y is up or forward
 	self.entity.velocity = vec(want.x, 0, -want.y) * self.speed
 end
 ```
 
+More about it is in [Keys, gamepads and fingers](https://arealengine.com/docs/input.md).
+
 With **Mobile** chosen, the scene has an object named **Touch** with a button for
-every direction. `touch.lua` tells `controls.lua` which of them are held, using
-`held` of a button (see [user interfaces](https://arealengine.com/docs/interface.md)). Any
+every direction. Each one has the component **TouchControl**, which makes it a control for actions like a key. Any
 number of fingers count at the same time. A finger that is dragged next to the
-buttons turns the view (`Controls.look()`), and in games seen from above or from
+buttons turns the view, and in games seen from above or from
 the side a tap shoots or builds at that place. On a computer the buttons are
 hidden until someone touches the screen, unless the project is only for phones.
 
@@ -798,6 +797,26 @@ Changes single settings of an object's particle effect, and leaves the others al
 - `image`: An image of the project for the particles, such as images/leaf.png, or "none" for the picture in the settings.
 - `object`, needed: An object of the scene: its number from scene_objects, or its name if only one object has it.
 - `set`: Settings by name, as particles_get shows them, for example {"rate": 60, "lifetime": [0.5, 1.2], "gravity": [0, 2, 0], "shape": "Cone(angle: 0.3, radius: 0.2)", "color": [[0, [1, 0.6, 0.2, 1]], [1, [1, 0, 0, 0]]]}.
+
+## input_get
+
+Shows what players can do in the game and with which keys, buttons and fingers: control schemes, maps, their actions and bindings, mistakes, and keys that do two things. Scripts ask for the actions by name, such as actions.pressed("Jump").
+
+- `controls`: List the names of all controls of a device instead: keyboard, mouse, gamepad, joystick or touch.
+- `kinds`: Also list the interactions, processors and composites there are, with their settings.
+- `map`: Only this map.
+
+## input_change
+
+Changes actions, their keys, maps and control schemes, all in one step that the user can undo in the tab Input. A running game uses it at once. Call input_get first.
+
+- `changes`, needed: One after the other. Each names one of: action, map, scheme, settings or remove. What does not exist yet is added, and fields that are left out stay as they are.
+
+## input_watch
+
+Shows what the running game receives: devices, players with their control scheme and maps, actions in use, and the last events. The first call begins the list of events, so call it, use game_input, and call it again.
+
+- `action`: Show what each binding of this action says, to find out why it does nothing.
 
 ## nodes_catalog
 
@@ -1537,6 +1556,9 @@ the interface can open a door with a few clicks: **Add component**, **Events**, 
 | `on_type(field, text)` | The player changed what is written in a text field |
 | `on_submit(field, text)` | The player ended writing with Enter |
 | `on_close(window)` | A window of the interface was closed |
+| `on_perform(action, value, player)` | A player used an [action](https://arealengine.com/docs/input.md) that this object hears, such as "Jump" |
+| `on_action(action, phase, value, player)` | The same, for each step: `"started"`, `"performed"` and `"canceled"` |
+| `on_input(what, player, more)` | A device came or went, a player joined or left, or a key was changed |
 
 ## Platforms that move
 
@@ -1704,6 +1726,16 @@ other:send("hurt", 5)               -- calls it in all scripts that have it
 local Game = require("game")        -- shares scripts/game.lua between scripts
 ```
 
+## What the player wants
+
+```lua
+if actions.pressed("Jump") then self:jump() end
+local way = actions.vector("Move") -- x is right, y is up or forward
+```
+
+Actions work with the keyboard, gamepads and fingers, and players can change the keys. The tab **Input** of the
+editor has them all: see [Keys, gamepads and fingers](https://arealengine.com/docs/input.md).
+
 ## Text, buttons and bars
 
 [User interfaces](https://arealengine.com/docs/interface.md) explains how to make them.
@@ -1717,7 +1749,7 @@ end
 
 find("Score").text = "Score: " .. score
 find("Health").value = 0.5 -- half full
-if input.mouse_pressed("left") and not ui.hovered() then shoot() end
+if actions.pressed("Attack") and not ui.hovered() then shoot() end
 ```
 
 ## Switch objects off and on
@@ -1836,7 +1868,8 @@ JavaScript:
 
 | Lua | JavaScript |
 | --- | --- |
-| `input.key_pressed("space")` | `input.keyPressed("space")` |
+| `actions.pressed("Jump")` | `actions.pressed("Jump")` |
+| `actions.set_scheme("Gamepad")` | `actions.setScheme("Gamepad")` |
 | `entity:look_at(place)` | `entity.lookAt(place)` |
 | `entity:script("health"):hurt(5)` | `other.script("health").hurt(5)`, or with its class: `other.script(Health)` |
 | `entity:send("on_hit", 5)` | `other.send("onHit", 5)` |
@@ -1849,7 +1882,7 @@ Settings of a function keep the names that the list shows, such as
 
 Functions that a script can have: `start`, `update`, `fixedUpdate`, `onTouch`,
 `onLeave`, `onArrive`, `onClick`, `onChange`, `onToggle`, `onChoose`, `onType`, `onSubmit`,
-`onClose` and `onAnimationEnd`. They are called
+`onClose`, `onPerform`, `onAction`, `onInput` and `onAnimationEnd`. They are called
 [when the ones in Lua are](https://arealengine.com/docs/scripting.md#when-functions-are-called).
 
 `send` also reaches scripts in other languages, and the other way round. They
@@ -2320,7 +2353,7 @@ All [script functions](https://arealengine.com/docs/script-api.md) exist with C#
 
 | Lua | C# |
 | --- | --- |
-| `input.key_pressed("space")` | `Input.KeyPressed("space")` |
+| `actions.pressed("Jump")` | `Actions.Pressed("Jump")` |
 | `audio.play("coin", { volume = 0.5 })` | `Audio.Play("coin", volume: 0.5f)` |
 | `find("Player")`, `spawn(…)`, `quit()` | `Find("Player")`, `Spawn(…)`, `Quit()` |
 | `entity:look_at(place)` | `Entity.LookAt(place)` |
@@ -2332,7 +2365,7 @@ All [script functions](https://arealengine.com/docs/script-api.md) exist with C#
 
 Functions that a script can have: `Start`, `Update`, `FixedUpdate`, `OnTouch`,
 `OnLeave`, `OnArrive`, `OnClick`, `OnChange`, `OnToggle`, `OnChoose`, `OnType`, `OnSubmit`,
-`OnClose`, `OnAnimationEnd` and `Reloaded`.
+`OnClose`, `OnPerform`, `OnAction`, `OnInput`, `OnAnimationEnd` and `Reloaded`.
 
 `Send` also reaches scripts in other languages, and the other way round. In Lua
 `OnHit` is called `on_hit`, and in JavaScript `onHit`. They are told a moment
@@ -3405,6 +3438,43 @@ for how to write scripts. Arguments in brackets can be left out.
 - `platform()`: What the game runs on: `"windows"`, `"macos"`, `"linux"`, `"android"`, `"ios"` or `"web"`
 - `quit()`: Ends the game
 - `spawn(what, [position], [rotation])`: Adds an object: the name of a prefab, or a table of components such as `{ name = "Box", MeshRenderer = {} }`
+- `actions.controls(action, [player])`: The keys and buttons of an action, as this player has them: a list of tables with `control`, `text` for the screen, `part`, `schemes` and `changed`
+- `actions.devices([player])`: Connected devices, or those that one player uses: a list of tables with `id`, `kind`, such as `"gamepad"`, and `name`
+- `actions.disable(map, [player])`: Turns a map of actions off. What was held in it is let go
+- `actions.enable(map, [player])`: Turns a map of actions on, such as `"Player"`, for one player or for all
+- `actions.enable_action(action, on, [player])`: Turns a single action on or off, such as a jump that the player has not learned yet
+- `actions.held(action, [player])`: Whether the player uses an action now, such as `"Sprint"`
+- `actions.is_enabled(map, [player])`: Whether a map of actions is on
+- `actions.is_rebinding()`: Whether the game waits for a new key or button now
+- `actions.last_value(action, [player])`: The same as actions.value, one picture earlier
+- `actions.last_vector(action, [player])`: The same as actions.vector, one picture earlier
+- `actions.leave(player)`: Takes a player out of the game. Their devices are free again
+- `actions.list([map])`: All actions, or those of one map, for a settings menu: a list of tables with `name`, `map`, `path`, `about` and `kind`, which is `"button"`, `"value"` or `"pass through"`
+- `actions.load([player])`: Brings back what actions.save kept, for a menu that can be left without saving
+- `actions.pair(player, device)`: Gives a device, by its id, to a player. Nobody else has it then, unless the settings let devices be shared
+- `actions.performed(action, [player])`: Whether an action did what it is for: a button was pressed, held long enough or tapped, or a value changed
+- `actions.players()`: The numbers of all players. The first one is 1
+- `actions.pressed(action, [player])`: Whether the player just began to use an action, such as `"Jump"`. The Input tab of the editor says which key, button or finger that is. For an action that has to be held or tapped, it is the moment when that is done
+- `actions.prompt(action, [player])`: What to write on the screen for an action, for the devices that the player uses now: `"Space"`, `"A"` or `"W A S D"`
+- `actions.rebind(action, [options])`: Waits for the next key or button of the player and gives it to an action. Until then nothing else hears it. How it ended is in actions.rebound, and scripts hear `on_input`. Options: `part` for one of several keys, such as `"up"` of `"Move"`, `scheme`, `player`, `cancel`, the control that ends it (`"keyboard/escape"`), `seconds` (8), and `on_conflict`, when another action has the control: `"warn"`, `"refuse"`, `"allow"` or `"swap"`
+- `actions.rebound()`: How the choice of a new key ended, in the frame in which it did, else nil: a table with `action`, `result` (`"bound"`, `"refused"`, `"canceled"` or `"timed out"`), `control`, `text` for the screen, and `conflicts`, other actions that use it
+- `actions.released(action, [player])`: Whether the player just stopped using an action
+- `actions.report(control, value)`: Moves a control as if a device had done it, such as `"touch/jump"` or one of a device of your own: `actions.report("wheel/angle", 0.5)`. The value is a number, true or false, or a direction, and stays until the next one
+- `actions.reset([action], [player])`: Back to the keys that the game came with, for one action or for all
+- `actions.save([player])`: Keeps the keys and settings that a player chose. The next time they are there by themselves
+- `actions.scheme([player])`: Which devices the player uses now, by the name of the control scheme: `"Keyboard and mouse"`, `"Gamepad"` or `"Touch"`. Nil before anything was used
+- `actions.schemes()`: The names of all control schemes
+- `actions.sensitivity(action, [player])`: How strongly movements of an action count for this player: a table with `amount`, normally 1, `invert_x` and `invert_y`
+- `actions.set_control(action, control, [options])`: Gives an action a key or button at once: `actions.set_control("Jump", "keyboard/j")`. An empty text takes it away. Options: `part`, `scheme` and `player`
+- `actions.set_enabled(on)`: Whether actions work at all, for a film between two levels. Turned off, everything that was held is let go
+- `actions.set_scheme([scheme], [player])`: Uses only the keys and buttons of one control scheme. Without a name, the device used last decides again
+- `actions.set_sensitivity(action, amount, [options])`: How strongly movements of an action count: 2 turns the camera twice as fast. Options: `invert_x`, `invert_y` and `player`. What is left out stays
+- `actions.start_joining([most])`: Whoever presses a button on a device that nobody has joins the game with it, until there are `most` (4) players. The first one is player 1. Scripts hear `on_input`
+- `actions.stop_joining()`: From now on nobody else joins. A player who is alone gets all devices
+- `actions.stop_rebinding()`: Ends the waiting for a new key without a change
+- `actions.switch_to(map, [player])`: Turns a map on and the others for the game off, such as from `"Player"` to `"Vehicle"`. Those for menus stay as they are
+- `actions.value(action, [player])`: How far an action is used, as a number: 0 or 1 for a button, and between them for a trigger
+- `actions.vector(action, [player])`: The direction of an action, such as `"Move"`: X is right and Y is up or forward, at most 1 long. For `"Look"` it is how far to turn for this frame
 - `audio.music(sound, [options])`: Plays music instead of the current one. Options: `volume`, `fade` in seconds and `loop`
 - `audio.play(sound, [options])`: Plays a sound. Options: `volume`, `pitch`, `variation` (random pitch), `pan` and `position` in the world
 - `audio.set_volume(group, volume)`: 0 to 1 for `"music"`, `"effects"`, `"voice"` or `"interface"`
@@ -3569,6 +3639,8 @@ for how to write scripts. Arguments in brackets can be left out.
 - `object:get(component)`: A copy of a component's settings as a table, or nil if it has no such component
 - `object:get_off()`: Ends what `ride` started, beside the animal
 - `object:get_shader(name)`: A value of the shader file that the object's material names
+- `object:hear_action([action], [player])`: From now on the scripts of the object hear when players use an action, or any: `on_perform(action, value, player)` when it did what it is for, and `on_action(action, phase, value, player)` with the phases `"started"`, `"performed"` and `"canceled"`. Asking twice changes nothing. The component HearsActions does the same
+- `object:ignore_action([action])`: The scripts of the object no longer hear an action, or any
 - `object:keep()`: Keeps the object and everything inside when another scene is loaded
 - `object:let_go([part])`: Ends what `reach` started, for one hand or foot or for all of them
 - `object:look_at(place)`: Turns towards a place in the world
@@ -3607,6 +3679,43 @@ findWith(component: string): Entity[]
 platform(): "windows" | "macos" | "linux" | "android" | "ios" | "web"
 quit(): void
 spawn(what: string | ({ name?: string } & Record<string, unknown>), position?: Vector | null, rotation?: Vector | null): Entity
+actions.controls(action: string, player?: number | null): { control: string; text: string; part?: string; schemes: string[]; changed: boolean }[]
+actions.devices(player?: number | null): { id: number; kind: string; name: string }[]
+actions.disable(map: string, player?: number | null): void
+actions.enable(map: string, player?: number | null): void
+actions.enableAction(action: string, on: boolean, player?: number | null): void
+actions.held(action: string, player?: number | null): boolean
+actions.isEnabled(map: string, player?: number | null): boolean
+actions.isRebinding(): boolean
+actions.lastValue(action: string, player?: number | null): number
+actions.lastVector(action: string, player?: number | null): Vector
+actions.leave(player: number): void
+actions.list(map?: string | null): { name: string; map: string; path: string; about: string; kind: string }[]
+actions.load(player?: number | null): void
+actions.pair(player: number, device: number): void
+actions.performed(action: string, player?: number | null): boolean
+actions.players(): number[]
+actions.pressed(action: string, player?: number | null): boolean
+actions.prompt(action: string, player?: number | null): string
+actions.rebind(action: string, options?: { part?: string; scheme?: string; player?: number; cancel?: string; seconds?: number; on_conflict?: string }): void
+actions.rebound(): { action: string; result: string; control: string; text: string; conflicts: string[] } | null
+actions.released(action: string, player?: number | null): boolean
+actions.report(control: string, value: number | boolean | Vector): void
+actions.reset(action?: string | null, player?: number | null): void
+actions.save(player?: number | null): void
+actions.scheme(player?: number | null): string | null
+actions.schemes(): string[]
+actions.sensitivity(action: string, player?: number | null): { amount: number; invert_x: boolean; invert_y: boolean }
+actions.setControl(action: string, control: string, options?: { part?: string; scheme?: string; player?: number }): void
+actions.setEnabled(on: boolean): void
+actions.setScheme(scheme?: string | null, player?: number | null): void
+actions.setSensitivity(action: string, amount?: number | null, options?: { invert_x?: boolean; invert_y?: boolean; player?: number }): void
+actions.startJoining(most?: number): void
+actions.stopJoining(): void
+actions.stopRebinding(): void
+actions.switchTo(map: string, player?: number | null): void
+actions.value(action: string, player?: number | null): number
+actions.vector(action: string, player?: number | null): Vector
 audio.music(sound: string, options?: { volume?: number; fade?: number; loop?: boolean }): void
 audio.play(sound: string, options?: { volume?: number; pitch?: number; variation?: number; pan?: number; position?: Vector }): void
 audio.setVolume(group: "music" | "effects" | "voice" | "interface", volume: number): void
@@ -3767,6 +3876,8 @@ object.fly(throttle: number, pitch: number, roll: number, yaw?: number, flaps?: 
 object.get(component: string): any
 object.getOff(): void
 object.getShader(name: string): number | Vector | number[] | null
+object.hearAction(action?: string | null, player?: number | null): void
+object.ignoreAction(action?: string | null): void
 object.keep(): void
 object.letGo(part?: string): void
 object.lookAt(place: Vector): void
@@ -3793,6 +3904,226 @@ object.walkState(): { walking: boolean; arrived: boolean; searching: boolean; re
 object.walkTo(target: Vector | Entity, distance?: number): void
 object.watch(target?: Vector | Entity | null): void
 ```
+
+---
+
+# Keys, gamepads and fingers
+
+A game asks what the player wants to do, not which key is down. "Jump" is an **action**. That it
+is the space bar, the A button of a gamepad or a finger on the screen is a **binding**, and players can
+change it. So one script works with every device.
+
+```lua
+if actions.pressed("Jump") then
+	self:jump()
+end
+```
+
+![Two players on an island with crates, one with a keyboard and one with a gamepad](https://arealengine.com/img/docs/input-game.webp "One script moves both players.")
+
+## The first action
+
+Every project starts with actions such as Move, Look, Jump and Pause.
+
+1. Open the tab **Input**, next to Scene and Game. The projects of the hub have the actions
+   that their scripts use.
+2. Press **New action** and give it a name, such as `Dash`.
+3. Press the plus next to it, choose **Press a key or button…** and press the key.
+4. Ask for it in a script: `actions.pressed("Dash")`. The line to copy stands under the action.
+
+![The tab Input with the actions of a game and the keys of each one](https://arealengine.com/img/docs/input-tab.webp "Actions in the middle, and everything about the chosen one on the right.")
+
+Everything is in one file of the project, `game.input.ron`, which is plain text.
+
+## Ask in a script
+
+| Function | What it says |
+| --- | --- |
+| `actions.pressed("Jump")` | The player just began, true for one frame |
+| `actions.held("Sprint")` | They do it now |
+| `actions.released("Jump")` | They just stopped |
+| `actions.vector("Move")` | A direction: `x` is right, `y` is up or forward, at most 1 long |
+| `actions.value("Vehicle/Throttle")` | A number, such as how far a trigger is pressed |
+| `actions.performed("Heavy attack")` | It was held long enough or tapped, see [below](#hold-tap-and-double-tap) |
+
+These also work in `fixed_update`, where every press counts exactly once.
+
+An object can be told instead of asking. Add the component **HearsActions**, or call `hear_action`:
+
+```lua
+function Door:start()
+	self.entity:hear_action("Interact")
+end
+
+function Door:on_perform(action, value, player)
+	self:open()
+end
+```
+
+`on_action(action, phase, value, player)` hears every step: `"started"`, `"performed"` and `"canceled"`. An
+action that started always ends with `"canceled"`, also when its map is turned off or the gamepad is
+unplugged, so nothing stays pressed. In the component **Events**, an action can call functions of other objects
+without any script, and [visual scripts](https://arealengine.com/docs/visual-scripting.md) have nodes for all of it.
+
+## Kinds of actions
+
+- **Button**: pressed or not, such as jumping.
+- **Value**: a number or a direction that follows the control, such as walking. If several keys are used, the one
+  that is moved furthest counts.
+- **Pass through**: every change of every control arrives, without choosing one of them.
+
+## Maps
+
+A **map** is a group of actions that are on or off together: `Player`, `Vehicle`, `Interface`.
+
+```lua
+actions.switch_to("Vehicle") -- the player gets into the car
+actions.enable("Player")
+actions.disable("Player")
+```
+
+The **context** of a map says when it works. Maps for the **game** rest by themselves while a
+window of the interface is open or the player writes in a text field, so nobody shoots from the pause menu. Maps
+for **menus** move through the interface. **Always** is for things such as Pause.
+
+If two maps that are on use the same key, both hear it. Turn on **Consumes input** for one of them, and the maps
+with a lower **priority** no longer get the keys that it uses. The tab warns about keys that do two things at once.
+
+## Several keys as one
+
+A binding can be made of several controls, a **composite**:
+
+- **directions**: four keys, such as W, A, S and D, make a direction.
+- **axis**: two keys make a number from -1 to 1.
+- **together**: a key that only counts while another one is held, such as Shift + E.
+
+## Hold, tap and double tap
+
+An **interaction** says what the player has to do until an action is performed:
+
+| Interaction | Performed |
+| --- | --- |
+| press | At once |
+| release | When it is let go |
+| hold | After a while. **Time** is in seconds |
+| tap | When it is let go quickly |
+| multi tap | After several quick presses |
+
+Ask for it with `actions.performed`.
+
+## Dead zones, sensitivity and more
+
+A **processor** changes a value before the script gets it. They work from top to bottom:
+
+| Processor | What it does |
+| --- | --- |
+| dead zone | Ignores small movements, because worn sticks never quite rest in the middle |
+| normalize | Makes a direction at most 1 long, so that walking diagonally is not faster |
+| invert | Turns directions around, such as up and down for looking |
+| scale | Multiplies the value |
+| clamp | Keeps it between two numbers |
+| sensitivity | How strongly a movement counts. A **curve** above 1 makes small movements finer |
+| per second | Turns the tilt of a stick into a step for this frame, so that stick and mouse can turn the same camera |
+
+"Look" uses them, so `actions.vector("Look")` is how many degrees to turn in this frame, with every device.
+
+## Players change their keys
+
+![A window with actions and their keys, one of them just changed](https://arealengine.com/img/docs/input-rebind.webp "Players choose a key and press the new one.")
+
+```lua
+actions.rebind("Jump", { scheme = "Keyboard and mouse", on_conflict = "swap" })
+```
+
+The game then waits for the next key and does nothing else with it. Escape stops the waiting. If something else
+has the key already, `on_conflict` decides: `"warn"` takes it and says so, `"refuse"` keeps the old one,
+`"allow"` takes it silently, and `"swap"` gives the other action the old key. How it ended arrives in the script:
+
+```lua
+function Settings:start()
+	self.entity:hear_action()
+end
+
+function Settings:on_input(what, player, more)
+	if what == "rebound" and more.result == "bound" then
+		actions.save()
+	end
+end
+```
+
+- `actions.controls("Jump")` lists the keys for a menu, and `actions.reset()` brings back the first ones.
+- `actions.save()` keeps them. The next time the game starts they are there by themselves.
+- `actions.set_sensitivity("Look", 1.5, { invert_y = true })` is for a slider and a switch.
+- `actions.prompt("Jump")` is what to write on the screen, such as `Space`. With a gamepad in the hands it says `A`.
+
+The game in `games/crate_crash` has such a window, in `scripts/rebind.lua`.
+
+## Keyboard, gamepad or fingers
+
+A **control scheme** is a set of devices that belong together, such as keyboard and mouse. The device used last
+decides, and `actions.scheme()` names it. A player can also choose one: `actions.set_scheme("Gamepad")` then ignores the others.
+
+On the screen, any button of the interface becomes a control with the component **TouchControl**. With `jump` as
+its **control**, bindings use it as `touch/jump`. With **Stick** it gives a direction, and
+what is inside follows the finger. **Only with fingers** hides it from everyone else. Also there without any button:
+`touch/press`, a finger on the game, and `touch/drag`, how far it moved.
+
+## Several players
+
+```lua
+function Game:start()
+	self.entity:hear_action("Pause")
+	actions.start_joining(4)
+end
+
+function Game:on_input(what, player)
+	if what == "joined" then
+		self:add_player(player)
+	end
+end
+```
+
+Whoever presses a button on a free gamepad now plays along. Everything takes a player as its last argument: `actions.vector("Move", 2)`. Each one has their own devices, maps and
+keys. If a gamepad loses its connection, `on_input` says `"lost"`, and `"found"` when it is back with the same player.
+
+A device belongs to one player, unless **Share devices** is on in the settings of a map. For two people at one
+keyboard, make a second map with other keys and ask for `Second player/Move`.
+
+## See what arrives
+
+Press **Watch** in the tab Input while the game runs. It shows devices and what is pressed on them, every action with its
+value, which of its bindings counts, and a list of what happened. An action that does nothing shows here why.
+
+![The tab Input while a game runs, with pressed keys and a list of events](https://arealengine.com/img/docs/input-watch.webp "W and Space are held: Move and Jump light up.")
+
+## Your own devices and rules, in Rust
+
+The crate `real_input` holds all of this, and `Actions` is a resource. New kinds of processors, interactions and
+composites are added by name and can then be chosen in files:
+
+```rust
+struct Double;
+
+impl real_input::Processor for Double {
+    fn apply(&self, value: Value, _delta: f32) -> Value {
+        Value::new(value.kind(), value.vec3() * 2.0)
+    }
+}
+
+let mut actions = app.world.resource_mut::<Actions>();
+actions
+    .kinds()
+    .processors
+    .add("double", "Twice as much", &[], |_| Ok(Arc::new(Double)));
+```
+
+A device of your own reports its controls with `actions.reporter()`, which can also be used from another thread:
+`reporter.set("wheel/angle", 0.3)`. Scripts do the same with `actions.report`. For more, implement `Driver`.
+
+## Read keys directly
+
+`input.key_pressed("e")` and the other functions of `input` are still there, for tools and quick
+tries. They do not know about menus, other devices or what players chose.
 
 ---
 
@@ -6960,6 +7291,9 @@ screen while the game goes on, so that these keys only control the game.
 Tab goes to the next one and Shift+Tab back, the shoulder buttons (LB and RB) change
 tabs, and Escape or B closes the window in front. While a window blocks what is behind
 it, keys stay inside of it.
+
+These keys and buttons are the actions of the map **Interface** in the tab [Input](https://arealengine.com/docs/input.md), where you can change them.
+While a window is open, the actions of the game rest.
 
 In a text field, arrows, Home and End, Shift to select, Ctrl+A, C, X and V and double
 clicks work as in other programs. Enter ends writing. In a browser on a phone, the

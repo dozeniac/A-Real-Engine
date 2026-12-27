@@ -22,6 +22,7 @@ real_audio.workspace = true
 real_clean.workspace = true
 real_engine.workspace = true
 real_mcp.workspace = true
+real_input.workspace = true
 real_nav.workspace = true
 real_particles.workspace = true
 real_physics.workspace = true

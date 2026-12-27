@@ -3,5 +3,6 @@
     main_scene: "scenes/main.scene.ron",
     pixel_art: false,
     two_d: false,
+    input: "game.input.ron",
     platforms: [Desktop, Web, Mobile],
 )

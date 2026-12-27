@@ -8,10 +8,46 @@ use std::fmt::Write;
 use real_engine::prelude::*;
 
 use crate::api::{Item, Kind, ScriptApi};
-use crate::core;
 
 /// What everything in `ScriptApi` takes and gives, under its name there.
 const FUNCTIONS: &[(&str, &str)] = &[
+    ("actions.controls", "(action: string, player?: number | null): { control: string; text: string; part?: string; schemes: string[]; changed: boolean }[]"),
+    ("actions.devices", "(player?: number | null): { id: number; kind: string; name: string }[]"),
+    ("actions.disable", "(map: string, player?: number | null): void"),
+    ("actions.enable", "(map: string, player?: number | null): void"),
+    ("actions.enable_action", "(action: string, on: boolean, player?: number | null): void"),
+    ("actions.held", "(action: string, player?: number | null): boolean"),
+    ("actions.is_enabled", "(map: string, player?: number | null): boolean"),
+    ("actions.is_rebinding", "(): boolean"),
+    ("actions.last_value", "(action: string, player?: number | null): number"),
+    ("actions.last_vector", "(action: string, player?: number | null): Vector"),
+    ("actions.leave", "(player: number): void"),
+    ("actions.list", "(map?: string | null): { name: string; map: string; path: string; about: string; kind: string }[]"),
+    ("actions.load", "(player?: number | null): void"),
+    ("actions.pair", "(player: number, device: number): void"),
+    ("actions.performed", "(action: string, player?: number | null): boolean"),
+    ("actions.players", "(): number[]"),
+    ("actions.pressed", "(action: string, player?: number | null): boolean"),
+    ("actions.prompt", "(action: string, player?: number | null): string"),
+    ("actions.rebind", "(action: string, options?: { part?: string; scheme?: string; player?: number; cancel?: string; seconds?: number; on_conflict?: string }): void"),
+    ("actions.rebound", "(): { action: string; result: string; control: string; text: string; conflicts: string[] } | null"),
+    ("actions.released", "(action: string, player?: number | null): boolean"),
+    ("actions.report", "(control: string, value: number | boolean | Vector): void"),
+    ("actions.reset", "(action?: string | null, player?: number | null): void"),
+    ("actions.save", "(player?: number | null): void"),
+    ("actions.scheme", "(player?: number | null): string | null"),
+    ("actions.schemes", "(): string[]"),
+    ("actions.sensitivity", "(action: string, player?: number | null): { amount: number; invert_x: boolean; invert_y: boolean }"),
+    ("actions.set_control", "(action: string, control: string, options?: { part?: string; scheme?: string; player?: number }): void"),
+    ("actions.set_enabled", "(on: boolean): void"),
+    ("actions.set_scheme", "(scheme?: string | null, player?: number | null): void"),
+    ("actions.set_sensitivity", "(action: string, amount?: number | null, options?: { invert_x?: boolean; invert_y?: boolean; player?: number }): void"),
+    ("actions.start_joining", "(most?: number): void"),
+    ("actions.stop_joining", "(): void"),
+    ("actions.stop_rebinding", "(): void"),
+    ("actions.switch_to", "(map: string, player?: number | null): void"),
+    ("actions.value", "(action: string, player?: number | null): number"),
+    ("actions.vector", "(action: string, player?: number | null): Vector"),
     ("audio.music", "(sound: string, options?: { volume?: number; fade?: number; loop?: boolean }): void"),
     ("audio.play", "(sound: string, options?: { volume?: number; pitch?: number; variation?: number; pan?: number; position?: Vector }): void"),
     ("audio.set_volume", "(group: \"music\" | \"effects\" | \"voice\" | \"interface\", volume: number): void"),
@@ -174,6 +210,8 @@ const PROPERTIES: &[(&str, &str)] = &[
 const METHODS: &[(&str, &str)] = &[
     ("animate", "(value: string, number: number | boolean): void"),
     ("destroy", "(): void"),
+    ("hear_action", "(action?: string | null, player?: number | null): void"),
+    ("ignore_action", "(action?: string | null): void"),
     ("walk_to", "(target: Vector | Entity, distance?: number): void"),
     ("stop_walking", "(): void"),
     ("pause_walking", "(on: boolean): void"),
@@ -330,24 +368,29 @@ pub fn type_definitions(api: &ScriptApi) -> String {
         "// The functions of A Real Engine for JavaScript and TypeScript. Code editors read\n\
          // this file, the engine does not. It is written anew by the engine's editor.\n\n",
     );
-    choices(&mut text, "Key", "A key of the keyboard.", core::KEYS);
+    choices(
+        &mut text,
+        "Key",
+        "A key of the keyboard.",
+        real_engine::names::KEYS,
+    );
     choices(
         &mut text,
         "MouseButton",
         "A mouse button.",
-        core::MOUSE_BUTTONS,
+        real_engine::names::MOUSE_BUTTONS,
     );
     choices(
         &mut text,
         "PadButton",
         "A button of a gamepad.",
-        core::PAD_BUTTONS,
+        real_engine::names::PAD_BUTTONS,
     );
     choices(
         &mut text,
         "PadAxis",
         "A stick of a gamepad.",
-        core::PAD_AXES,
+        real_engine::names::PAD_AXES,
     );
     let parts = QualityPart::ALL.map(QualityPart::name);
     choices(&mut text, "QualityPart", "A part of the picture.", &parts);

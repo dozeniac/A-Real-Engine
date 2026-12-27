@@ -3,6 +3,7 @@
 | Crate | Owns |
 | --- | --- |
 | `real_engine` | App loop, time, input, transforms, assets, renderer |
+| `real_input` | Actions between devices and the game: bindings, composites, processors, interactions, maps, schemes, players, changed keys |
 | `real_physics` | Rapier 2D and 3D behind shared components |
 | `real_particles` | Emitters; writes `Billboards` every frame |
 | `real_nav` | Where figures can walk, the ways there, and agents that make room for each other. Knows no physics: `real_runtime/src/nav` hands it what is solid |
@@ -93,6 +94,9 @@ game. `BrowserStart.cs` registers the functions by hand, which .NET's own genera
 
 Fields: `real_script/src/fields`. `about.rs` finds the comment that explains a field, `links.rs` finds objects by names such as `House/Door` (the nearest one counts, in a running game and in the
 editor alike), `events.rs` has the component `Events` and calls of the engine's own functions. In the editor, `fields/mod.rs` shows them and `fields/follow.rs` changes them when objects get another name.
+
+Input: the window reports to `real_engine::input::Input`, whose changes `real_input` takes in order, once for each frame, before the fixed steps. `real_runtime/src/actions` joins it with the project's file, the interface
+(which leads its focus by actions, and lets the game's maps rest), saves and scripts. Design in `input-actions.md`.
 
 Nodes: `real_script/src/nodes`. `graph.rs` is the file, `kind.rs` and `catalogue.rs` make a
 node of every script function, `builtin.rs` has those for flow and maths, `compile.rs` turns a graph

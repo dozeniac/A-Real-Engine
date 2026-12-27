@@ -12,7 +12,7 @@ use crate::theme::*;
 use crate::widgets::{self, Tool};
 use crate::workspace::{file_label, Action, Dialog, Next, Workspace};
 
-const FOLDERS: [(AssetKind, &str); 15] = [
+const FOLDERS: [(AssetKind, &str); 16] = [
     (AssetKind::Scene, "Scenes"),
     (AssetKind::Prefab, "Prefabs"),
     (AssetKind::Model, "Models"),
@@ -28,6 +28,7 @@ const FOLDERS: [(AssetKind, &str); 15] = [
     (AssetKind::Light, "Bounced light"),
     (AssetKind::Tilemap, "Tilemaps"),
     (AssetKind::Tileset, "Tilesets"),
+    (AssetKind::Input, "Input"),
 ];
 const TREE: f32 = 172.0;
 /// From this width on, there is room for the list of folders.
@@ -82,6 +83,7 @@ fn kind_name(kind: AssetKind) -> &'static str {
         AssetKind::Tileset => "Tileset",
         AssetKind::Sprite => "Sprite from a 3D object",
         AssetKind::Texture => "Texture",
+        AssetKind::Input => "Keys and buttons of the game",
     }
 }
 
@@ -368,7 +370,7 @@ impl Workspace {
             self.show_dragged(ui, kind, name);
         }
         let hint = match kind {
-            AssetKind::Scene | AssetKind::Script => "\nDouble-click opens it",
+            AssetKind::Scene | AssetKind::Script | AssetKind::Input => "\nDouble-click opens it",
             AssetKind::Model => "\nDrag it into the scene",
             AssetKind::Prefab => "\nDrag it into the scene, or double-click to change it",
             AssetKind::Texture => "\nDrag it onto an object, or double-click to change it",
@@ -401,6 +403,7 @@ impl Workspace {
             AssetKind::Prefab => self.run(Action::EditPrefab(name.into())),
             AssetKind::Sprite => self.open_sprite(Some(name)),
             AssetKind::Texture => self.open_texture(Some(name)),
+            AssetKind::Input => self.open_input(name),
             AssetKind::Tileset => self.open_tileset(name),
             _ => {}
         }
@@ -410,7 +413,7 @@ impl Workspace {
         ui.set_min_width(180.0);
         let opens = matches!(
             kind,
-            AssetKind::Scene | AssetKind::Script | AssetKind::Shader
+            AssetKind::Scene | AssetKind::Script | AssetKind::Shader | AssetKind::Input
         );
         if opens && widgets::entry(ui, icons::ARROW_SQUARE_OUT, GRAY, "Open") {
             self.open_asset(kind, name);

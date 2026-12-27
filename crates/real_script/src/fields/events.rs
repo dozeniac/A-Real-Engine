@@ -53,6 +53,11 @@ pub const MOMENTS: &[Moment] = &[
         "An animation that does not repeat is over",
     ),
     moment(
+        "on_perform",
+        "When an action is used",
+        "A player used an action that the component HearsActions names, such as Jump",
+    ),
+    moment(
         "on_change",
         "When a slider moves",
         "The player moved a slider",

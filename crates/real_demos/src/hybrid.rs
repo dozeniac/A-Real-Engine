@@ -13,6 +13,7 @@ macro_rules! project {
 }
 
 const FILES: &[(&str, &[u8])] = project![
+    "game.input.ron",
     "images/barrel.png",
     "images/barrel_normal.png",
     "images/barrel_pixel.png",
@@ -98,7 +99,6 @@ const FILES: &[(&str, &[u8])] = project![
     "materials/sand.material.ron",
     "project.ron",
     "scenes/main.scene.ron",
-    "scripts/controls.lua",
     "scripts/counter.lua",
     "scripts/first_person.lua",
     "scripts/follow.lua",

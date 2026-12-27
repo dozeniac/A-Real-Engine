@@ -27,6 +27,7 @@ pub fn of_asset(kind: AssetKind) -> &'static str {
         AssetKind::Tileset => GRID_NINE,
         AssetKind::Sprite => CAMERA,
         AssetKind::Texture => WALL,
+        AssetKind::Input => KEYBOARD,
     }
 }
 
@@ -65,6 +66,7 @@ pub fn asset_color(kind: AssetKind) -> Color32 {
         AssetKind::Tileset => APRICOT,
         AssetKind::Sprite => LIME,
         AssetKind::Texture => APRICOT,
+        AssetKind::Input => PURPLE,
     }
 }
 
@@ -73,6 +75,7 @@ pub fn of_tab(tab: Tab) -> (&'static str, Color32) {
         Tab::Scene => (CUBE_FOCUS, CYAN),
         Tab::Game => (GAME_CONTROLLER, GREEN),
         Tab::Nodes => (GRAPH, YELLOW),
+        Tab::Input => (KEYBOARD, PURPLE),
         Tab::Hierarchy => (TREE_STRUCTURE, APRICOT),
         Tab::Inspector => (SLIDERS_HORIZONTAL, BLUE),
         Tab::Assets => (FOLDERS, AMBER),

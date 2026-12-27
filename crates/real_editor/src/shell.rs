@@ -346,9 +346,13 @@ impl Shell {
             false => delta.min(LONGEST_STEP),
         };
 
-        if let Some(play) = self.editor.workspace.as_mut().and_then(|w| w.play.as_mut()) {
-            self.gamepads
-                .poll(&mut play.live.app.world.resource_mut::<Input>());
+        if let Some(workspace) = &mut self.editor.workspace {
+            if let Some(input) = workspace.input.listening() {
+                self.gamepads.poll(input);
+            } else if let Some(play) = &mut workspace.play {
+                self.gamepads
+                    .poll(&mut play.live.app.world.resource_mut::<Input>());
+            }
         }
         drawing.screen.connect(&mut self.editor);
         let input = graphics.panels.take_egui_input(&graphics.window);
@@ -456,13 +460,17 @@ impl ApplicationHandler for Shell {
         }
         // While a game holds the mouse, the invisible cursor must not press
         // buttons of the editor. Releases still arrive, so nothing gets stuck.
+        // The key that somebody chooses for an action must not do anything else.
+        let is_key = matches!(event, WindowEvent::KeyboardInput { .. });
+        let chooses = self.editor.workspace.as_mut();
+        let chooses = is_key && chooses.is_some_and(|open| open.input.listening().is_some());
         let for_game = match &event {
             WindowEvent::KeyboardInput { event, .. } => event.state == ElementState::Pressed,
             WindowEvent::MouseInput { state, .. } => *state == ElementState::Pressed,
             WindowEvent::CursorMoved { .. } | WindowEvent::MouseWheel { .. } => true,
             _ => false,
         };
-        if !(self.locked && for_game) {
+        if !(self.locked && for_game || chooses) {
             let _ = graphics.panels.on_window_event(&graphics.window, &event);
         }
         match event {

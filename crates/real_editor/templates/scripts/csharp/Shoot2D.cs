@@ -9,7 +9,7 @@ public class Shoot2D : Script
 
     public override void Update(float dt)
     {
-        if (!Controls.Fire() || Time.Now() < nextShot)
+        if (!Controls.Fire("Shoot") || Time.Now() < nextShot)
             return;
         nextShot = Time.Now() + pause;
 

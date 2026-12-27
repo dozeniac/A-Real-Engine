@@ -65,7 +65,6 @@ const VIEWS = ["chase", "seat", "follow", "camera_2d"];
 // kinds of cars above, "Color 1" and so on. The engine builds each car from the
 // numbers of its component "Car", so there is no model to load.
 export default class Garage extends Script {
-	key = "c"; // opens the choice again
 	size = 1; // of the cars in the world
 	twoD = false; // seen from above in a 2D game
 	kind = "Kart"; // what is chosen first
@@ -191,7 +190,7 @@ export default class Garage extends Script {
 	update(dt) {
 		this.arrange();
 		if (!this._choosing) {
-			if (input.keyPressed(this.key) || input.padPressed("x")) this.open(true);
+			if (actions.pressed("Change car")) this.open(true);
 			this.showDriver();
 			return;
 		}

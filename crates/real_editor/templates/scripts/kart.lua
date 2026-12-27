@@ -1,5 +1,3 @@
-local Controls = require("controls")
-
 -- Drives a car. The component "CarPhysics" does the hard part: springs, grip and
 -- slides. This only tells it what the player wants. A "Car" inside it shows
 -- its wheels where they really are.
@@ -16,7 +14,7 @@ end
 function Kart:fixed_update()
 	local entity = self.entity
 	if self.active then
-		entity:drive(Controls.drive())
+		entity:drive(actions.value("Vehicle/Throttle"), actions.value("Vehicle/Steer"), actions.held("Vehicle/Handbrake"))
 	else
 		entity:drive(0, 0, true) -- it waits
 	end
@@ -26,7 +24,7 @@ function Kart:fixed_update()
 end
 
 function Kart:update()
-	if self.active and Controls.restart() then
+	if self.active and actions.pressed("Restart") then
 		self:back()
 	end
 	local shown = find("Speed")

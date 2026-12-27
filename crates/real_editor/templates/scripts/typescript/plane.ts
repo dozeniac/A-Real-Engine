@@ -1,6 +1,4 @@
-import { Controls } from "./controls.ts";
-
-type Wishes = ReturnType<typeof Controls.fly>;
+type Wishes = { pitch: number; roll: number };
 
 // Flies an airplane. The component "PlanePhysics" does the hard part: wings that
 // only carry when air flows over them, and that stall when it is too slow.
@@ -54,7 +52,13 @@ export default class Plane extends Script {
 		}
 		this.before = now;
 
-		const wants = Controls.fly();
+		const wants = {
+			pitch: actions.value("Plane/Pitch"), // 1 is nose up
+			roll: actions.value("Plane/Roll"), // 1 is right
+			yaw: actions.value("Plane/Yaw"), // 1 is right
+			throttle: actions.value("Plane/Throttle"), // 1 is more, -1 is less
+			brake: actions.held("Plane/Brake"),
+		};
 		if (this.invert) wants.pitch = -wants.pitch;
 		this.throttle = Math.max(0, Math.min(1, this.throttle + wants.throttle * this.faster * dt));
 		this.turnBack(wants);
@@ -78,7 +82,7 @@ export default class Plane extends Script {
 
 	update(dt: number): void {
 		const { entity } = this;
-		if (Controls.restart()) {
+		if (actions.pressed("Restart")) {
 			this.back();
 		} else if (this.crashed) {
 			this._waits -= dt;

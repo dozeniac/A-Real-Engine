@@ -11,7 +11,7 @@ export default class Shoot extends Script {
 	private _nextShot = 0;
 
 	update(): void {
-		if (!Controls.fire() || time.now() < this._nextShot) return;
+		if (!Controls.fire("Shoot") || time.now() < this._nextShot) return;
 		this._nextShot = time.now() + this.pause;
 
 		const from = this.entity.position.plus(vec(0, 0.4, 0));

@@ -19,7 +19,9 @@ public class Kart : Script
     {
         if (active)
         {
-            var (throttle, steer, handbrake) = Controls.Drive();
+            var throttle = Actions.Value("Vehicle/Throttle");
+            var steer = Actions.Value("Vehicle/Steer");
+            var handbrake = Actions.Held("Vehicle/Handbrake");
             Entity.Drive(throttle, steer, handbrake);
         }
         else
@@ -30,7 +32,7 @@ public class Kart : Script
 
     public override void Update(float dt)
     {
-        if (active && Controls.Restart())
+        if (active && Actions.Pressed("Restart"))
             Back();
         var shown = Find("Speed");
         if (shown != null)

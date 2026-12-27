@@ -1339,7 +1339,7 @@ impl Runtime {
                 (Event::Frame, "update") | (Event::Step, "fixed_update") => {
                     self.begin_alone(world, instance, routine, &[delta.into()])?;
                 }
-                (Event::Key, "update") => {
+                (Event::Key | Event::Action, "update") => {
                     let mut activation = Activation::new(&program, routine);
                     activation.turn = 1;
                     let mut budget = MAX_STEPS;
@@ -1352,12 +1352,17 @@ impl Runtime {
                         (0, 0),
                         &mut budget,
                     )?;
-                    let Data::Text(key) = key else {
-                        let text = "it needs the name of a key".into();
+                    let Data::Text(name) = key else {
+                        let text = "it needs the name of a key or an action".into();
                         return Err(Failure { node, text });
                     };
-                    let key = key_named(&key).map_err(|text| Failure { node, text })?;
-                    if world.resource::<Input>().key_pressed(key) {
+                    let pressed = match event {
+                        Event::Key => {
+                            key_named(&name).map(|key| world.resource::<Input>().key_pressed(key))
+                        }
+                        _ => action_pressed(world, name),
+                    };
+                    if pressed.map_err(|text| Failure { node, text })? {
                         self.begin(world, instance, routine, &[])?;
                     }
                 }
@@ -1579,4 +1584,13 @@ pub(crate) fn register(api: &mut ScriptApi) {
     .method("set_variable", "name, [value]", "Changes a variable of a script made of nodes on the object: `door:set_variable(\"is open\", true)`", |world, entity, args| {
         use_variable(world, entity, args.text(0)?, Some(args.get(1).clone())).map(|_| ())
     });
+}
+
+/// Actions belong to another crate, which only registers its functions here.
+fn action_pressed(world: &mut World, name: String) -> Result<bool, String> {
+    let mut items = world.resource::<ScriptApi>().items().iter();
+    let found = items.find(|item| item.name == "actions.pressed");
+    let run = found.map(|item| item.run.clone());
+    let run = run.ok_or("this game has no actions")?;
+    Ok(run(world, &[name.into()])? == Data::Bool(true))
 }

@@ -112,7 +112,7 @@ pub enum Start {
     Offset(Vec3),
 }
 
-/// A button on a touch screen. Its name is what `controls.lua` asks for.
+/// A button on a touch screen. Its name in small letters is the control of actions.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Button {
     Left,
@@ -1155,6 +1155,10 @@ impl<'a> Build<'a> {
                     format!("(name: {icon:?}, filled: true, size: 44)"),
                 )
                 .part("UiButton", "(keyboard: false)")
+                .part(
+                    "TouchControl",
+                    format!("(control: {:?})", name.to_lowercase()),
+                )
                 .inside(touch);
             if matches!(name, "Shoot" | "Build") {
                 // Only there while a finger turns the view.
@@ -1237,6 +1241,9 @@ impl<'a> Build<'a> {
         self.take_scripts(&scene);
         let text = scene.text(self.recipe.language);
         self.files.insert(file.into(), text);
+        if let Some(text) = super::input::file(&self.files) {
+            self.files.insert(super::input::FILE.into(), text);
+        }
         self.files
     }
 }

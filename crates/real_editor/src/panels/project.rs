@@ -64,6 +64,19 @@ impl Workspace {
                 self.show = Some(Tab::Interface);
             }
             ui.end_row();
+            inspector::name(ui, "Input");
+            let shown = match &*settings.input {
+                "" => "Usual actions".into(),
+                file => file_label(file),
+            };
+            let hint = "What players can do, and the keys, buttons and fingers for it";
+            let button = Button::new(icons::KEYBOARD, hint)
+                .text(&shown)
+                .color(PURPLE);
+            if button.raised().show(ui).clicked() {
+                self.show = Some(Tab::Input);
+            }
+            ui.end_row();
             inspector::name(ui, "2D game");
             widgets::check(ui, &mut settings.two_d);
             ui.end_row();

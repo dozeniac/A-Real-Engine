@@ -11,6 +11,7 @@ pub mod input;
 mod logging;
 pub mod model;
 mod model_file;
+pub mod names;
 pub mod pace;
 pub mod remembered;
 pub mod render;

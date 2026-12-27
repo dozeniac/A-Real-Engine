@@ -7,6 +7,7 @@ mod building;
 mod cleaning;
 mod files;
 mod generate;
+mod input;
 mod interface;
 mod library;
 mod light;

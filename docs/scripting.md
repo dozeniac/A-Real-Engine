@@ -101,6 +101,9 @@ the interface can open a door with a few clicks: **Add component**, **Events**, 
 | `on_type(field, text)` | The player changed what is written in a text field |
 | `on_submit(field, text)` | The player ended writing with Enter |
 | `on_close(window)` | A window of the interface was closed |
+| `on_perform(action, value, player)` | A player used an [action](input.md) that this object hears, such as "Jump" |
+| `on_action(action, phase, value, player)` | The same, for each step: `"started"`, `"performed"` and `"canceled"` |
+| `on_input(what, player, more)` | A device came or went, a player joined or left, or a key was changed |
 
 ## Platforms that move
 
@@ -268,6 +271,16 @@ other:send("hurt", 5)               -- calls it in all scripts that have it
 local Game = require("game")        -- shares scripts/game.lua between scripts
 ```
 
+## What the player wants
+
+```lua
+if actions.pressed("Jump") then self:jump() end
+local way = actions.vector("Move") -- x is right, y is up or forward
+```
+
+Actions work with the keyboard, gamepads and fingers, and players can change the keys. The tab **Input** of the
+editor has them all: see [Keys, gamepads and fingers](input.md).
+
 ## Text, buttons and bars
 
 [User interfaces](interface.md) explains how to make them.
@@ -281,7 +294,7 @@ end
 
 find("Score").text = "Score: " .. score
 find("Health").value = 0.5 -- half full
-if input.mouse_pressed("left") and not ui.hovered() then shoot() end
+if actions.pressed("Attack") and not ui.hovered() then shoot() end
 ```
 
 ## Switch objects off and on

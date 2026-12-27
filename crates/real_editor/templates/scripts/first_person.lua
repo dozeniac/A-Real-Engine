@@ -1,5 +1,3 @@
-local Controls = require("controls")
-
 -- Looks through the eyes of the player. The mouse, a finger or the right stick
 -- turns the view. Click to catch the mouse, press Escape to let it go.
 local FirstPerson = {
@@ -7,8 +5,7 @@ local FirstPerson = {
 	target = "Player",
 	eye_height = 0.7, -- above the middle of the player
 	turn = 0, -- degrees to the left at the start
-	mouse_speed = 0.15, -- degrees per pixel
-	stick_speed = 150, -- degrees per second
+	look_speed = 1, -- 2 turns twice as fast
 }
 
 local SMALLEST = 0.001 -- a scale of zero would break what belongs to the body
@@ -36,10 +33,10 @@ function FirstPerson:update(dt)
 	end
 	input.lock_mouse(not self.free)
 
-	local moved = Controls.look() * self.mouse_speed
-	local stick = vec(input.pad_axis("right x"), -input.pad_axis("right y")) * self.stick_speed * dt
-	self.turn = self.turn - moved.x - stick.x
-	self.tilt = math.max(-85, math.min(85, self.tilt - moved.y - stick.y))
+	-- Degrees. X is right, Y is up.
+	local look = actions.vector("Look") * self.look_speed
+	self.turn = self.turn - look.x
+	self.tilt = math.max(-85, math.min(85, self.tilt + look.y))
 
 	self.entity.position = player.position + vec(0, self.eye_height, 0)
 	self.entity.rotation = vec(self.tilt, self.turn, 0)

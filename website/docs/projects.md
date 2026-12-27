@@ -351,7 +351,7 @@ Each way of looking at the game is one script on the camera:
 | `follow` | Keeps a fixed angle. Its **Offset** decides whether that is from the side, from above or from a corner |
 | `chase`, `seat` | Behind a car, and out of it |
 | `fly_camera`, `cockpit` | Behind a plane, and over its nose |
-| `switch_view` | Changes between two of them with a key |
+| `switch_view` | Changes between two of them with the action "Change view" |
 | `hybrid` | Changes between all of them, and how the world looks |
 | `camera_2d` | Keeps the player in the picture of a 2D game. **Lowest** stops it from going further down |
 
@@ -361,23 +361,22 @@ Each way of looking at the game is one script on the camera:
 
 ## Controls
 
-All scripts ask `controls.lua` what the player wants, so keys, gamepads and
-fingers are in one place:
+Scripts ask what the player wants, such as "Move" or "Jump", and never for a key. So keys, gamepads and
+fingers all work, and one place changes them: the tab **Input**.
 
 ```lua
-local Controls = require("controls")
-
 function Player:fixed_update()
-	local want = Controls.move() -- x is right, y is up or forward
+	local want = actions.vector("Move") -- x is right, y is up or forward
 	self.entity.velocity = vec(want.x, 0, -want.y) * self.speed
 end
 ```
 
+More about it is in [Keys, gamepads and fingers](input.md).
+
 With **Mobile** chosen, the scene has an object named **Touch** with a button for
-every direction. `touch.lua` tells `controls.lua` which of them are held, using
-`held` of a button (see [user interfaces](interface.md)). Any
+every direction. Each one has the component **TouchControl**, which makes it a control for actions like a key. Any
 number of fingers count at the same time. A finger that is dragged next to the
-buttons turns the view (`Controls.look()`), and in games seen from above or from
+buttons turns the view, and in games seen from above or from
 the side a tap shoots or builds at that place. On a computer the buttons are
 hidden until someone touches the screen, unless the project is only for phones.
 

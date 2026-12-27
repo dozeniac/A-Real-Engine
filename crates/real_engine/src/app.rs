@@ -21,6 +21,11 @@ use crate::writing::{Clipboard, Writing};
 pub enum Stage {
     /// Once, before the first frame.
     Startup,
+    /// Once per frame, before the fixed steps. What the player does is worked out
+    /// here, so that everything after it sees the same.
+    First,
+    /// At the start of each fixed step.
+    FixedFirst,
     /// Zero or more times per frame at a constant rate. Gameplay that moves
     /// physics objects belongs here.
     FixedUpdate,
@@ -108,6 +113,8 @@ impl App {
         };
         for stage in [
             Stage::Startup,
+            Stage::First,
+            Stage::FixedFirst,
             Stage::FixedUpdate,
             Stage::FixedPost,
             Stage::PreUpdate,
@@ -163,8 +170,10 @@ impl App {
 
         self.world.resource_mut::<Lines>().0.clear();
         self.world.resource_mut::<Time>().begin_frame(real_delta);
+        self.world.run_schedule(Stage::First);
         while self.world.resource_mut::<Time>().take_fixed_step() {
             self.world.resource_mut::<Input>().begin_fixed();
+            self.world.run_schedule(Stage::FixedFirst);
             self.world.run_schedule(Stage::FixedUpdate);
             self.world.run_schedule(Stage::FixedPost);
             self.world.resource_mut::<Input>().end_fixed();

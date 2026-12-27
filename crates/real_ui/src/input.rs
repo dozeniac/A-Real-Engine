@@ -103,6 +103,8 @@ pub struct UiState {
     resting: Option<(Entity, f32)>,
 
     pub(crate) keys: keys::Held,
+    /// Whether keys can choose anything.
+    pub(crate) choices: bool,
     /// Keys or a gamepad were used last, not the mouse or a finger.
     pub(crate) by_keys: bool,
     /// Scroll until this can be seen.
@@ -115,6 +117,17 @@ pub struct UiState {
 }
 
 impl UiState {
+    /// Whether a window or a list is open that has to be answered first, so that
+    /// nothing behind it can be used.
+    pub fn is_menu_open(&self) -> bool {
+        self.top_window().is_some() || self.popup.is_some()
+    }
+
+    /// Whether there is a button that keys or a gamepad can choose.
+    pub fn has_choices(&self) -> bool {
+        self.choices
+    }
+
     /// Where an element was drawn, in pixels from the top left.
     pub fn area(&self, entity: Entity) -> Option<Area> {
         let mut placed = self.placed.iter();

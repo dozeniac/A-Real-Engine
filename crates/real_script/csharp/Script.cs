@@ -28,6 +28,12 @@ public abstract class Script
     public virtual void OnLeave(Entity other) { }
     /// <summary>The object came to the goal of <see cref="Entity.WalkTo(Vector, float?)"/>, or to what its NavAgent follows.</summary>
     public virtual void OnArrive() { }
+    /// <summary>A player used an action that the object hears, see <see cref="Entity.HearAction"/>.</summary>
+    public virtual void OnPerform(string action, Data value, int player) { }
+    /// <summary>The same for all its phases: "started", "performed" and "canceled".</summary>
+    public virtual void OnAction(string action, string phase, Data value, int player) { }
+    /// <summary>Something happened to players or devices, for objects that hear actions: "connected", "disconnected", "joined", "left", "lost", "found", "scheme", "map on", "map off" or "rebound".</summary>
+    public virtual void OnInput(string what, int player, Data more) { }
     /// <summary>A button of the interface was pressed: this object, or one inside of it.</summary>
     public virtual void OnClick(Entity button) { }
     /// <summary>The player moved a slider.</summary>

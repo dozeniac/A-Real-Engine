@@ -8,6 +8,7 @@ use real_audio::Sound;
 use real_engine::model::pack;
 use real_engine::prelude::*;
 use real_engine::render::LightGrid;
+use real_input::InputConfig;
 use real_scene::{Prefabs, SaveStore, Scene, Scenes};
 use real_script::{Saves, ScriptFiles};
 use real_terrain::Volume;
@@ -46,6 +47,8 @@ pub use real_script::nodes::NODES_END;
 /// Where tools for JavaScript put thousands of files of their own.
 const TOOLS_FOLDER: &str = "node_modules";
 const SETTINGS: &str = "project.ron";
+/// Actions of the game and the keys that belong to them, see `real_input`.
+pub const INPUT_END: &str = ".input.ron";
 /// Longer files are decoded while they play instead of up front.
 const STREAMED_SIZE: usize = 1_000_000;
 /// The same for ogg, mp3 and flac, which are about ten times as long.
@@ -106,6 +109,10 @@ pub struct ProjectSettings {
     /// What the game is made for. Projects from before this was asked are for
     /// desktop.
     pub platforms: Vec<Platform>,
+    /// The file with the actions of the game and their keys. Empty for the usual ones,
+    /// such as Move, Look and Jump.
+    #[serde(default)]
+    pub input: String,
     /// The colors, corners and fonts of all ready-made parts of the interface.
     pub theme: ThemeFile,
 }
@@ -136,6 +143,7 @@ impl Default for ProjectSettings {
             auto_quality: true,
             made_with: MadeWith::default(),
             platforms: vec![Platform::Desktop],
+            input: String::new(),
             theme: ThemeFile::default(),
         }
     }
@@ -167,6 +175,8 @@ pub enum AssetKind {
     Sprite,
     /// How to draw the images of a texture. Only the editor reads it.
     Texture,
+    /// Actions of the game and their keys.
+    Input,
 }
 
 impl AssetKind {
@@ -181,6 +191,8 @@ impl AssetKind {
             Some(Self::Sprite)
         } else if ends(&[TEXTURE_END]) {
             Some(Self::Texture)
+        } else if ends(&[INPUT_END]) {
+            Some(Self::Input)
         } else if ends(&[MATERIAL_END]) {
             Some(Self::Material)
         } else if ends(&[".png", ".jpg", ".jpeg"]) {
@@ -552,6 +564,14 @@ fn load_bytes(
             let set = Tileset::from_ron(&text(bytes)?)?;
             let mut known = world.resource_mut::<Assets<Tileset>>();
             known.add_named(name, set);
+        }
+        AssetKind::Input => {
+            let text = text(bytes)?;
+            let config = InputConfig::read(&text)?;
+            // Others could be for another version of the game.
+            if name == settings.input {
+                crate::actions::use_actions(world, &config, true);
+            }
         }
         AssetKind::Material | AssetKind::Sprite | AssetKind::Texture => {}
     }

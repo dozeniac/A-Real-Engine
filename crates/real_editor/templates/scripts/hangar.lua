@@ -1,9 +1,6 @@
-local Controls = require("controls")
-
 -- Changes the plane while it stands on the ground. The engine builds each one from the
--- numbers of its component "Airplane", so there is no model to load.
+-- settings of its component "Airplane", so there is no model to load.
 local Hangar = {
-	key = "c",
 	two_d = false, -- the plane is inside the player in a 2D game
 }
 
@@ -44,7 +41,7 @@ end
 
 function Hangar:update()
 	local plane = self.entity
-	if not Controls.change_plane(self.key) or not plane.grounded or plane.air_speed > 1 then
+	if not actions.pressed("Change plane") or not plane.grounded or plane.air_speed > 1 then
 		return
 	end
 	self.chosen = self.chosen % #KINDS + 1

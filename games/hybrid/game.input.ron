@@ -1,0 +1,475 @@
+// Actions of this game and the controls that belong to them. Change them in the editor
+// under Input, or here. Scripts only know the names: actions.pressed("Jump").
+(
+    version: 1,
+    update: Frame,
+    share_devices: false,
+    maps: [
+        (
+            id: "player",
+            name: "Player",
+            context: Game,
+            priority: 0,
+            takes: false,
+            enabled: true,
+            actions: [
+                (
+                    id: "player-move",
+                    name: "Move",
+                    description: "Walk. Up is forward",
+                    kind: Value,
+                    value: Vec2,
+                    enabled: true,
+                    bindings: [
+                        (
+                            id: "player-move-directions",
+                            composite: "directions",
+                            parts: {
+                                "down": "keyboard/s",
+                                "left": "keyboard/a",
+                                "right": "keyboard/d",
+                                "up": "keyboard/w",
+                            },
+                            groups: [
+                                "Keyboard and mouse",
+                            ],
+                        ),
+                        (
+                            id: "player-move-directions-2",
+                            composite: "directions",
+                            parts: {
+                                "down": "keyboard/down",
+                                "left": "keyboard/left",
+                                "right": "keyboard/right",
+                                "up": "keyboard/up",
+                            },
+                            groups: [
+                                "Keyboard and mouse",
+                            ],
+                        ),
+                        (
+                            id: "player-move-gamepad-left-stick",
+                            control: "gamepad/left stick",
+                            groups: [
+                                "Gamepad",
+                            ],
+                            processors: [
+                                "dead zone",
+                            ],
+                        ),
+                        (
+                            id: "player-move-gamepad-d-pad",
+                            control: "gamepad/d-pad",
+                            groups: [
+                                "Gamepad",
+                            ],
+                        ),
+                        (
+                            id: "player-move-directions-3",
+                            composite: "directions",
+                            parts: {
+                                "down": "touch/down",
+                                "left": "touch/left",
+                                "right": "touch/right",
+                                "up": "touch/up",
+                            },
+                            groups: [
+                                "Touch",
+                            ],
+                        ),
+                    ],
+                ),
+                (
+                    id: "player-look",
+                    name: "Look",
+                    description: "Turn the camera, in degrees for this frame",
+                    kind: Value,
+                    value: Vec2,
+                    enabled: true,
+                    bindings: [
+                        (
+                            id: "player-look-mouse-moved",
+                            control: "mouse/moved",
+                            groups: [
+                                "Keyboard and mouse",
+                            ],
+                            processors: [
+                                "scale(by=0.15)",
+                            ],
+                        ),
+                        (
+                            id: "player-look-gamepad-right-stick",
+                            control: "gamepad/right stick",
+                            groups: [
+                                "Gamepad",
+                            ],
+                            processors: [
+                                "dead zone",
+                                "sensitivity(curve=1.6)",
+                                "per second(by=180)",
+                            ],
+                        ),
+                        (
+                            id: "player-look-touch-drag",
+                            control: "touch/drag",
+                            groups: [
+                                "Touch",
+                            ],
+                            processors: [
+                                "scale(by=0.25)",
+                            ],
+                        ),
+                    ],
+                ),
+                (
+                    id: "player-jump",
+                    name: "Jump",
+                    kind: Button,
+                    value: Bool,
+                    enabled: true,
+                    bindings: [
+                        (
+                            id: "player-jump-keyboard-space",
+                            control: "keyboard/space",
+                            groups: [
+                                "Keyboard and mouse",
+                            ],
+                        ),
+                        (
+                            id: "player-jump-gamepad-a",
+                            control: "gamepad/a",
+                            groups: [
+                                "Gamepad",
+                            ],
+                        ),
+                        (
+                            id: "player-jump-touch-jump",
+                            control: "touch/jump",
+                            groups: [
+                                "Touch",
+                            ],
+                        ),
+                    ],
+                ),
+                (
+                    id: "player-dive",
+                    name: "Dive",
+                    description: "Down in the water",
+                    kind: Button,
+                    value: Bool,
+                    enabled: true,
+                    bindings: [
+                        (
+                            id: "player-dive-keyboard-c",
+                            control: "keyboard/c",
+                            groups: [
+                                "Keyboard and mouse",
+                            ],
+                        ),
+                        (
+                            id: "player-dive-gamepad-left-bumper",
+                            control: "gamepad/left bumper",
+                            groups: [
+                                "Gamepad",
+                            ],
+                        ),
+                        (
+                            id: "player-dive-touch-dive",
+                            control: "touch/dive",
+                            groups: [
+                                "Touch",
+                            ],
+                        ),
+                    ],
+                ),
+            ],
+        ),
+        (
+            id: "game",
+            name: "Game",
+            context: Always,
+            priority: 0,
+            takes: false,
+            enabled: true,
+            actions: [
+                (
+                    id: "game-restart",
+                    name: "Restart",
+                    description: "Begin again",
+                    kind: Button,
+                    value: Bool,
+                    enabled: true,
+                    bindings: [
+                        (
+                            id: "game-restart-keyboard-r",
+                            control: "keyboard/r",
+                            groups: [
+                                "Keyboard and mouse",
+                            ],
+                        ),
+                        (
+                            id: "game-restart-gamepad-select",
+                            control: "gamepad/select",
+                            groups: [
+                                "Gamepad",
+                            ],
+                        ),
+                    ],
+                ),
+                (
+                    id: "game-change-view",
+                    name: "Change view",
+                    kind: Button,
+                    value: Bool,
+                    enabled: true,
+                    bindings: [
+                        (
+                            id: "game-change-view-keyboard-v",
+                            control: "keyboard/v",
+                            groups: [
+                                "Keyboard and mouse",
+                            ],
+                        ),
+                        (
+                            id: "game-change-view-gamepad-y",
+                            control: "gamepad/y",
+                            groups: [
+                                "Gamepad",
+                            ],
+                        ),
+                        (
+                            id: "game-change-view-touch-view",
+                            control: "touch/view",
+                            groups: [
+                                "Touch",
+                            ],
+                        ),
+                    ],
+                ),
+                (
+                    id: "game-change-look",
+                    name: "Change look",
+                    kind: Button,
+                    value: Bool,
+                    enabled: true,
+                    bindings: [
+                        (
+                            id: "game-change-look-keyboard-l",
+                            control: "keyboard/l",
+                            groups: [
+                                "Keyboard and mouse",
+                            ],
+                        ),
+                        (
+                            id: "game-change-look-gamepad-x",
+                            control: "gamepad/x",
+                            groups: [
+                                "Gamepad",
+                            ],
+                        ),
+                    ],
+                ),
+                (
+                    id: "game-ascii",
+                    name: "ASCII",
+                    description: "The world made of letters, or not",
+                    kind: Button,
+                    value: Bool,
+                    enabled: true,
+                    bindings: [
+                        (
+                            id: "game-ascii-keyboard-t",
+                            control: "keyboard/t",
+                            groups: [
+                                "Keyboard and mouse",
+                            ],
+                        ),
+                        (
+                            id: "game-ascii-gamepad-b",
+                            control: "gamepad/b",
+                            groups: [
+                                "Gamepad",
+                            ],
+                        ),
+                    ],
+                ),
+            ],
+        ),
+        (
+            id: "interface",
+            name: "Interface",
+            context: Interface,
+            priority: 0,
+            takes: false,
+            enabled: true,
+            actions: [
+                (
+                    id: "navigate",
+                    name: "Navigate",
+                    description: "Go to the next button in this direction",
+                    kind: Value,
+                    value: Vec2,
+                    enabled: true,
+                    bindings: [
+                        (
+                            id: "navigate-keys",
+                            composite: "directions",
+                            parts: {
+                                "down": "keyboard/down",
+                                "left": "keyboard/left",
+                                "right": "keyboard/right",
+                                "up": "keyboard/up",
+                            },
+                            groups: [
+                                "Keyboard and mouse",
+                            ],
+                        ),
+                        (
+                            id: "navigate-stick",
+                            control: "gamepad/left stick",
+                            groups: [
+                                "Gamepad",
+                            ],
+                            processors: [
+                                "dead zone(min=0.4)",
+                            ],
+                        ),
+                        (
+                            id: "navigate-pad",
+                            control: "gamepad/d-pad",
+                            groups: [
+                                "Gamepad",
+                            ],
+                        ),
+                    ],
+                ),
+                (
+                    id: "submit",
+                    name: "Submit",
+                    description: "Use the chosen button",
+                    kind: Button,
+                    value: Bool,
+                    enabled: true,
+                    bindings: [
+                        (
+                            id: "submit-enter",
+                            control: "keyboard/enter",
+                            groups: [
+                                "Keyboard and mouse",
+                            ],
+                        ),
+                        (
+                            id: "submit-pad",
+                            control: "gamepad/a",
+                            groups: [
+                                "Gamepad",
+                            ],
+                        ),
+                    ],
+                ),
+                (
+                    id: "cancel",
+                    name: "Cancel",
+                    description: "Go back",
+                    kind: Button,
+                    value: Bool,
+                    enabled: true,
+                    bindings: [
+                        (
+                            id: "cancel-key",
+                            control: "keyboard/escape",
+                            groups: [
+                                "Keyboard and mouse",
+                            ],
+                        ),
+                        (
+                            id: "cancel-pad",
+                            control: "gamepad/b",
+                            groups: [
+                                "Gamepad",
+                            ],
+                        ),
+                    ],
+                ),
+                (
+                    id: "scroll",
+                    name: "Scroll",
+                    description: "Move through long texts and lists",
+                    kind: Value,
+                    value: Vec2,
+                    enabled: true,
+                    bindings: [
+                        (
+                            id: "scroll-stick",
+                            control: "gamepad/right stick",
+                            groups: [
+                                "Gamepad",
+                            ],
+                            processors: [
+                                "dead zone",
+                            ],
+                        ),
+                    ],
+                ),
+                (
+                    id: "next-tab",
+                    name: "Next tab",
+                    kind: Button,
+                    value: Bool,
+                    enabled: true,
+                    bindings: [
+                        (
+                            id: "next-tab-pad",
+                            control: "gamepad/right bumper",
+                            groups: [
+                                "Gamepad",
+                            ],
+                        ),
+                    ],
+                ),
+                (
+                    id: "previous-tab",
+                    name: "Previous tab",
+                    kind: Button,
+                    value: Bool,
+                    enabled: true,
+                    bindings: [
+                        (
+                            id: "previous-tab-pad",
+                            control: "gamepad/left bumper",
+                            groups: [
+                                "Gamepad",
+                            ],
+                        ),
+                    ],
+                ),
+            ],
+        ),
+    ],
+    schemes: [
+        (
+            id: "keyboard-and-mouse",
+            name: "Keyboard and mouse",
+            needs: [
+                "keyboard",
+            ],
+            may: [
+                "mouse",
+            ],
+        ),
+        (
+            id: "gamepad",
+            name: "Gamepad",
+            needs: [
+                "gamepad",
+            ],
+        ),
+        (
+            id: "touch",
+            name: "Touch",
+            needs: [
+                "touch",
+            ],
+        ),
+    ],
+)

@@ -15,8 +15,8 @@ use super::scenes::{object_get, scene_new, scene_objects, scene_open, scene_save
 use super::surfaces::{environment_get, environment_set, material_get, material_set, sky_set};
 use super::Tool;
 use crate::assistant::{
-    animation, building, cleaning, generate, interface, library, light, melting, nodes, particles,
-    prefabs, scripts, speed, sprites, terrain, textures, tiles, walking,
+    animation, building, cleaning, generate, input, interface, library, light, melting, nodes,
+    particles, prefabs, scripts, speed, sprites, terrain, textures, tiles, walking,
 };
 
 pub(super) const OBJECT: &str = r#"{"description": "An object of the scene: its number from scene_objects, or its name if only one object has it.", "type": ["integer", "string"]}"#;
@@ -323,6 +323,44 @@ pub(crate) const TOOLS: &[Tool] = &[
             "image": {"type": "string", "description": "An image of the project for the particles, such as images/leaf.png, or \"none\" for the picture in the settings."}
         }, "required": ["object"]"#,
         run: particles::set,
+    },
+    Tool {
+        name: "input_get",
+        about: "Shows what players can do in the game and with which keys, buttons and fingers: control schemes, maps, their actions and bindings, mistakes, and keys that do two things. Scripts ask for the actions by name, such as actions.pressed(\"Jump\").",
+        input: r#""properties": {"map": {"type": "string", "description": "Only this map."}, "kinds": {"type": "boolean", "description": "Also list the interactions, processors and composites there are, with their settings."}, "controls": {"type": "string", "description": "List the names of all controls of a device instead: keyboard, mouse, gamepad, joystick or touch."}}"#,
+        run: input::input_get,
+    },
+    Tool {
+        name: "input_change",
+        about: "Changes actions, their keys, maps and control schemes, all in one step that the user can undo in the tab Input. A running game uses it at once. Call input_get first.",
+        input: r#""properties": {"changes": {"type": "array", "description": "One after the other. Each names one of: action, map, scheme, settings or remove. What does not exist yet is added, and fields that are left out stay as they are.", "items": {"type": "object", "properties": {
+    "action": {"type": "string", "description": "With its map, such as Player/Jump."},
+    "name": {"type": "string", "description": "A new name for the action or map."},
+    "description": {"type": "string"},
+    "kind": {"enum": ["Button", "Value", "PassThrough"], "description": "Button is pressed or not, Value follows the control, such as walking, PassThrough tells each change of every control."},
+    "value": {"enum": ["Bool", "Number", "Vec2", "Vec3"], "description": "What the action gives."},
+    "interactions": {"type": "array", "items": {"type": "string"}, "description": "When a press counts, such as hold(time=0.5), tap, or multi tap(count=2)."},
+    "processors": {"type": "array", "items": {"type": "string"}, "description": "What changes the value, such as dead zone(min=0.2), invert(y) or scale(by=2)."},
+    "bindings": {"type": "array", "description": "All bindings of the action, in place of those it has. Each is a control such as keyboard/space, gamepad/left stick or touch/jump, or an object: {\"control\": \"gamepad/left stick\", \"processors\": [\"dead zone\"], \"groups\": [\"Gamepad\"]} or {\"composite\": \"directions\", \"parts\": {\"up\": \"keyboard/w\", \"down\": \"keyboard/s\", \"left\": \"keyboard/a\", \"right\": \"keyboard/d\"}}. Without groups it belongs to the schemes that have its device."},
+    "add_bindings": {"type": "array", "description": "The same, added to those it has."},
+    "map": {"type": "string", "description": "Actions that are used together, such as Vehicle."},
+    "context": {"enum": ["Game", "Interface", "Always"], "description": "Game rests while a menu is open, Interface moves through menus."},
+    "priority": {"type": "integer"},
+    "takes": {"type": "boolean", "description": "Keys in use in this map do nothing in maps with less priority."},
+    "enabled": {"type": "boolean", "description": "On when the game starts."},
+    "scheme": {"type": "string", "description": "Devices that belong together."},
+    "needs": {"type": "array", "items": {"type": "string"}},
+    "may": {"type": "array", "items": {"type": "string"}, "description": "Devices that belong to the scheme but can be missing."},
+    "settings": {"type": "object", "description": "update: Frame, Fixed or Events. share_devices: whether two players can use one keyboard."},
+    "remove": {"type": "string", "description": "An action such as Player/Jump, a map or a scheme."}
+}}}}, "required": ["changes"]"#,
+        run: input::input_change,
+    },
+    Tool {
+        name: "input_watch",
+        about: "Shows what the running game receives: devices, players with their control scheme and maps, actions in use, and the last events. The first call begins the list of events, so call it, use game_input, and call it again.",
+        input: r#""properties": {"action": {"type": "string", "description": "Show what each binding of this action says, to find out why it does nothing."}}"#,
+        run: input::input_watch,
     },
     Tool {
         name: "nodes_catalog",

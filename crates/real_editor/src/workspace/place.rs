@@ -306,6 +306,10 @@ impl Workspace {
                 self.place_sprite(name, Some(at));
                 return;
             }
+            AssetKind::Input => {
+                self.open_input(name);
+                return;
+            }
             AssetKind::Prefab | AssetKind::Model => Node {
                 prefab: Some(name.into()),
                 ..Default::default()

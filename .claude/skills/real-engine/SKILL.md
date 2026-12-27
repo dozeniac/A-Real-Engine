@@ -377,7 +377,8 @@ not in the world. They have no `position` of the world.
   on the screen in pixels. Call it before moving something, and after, to see
   what overlaps or is outside the screen.
 - Phones: `ui.size()` tells wide from high screens, `input.touch()` whether there
-  are fingers, and `held` and `held_at` of a button make jump buttons and sticks.
+  are fingers. A button with `TouchControl` (`control: "jump"`, or `stick: true` for a direction) is a control
+  `touch/jump` that actions use like a key.
 - `interface_set` places a part: `anchor` is the corner or side it sticks to,
   `position` the distance from there, `size` its width and height. Or give
   `at`, the place of its left top corner on the screen. A score sticks to a
@@ -727,6 +728,25 @@ for nodes, blocks or something without code. They run everywhere, also in browse
 - `Set variable of another` reaches the variables of other scripts made of nodes. If several
   on the object have one of that name, put the script first: `follow.active`.
 - While the game runs `nodes_get` also shows what variables hold and where it stopped.
+
+### What the player does
+
+Scripts ask for actions, never for keys: `actions.pressed("Jump")`, `actions.held("Sprint")`,
+`actions.vector("Move")` (x is right, y is up or forward), `actions.vector("Look")` (degrees for this frame). So
+keyboard, gamepad and fingers work, and players can change them.
+
+- `input_get` lists the actions of the project first. Add missing ones with `input_change`, with a key, a gamepad button
+  and, for phones, a `touch/…` control each. It says when a key does two things.
+- A vehicle or another way to play is a map of its own: `actions.switch_to("Vehicle")`. Maps for the game rest
+  by themselves while a window is open, so no script has to check for the pause menu.
+- `self.entity:hear_action("Jump")` calls `on_perform(action, value, player)`, and without a name also
+  `on_input(what, player, more)` for devices, players and changed keys.
+- Hold, tap and double tap are interactions of a binding, dead zones and sensitivity its processors: do not build
+  them in scripts. `input_get` with `kinds` lists them.
+- Write `actions.prompt("Jump")` on the screen, not "Space".
+- A settings window uses `actions.rebind`, `actions.controls`, `actions.save` and `actions.reset`. Several
+  players: `actions.start_joining(4)`, and the player's number as the last argument everywhere.
+- Nothing happens in the running game? `input_watch` shows what arrives, and which binding counts.
 
 ## Playing
 

@@ -1,5 +1,3 @@
-local Controls = require("controls")
-
 -- Runs and jumps in a 2D world seen from the side. Needs a CharacterController.
 local Run = {
 	speed = 7, -- meters per second
@@ -12,7 +10,7 @@ end
 
 -- A key press lasts one frame, so it is remembered for the next physics step.
 function Run:update()
-	if Controls.jump() then
+	if actions.pressed("Jump") then
 		self.jump_asked = true
 	end
 end
@@ -26,7 +24,7 @@ function Run:fixed_update()
 		audio.play("jump", { variation = 0.1 })
 	end
 	self.jump_asked = false
-	entity.velocity = vec(Controls.move().x * self.speed, up, 0)
+	entity.velocity = vec(actions.vector("Move").x * self.speed, up, 0)
 
 	-- Fell off the world: back to the start.
 	if entity.position.y < -12 then

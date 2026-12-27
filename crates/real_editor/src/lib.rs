@@ -29,6 +29,7 @@ mod gizmo;
 mod ground;
 mod hub;
 mod icons;
+mod input;
 mod inspector;
 mod interface;
 mod kinds;

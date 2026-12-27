@@ -14,7 +14,7 @@ local function cell(place)
 end
 
 function Blocks:update()
-	local put, take = Controls.build()
+	local put, take = Controls.build("Build", "Take")
 	if not put and not take then
 		return
 	end

@@ -1,5 +1,3 @@
-import { Controls } from "./controls.js";
-
 // The object that fills a square, if any.
 function at(place, ignore) {
 	return physics.at(place).find((object) => object !== ignore);
@@ -26,7 +24,7 @@ export default class Step extends Script {
 
 	update() {
 		if (this._moving) return;
-		const want = Controls.move();
+		const want = actions.vector("Move");
 		let x = 0;
 		let y = 0;
 		if (Math.abs(want.x) > 0.5) x = Math.sign(want.x);

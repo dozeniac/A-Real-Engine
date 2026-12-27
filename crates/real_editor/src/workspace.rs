@@ -44,6 +44,8 @@ pub enum Tab {
     Game,
     /// Scripts made of nodes.
     Nodes,
+    /// Actions of the game and their keys.
+    Input,
     Hierarchy,
     Inspector,
     Assets,
@@ -303,6 +305,7 @@ pub struct Workspace {
     pub parts: crate::parts::PartsPanel,
     pub library: crate::library::Library,
     pub nodes: crate::nodes::Nodes,
+    pub input: crate::input::InputPage,
 
     pub dialog: Option<Dialog>,
     pub message: Option<(String, Instant)>,
@@ -415,6 +418,7 @@ impl Workspace {
             parts: Default::default(),
             library: crate::library::Library::new(silent),
             nodes: Default::default(),
+            input: Default::default(),
             dialog: None,
             message: None,
             show: None,

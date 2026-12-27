@@ -1,5 +1,3 @@
-local Controls = require("controls")
-
 -- Stops the game and lets go of the mouse, with the menu "Pause menu". Belongs
 -- to the object that everything on the screen is inside of. P, Escape, Start on
 -- a gamepad and the button "Pause" open it, and so does the browser or another
@@ -13,7 +11,13 @@ function Pause:start()
 end
 
 function Pause:show(paused)
-	Controls.paused = paused
+	self.paused = paused
+	-- Nobody walks or looks around behind the menu.
+	if paused then
+		actions.disable("Player")
+	else
+		actions.enable("Player")
+	end
 	find("Pause menu").visible = paused
 	find("Pause").visible = not paused
 	time.set_speed(paused and 0 or 1)
@@ -34,17 +38,17 @@ function Pause:update()
 	local pad = input.pad_pressed("start")
 	local asked = pad or input.key_pressed("p") or input.key_pressed("escape") and self.wait < 0
 	if asked then
-		self:show(not Controls.paused)
-	elseif self.held and not held and wanted and not Controls.paused then
+		self:show(not self.paused)
+	elseif self.held and not held and wanted and not self.paused then
 		self:show(true)
 		self.wait = 15
 	end
-	if pad and Controls.paused then
+	if pad and self.paused then
 		ui.focus(find("Continue"))
 	end
 	-- Lost to a camera that needs no mouse is not lost.
 	self.held = held and wanted
-	input.lock_mouse(wanted and not Controls.paused)
+	input.lock_mouse(wanted and not self.paused)
 end
 
 function Pause:on_click(button)

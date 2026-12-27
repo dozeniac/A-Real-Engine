@@ -21,7 +21,7 @@ public class Puzzle : Script
         var marks = FindAll("Mark");
         var placed = crates.Count(crate => IsOnAMark(crate, marks));
         Entity.Text = placed == crates.Length ? done : $"In place: {placed} of {crates.Length}";
-        if (Input.KeyPressed("r") || Input.PadPressed("start"))
+        if (Actions.Pressed("Restart"))
             Scene.Restart();
     }
 

@@ -42,7 +42,8 @@ impl Saves {
         Ok(())
     }
 
-    pub(crate) fn read(&mut self, name: &str) -> Result<Data, String> {
+    /// What [`Self::write`] kept under this name, or nil.
+    pub fn read(&mut self, name: &str) -> Result<Data, String> {
         if let Some(known) = self.known.get(name) {
             return Ok(known.clone());
         }

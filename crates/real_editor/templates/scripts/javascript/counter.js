@@ -13,7 +13,7 @@ export default class Counter extends Script {
 			return;
 		}
 		this.entity.text = this.done;
-		if (input.keyPressed("r") || input.padPressed("start")) scene.restart();
+		if (actions.pressed("Restart")) scene.restart();
 	}
 
 	onClick() {

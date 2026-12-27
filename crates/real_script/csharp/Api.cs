@@ -99,6 +99,122 @@ public static class Input
     static Vector Scrolled(Data data) => data.Kind == Data.Kinds.Number ? new Vector(0, data.Number) : data.Vector;
 }
 
+/// <summary>An action of the game, such as "Jump" of the map "Player".</summary>
+public sealed record ActionInfo(string Name, string Map, string Path, string About, string Kind);
+/// <summary>A key, a button or one part of several that belong to an action. <paramref name="Text"/> is for the screen.</summary>
+public sealed record ActionControl(string Control, string Text, string Part, string[] Schemes, bool Changed);
+/// <summary>How the choice of a new key ended: "bound", "refused", "canceled" or "timed out".</summary>
+public sealed record Rebound(string Action, string Result, string Control, string Text, string[] Conflicts);
+/// <summary>How strongly movements of an action count, normally 1.</summary>
+public readonly record struct Sensitivity(float Amount, bool InvertX, bool InvertY);
+/// <summary>A keyboard, a mouse, a gamepad or something else that is connected.</summary>
+public sealed record InputDevice(int Id, string Kind, string Name);
+
+/// <summary>
+/// What players want, whichever key, button or finger that is. The tab Input of the
+/// editor says which actions there are. Players count from 1.
+/// </summary>
+public static class Actions
+{
+    /// <summary>Whether the player just began to use an action, such as "Jump". For one that has to be held or tapped, it is the moment when that is done.</summary>
+    public static bool Pressed(string action, int player = 1) => Host.Function("actions.pressed", action, player).Bool;
+    /// <summary>Whether the player uses an action now, such as "Sprint".</summary>
+    public static bool Held(string action, int player = 1) => Host.Function("actions.held", action, player).Bool;
+    /// <summary>Whether the player just stopped using an action.</summary>
+    public static bool Released(string action, int player = 1) => Host.Function("actions.released", action, player).Bool;
+    /// <summary>Whether an action did what it is for: a button was pressed, held long enough or tapped, or a value changed.</summary>
+    public static bool Performed(string action, int player = 1) => Host.Function("actions.performed", action, player).Bool;
+    /// <summary>How far an action is used, as a number: 0 or 1 for a button, and between them for a trigger.</summary>
+    public static float Value(string action, int player = 1) => Host.Function("actions.value", action, player).Number;
+    /// <summary>The direction of an action, such as "Move": X is right and Y is up or forward, at most 1 long. For "Look" it is how far to turn for this frame.</summary>
+    public static Vector Vector(string action, int player = 1) => Host.Function("actions.vector", action, player).Vector;
+    /// <summary>The same as <see cref="Value"/>, one picture earlier.</summary>
+    public static float LastValue(string action, int player = 1) => Host.Function("actions.last_value", action, player).Number;
+    /// <summary>The same as <see cref="Vector"/>, one picture earlier.</summary>
+    public static Vector LastVector(string action, int player = 1) => Host.Function("actions.last_vector", action, player).Vector;
+    /// <summary>What to write on the screen for an action, for the devices that the player uses now: "Space", "A" or "W A S D".</summary>
+    public static string Prompt(string action, int player = 1) => Host.Function("actions.prompt", action, player).Text;
+    /// <summary>All actions, or those of one map, for a settings menu.</summary>
+    public static ActionInfo[] List(string map = null) =>
+        Host.Function("actions.list", map).List.Select(one => new ActionInfo(one["name"].Text, one["map"].Text, one["path"].Text, one["about"].Text, one["kind"].Text)).ToArray();
+    /// <summary>Whether actions work at all. Turned off, everything that was held is let go.</summary>
+    public static void SetEnabled(bool on) => Host.Function("actions.set_enabled", on);
+    /// <summary>Moves a control as if a device had done it, such as "touch/jump". The value is a number, true or false, or a direction, and stays until the next one.</summary>
+    public static void Report(string control, Data value) => Host.Function("actions.report", control, value);
+
+    /// <summary>Turns a map of actions on, such as "Player", for one player or for all.</summary>
+    public static void Enable(string map, int? player = null) => Host.Function("actions.enable", map, player);
+    /// <summary>Turns a map of actions off. What was held in it is let go.</summary>
+    public static void Disable(string map, int? player = null) => Host.Function("actions.disable", map, player);
+    /// <summary>Turns a map on and the others for the game off, such as from "Player" to "Vehicle".</summary>
+    public static void SwitchTo(string map, int? player = null) => Host.Function("actions.switch_to", map, player);
+    /// <summary>Whether a map of actions is on.</summary>
+    public static bool IsEnabled(string map, int player = 1) => Host.Function("actions.is_enabled", map, player).Bool;
+    /// <summary>Turns a single action on or off.</summary>
+    public static void EnableAction(string action, bool on, int player = 1) => Host.Function("actions.enable_action", action, on, player);
+
+    /// <summary>Waits for the next key or button of the player and gives it to an action. How it ended is in <see cref="Rebound"/>, and scripts hear <see cref="Script.OnInput"/>. <paramref name="part"/> is one of several keys, such as "up" of "Move". <paramref name="onConflict"/> is "warn", "refuse", "allow" or "swap".</summary>
+    public static void Rebind(string action, string part = null, string scheme = null, int? player = null, string cancel = null, float? seconds = null, string onConflict = null) =>
+        Host.Function("actions.rebind", action, Engine.Options(("part", part), ("scheme", scheme), ("player", player), ("cancel", cancel), ("seconds", seconds), ("on_conflict", onConflict)));
+    /// <summary>Whether the game waits for a new key or button now.</summary>
+    public static bool IsRebinding => Host.Function("actions.is_rebinding").Bool;
+    /// <summary>Ends the waiting for a new key without a change.</summary>
+    public static void StopRebinding() => Host.Function("actions.stop_rebinding");
+    /// <summary>How the choice of a new key ended, in the frame in which it did, else null.</summary>
+    public static Rebound Rebound()
+    {
+        var one = Host.Function("actions.rebound");
+        return one.IsNil ? null : new Rebound(one["action"].Text, one["result"].Text, one["control"].Text, one["text"].Text, Texts(one["conflicts"]));
+    }
+    /// <summary>The keys and buttons of an action, as this player has them.</summary>
+    public static ActionControl[] Controls(string action, int player = 1) =>
+        Host.Function("actions.controls", action, player).List.Select(one => new ActionControl(one["control"].Text, one["text"].Text, one["part"].IsNil ? null : one["part"].Text, Texts(one["schemes"]), one["changed"].Bool)).ToArray();
+    /// <summary>Gives an action a key or button at once: <c>SetControl("Jump", "keyboard/j")</c>. An empty text takes it away.</summary>
+    public static void SetControl(string action, string control, string part = null, string scheme = null, int? player = null) =>
+        Host.Function("actions.set_control", action, control, Engine.Options(("part", part), ("scheme", scheme), ("player", player)));
+    /// <summary>Back to the keys that the game came with, for one action or for all.</summary>
+    public static void Reset(string action = null, int player = 1) => Host.Function("actions.reset", action, player);
+    /// <summary>Keeps the keys and settings that a player chose. The next time they are there by themselves.</summary>
+    public static void Save(int player = 1) => Host.Function("actions.save", player);
+    /// <summary>Brings back what <see cref="Save"/> kept, for a menu that can be left without saving.</summary>
+    public static void Load(int player = 1) => Host.Function("actions.load", player);
+    /// <summary>How strongly movements of an action count for this player.</summary>
+    public static Sensitivity Sensitivity(string action, int player = 1)
+    {
+        var one = Host.Function("actions.sensitivity", action, player);
+        return new Sensitivity(one["amount"].Number, one["invert_x"].Bool, one["invert_y"].Bool);
+    }
+    /// <summary>How strongly movements of an action count: 2 turns the camera twice as fast. What is left out stays.</summary>
+    public static void SetSensitivity(string action, float? amount = null, bool? invertX = null, bool? invertY = null, int? player = null) =>
+        Host.Function("actions.set_sensitivity", action, amount, Engine.Options(("invert_x", invertX), ("invert_y", invertY), ("player", player)));
+
+    /// <summary>Which devices the player uses now: "Keyboard and mouse", "Gamepad" or "Touch". Null before anything was used.</summary>
+    public static string Scheme(int player = 1)
+    {
+        var name = Host.Function("actions.scheme", player);
+        return name.IsNil ? null : name.Text;
+    }
+    /// <summary>The names of all control schemes.</summary>
+    public static string[] Schemes() => Texts(Host.Function("actions.schemes"));
+    /// <summary>Uses only the keys and buttons of one control scheme. Without a name, the device used last decides again.</summary>
+    public static void SetScheme(string scheme = null, int player = 1) => Host.Function("actions.set_scheme", scheme, player);
+    /// <summary>Connected devices, or those that one player uses.</summary>
+    public static InputDevice[] Devices(int? player = null) =>
+        Host.Function("actions.devices", player).List.Select(one => new InputDevice((int)one["id"].Number, one["kind"].Text, one["name"].Text)).ToArray();
+    /// <summary>The numbers of all players. The first one is 1.</summary>
+    public static int[] Players() => Host.Function("actions.players").List.Select(one => (int)one.Number).ToArray();
+    /// <summary>Whoever presses a button on a device that nobody has joins the game with it, until there are <paramref name="most"/> players.</summary>
+    public static void StartJoining(int most = 4) => Host.Function("actions.start_joining", most);
+    /// <summary>From now on nobody else joins. A player who is alone gets all devices.</summary>
+    public static void StopJoining() => Host.Function("actions.stop_joining");
+    /// <summary>Takes a player out of the game. Their devices are free again.</summary>
+    public static void Leave(int player) => Host.Function("actions.leave", player);
+    /// <summary>Gives a device, by its id, to a player.</summary>
+    public static void Pair(int player, int device) => Host.Function("actions.pair", player, device);
+
+    static string[] Texts(Data list) => list.List.Select(one => one.Text).ToArray();
+}
+
 public static class Audio
 {
     /// <summary>Plays a sound. <paramref name="variation"/> changes the pitch at random.</summary>
@@ -568,6 +684,10 @@ public sealed class Entity : IEquatable<Entity>
     /// <summary>Flies an object with PlanePhysics until it is told otherwise. <paramref name="throttle"/> goes from 0 to 1, <paramref name="pitch"/> from -1, nose down, to 1, nose up, and <paramref name="roll"/> and <paramref name="yaw"/>, the rudder, from -1, left, to 1, right. <paramref name="flaps"/> go from 0, in, to 1, out. Roll and yaw also steer on the ground, where the brake works.</summary>
     public void Fly(float throttle, float pitch, float roll, float yaw = 0, float flaps = 0, bool brake = false) =>
         Method("fly", throttle, pitch, roll, yaw, flaps, brake);
+    /// <summary>From now on the scripts of the object hear when players use an action, or any: see <see cref="Script.OnPerform"/> and <see cref="Script.OnAction"/>. The component HearsActions does the same.</summary>
+    public void HearAction(string action = null, int? player = null) => Method("hear_action", action, player);
+    /// <summary>The scripts of the object no longer hear an action, or any.</summary>
+    public void IgnoreAction(string action = null) => Method("ignore_action", action);
     /// <summary>Gives a body a single push. Heavier ones move less.</summary>
     public void Push(Vector impulse) => Method("push", impulse);
     /// <summary>Pushes a body all the time, until it is changed.</summary>

@@ -3404,6 +3404,7 @@ dependencies = [
  "real_animation",
  "real_audio",
  "real_engine",
+ "real_input",
  "real_melt",
  "real_nav",
  "real_particles",
@@ -3439,6 +3440,7 @@ dependencies = [
  "real_audio",
  "real_clean",
  "real_engine",
+ "real_input",
  "real_mcp",
  "real_nav",
  "real_particles",
@@ -3498,6 +3500,17 @@ dependencies = [
  "wgpu",
  "winit",
  "zune-jpeg",
+]
+
+[[package]]
+name = "real_input"
+version = "0.5.0"
+dependencies = [
+ "bevy_ecs",
+ "log",
+ "real_engine",
+ "ron",
+ "serde",
 ]
 
 [[package]]
@@ -3602,6 +3615,7 @@ dependencies = [
  "real_animation",
  "real_audio",
  "real_engine",
+ "real_input",
  "real_melt",
  "real_nav",
  "real_particles",

@@ -30,7 +30,7 @@ function Puzzle:update()
 	end
 	self.solved = placed == #crates
 	self.entity.text = self.solved and self.done or ("In place: " .. placed .. " of " .. #crates)
-	if input.key_pressed("r") or input.pad_pressed("start") then
+	if actions.pressed("Restart") then
 		scene.restart()
 	end
 end

@@ -1111,7 +1111,7 @@ impl<'a> Writer<'a> {
             let node = &self.graph.nodes[id];
             let name = match &definition.op {
                 Op::Event(Event::Start | Event::Every) => "start".to_string(),
-                Op::Event(Event::Frame | Event::Key) => "update".into(),
+                Op::Event(Event::Frame | Event::Key | Event::Action) => "update".into(),
                 Op::Event(Event::Step) => "fixed_update".into(),
                 Op::Event(Event::Named(name)) => name.to_string(),
                 Op::Event(Event::Message) => match node.inputs.get("message") {
@@ -1175,7 +1175,9 @@ impl<'a> Writer<'a> {
             for id in &ids {
                 let op = self.known[id].op.clone();
                 let mut is_open = false;
-                if ids.len() > 1 && !matches!(op, Op::Event(Event::Key | Event::Every)) {
+                if ids.len() > 1
+                    && !matches!(op, Op::Event(Event::Key | Event::Action | Event::Every))
+                {
                     self.open("do", "{");
                     is_open = true;
                 }
@@ -1189,6 +1191,12 @@ impl<'a> Writer<'a> {
                             "keyPressed"
                         };
                         self.if_open(&format!("input.{call}({key})"));
+                        is_open = true;
+                    }
+                    Op::Event(Event::Action) => {
+                        self.prepare(*id);
+                        let action = self.input(*id, 0);
+                        self.if_open(&format!("actions.pressed({action})"));
                         is_open = true;
                     }
                     Op::Event(Event::Every) => {

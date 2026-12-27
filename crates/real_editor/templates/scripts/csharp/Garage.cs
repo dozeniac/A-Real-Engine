@@ -4,7 +4,6 @@
 // numbers of its component "Car", so there is no model to load.
 public class Garage : Script
 {
-    public string key = "c"; // opens the choice again
     public float size = 1; // of the cars in the world
     public bool twoD = false; // seen from above in a 2D game
     public string kind = "Kart"; // what is chosen first
@@ -201,7 +200,7 @@ public class Garage : Script
         Arrange();
         if (!choosing)
         {
-            if (Input.KeyPressed(key) || Input.PadPressed("x"))
+            if (Actions.Pressed("Change car"))
                 Open(true);
             ShowDriver();
             return;

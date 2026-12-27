@@ -3,6 +3,19 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-27: Input actions instead of keys
+
+- Taskitty 306, design and the whole request in `input-actions.md`. A crate of its own, `real_input`: devices, bindings, composites, processors, interactions, maps with priority and context, control schemes, several players with their own devices,
+  changing keys while playing, plugging in and out, files with a version and checks. Games, scripts in all languages, nodes, events of objects and the interface use it (`real_runtime/src/actions`, `real_ui` `UiControls`).
+- The editor has a tab **Input**: actions and keys, adding a key by pressing it, warnings about keys used twice, undo, and **Watch**, which shows devices, actions and events of the running game. The assistant has `input_get`, `input_change` and `input_watch`.
+- All presets ask for actions, in every language and as nodes. A new project gets the actions that its scripts use (`templates/input.rs`). Fields for keys of the preset scripts are gone, and `mouse_speed` and `stick_speed` became `look_speed`.
+  Projects made before keep their scripts and play as before.
+- `games/crate_crash`: one or two players push crates off an island, with a menu for keys. New guide "Keys, gamepads and fingers".
+- Checked: the presets play as before with keys, and with simulated fingers for shooters and blocks, in Lua, JavaScript and C#; Hybrid from start to end; Crate crash with a simulated second gamepad and simulated fingers, at phone sizes too; the tab with mouse and keys
+  from 900x600 to 2560x1440; Crate crash in Chrome with WebGPU, and as a phone with WebGL: walking, pause, a changed key that is still there after loading again. All tests, clippy. Not checked: a real gamepad, a real phone, Firefox, Safari.
+- Tables of the guides fit on phones: long names of functions break at dots and brackets.
+- When rustc ends with 0xc0000005 at the same crate every time, a file in `target` was damaged by an earlier crash: touch the crates that were built last, and build again.
+
 ## 2026-12-27: Pictures of the website to compare and to look at closely
 
 - Taskitty 307. Two pictures of the same view lie on top of each other, with a line to drag by mouse, finger or arrow keys: bounced light (also on the front page), 2D looks, paths, vehicles, lamps, shadows, both styles of Coin rush, and models

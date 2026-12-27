@@ -91,6 +91,7 @@ fn words(kind: AssetKind) -> &'static str {
         AssetKind::Tileset | AssetKind::Tilemap => "Loading levels",
         AssetKind::Sprite => "Reading sprites",
         AssetKind::Texture => "Reading textures",
+        AssetKind::Input => "Reading input",
     }
 }
 

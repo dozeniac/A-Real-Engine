@@ -1,5 +1,3 @@
-import { Controls } from "./controls.ts";
-
 // Forward and right as the camera sees them, flat on the ground.
 function cameraAxes(): [Vector, Vector] {
 	const view = find("Camera");
@@ -29,13 +27,13 @@ export default class Walk extends Script {
 
 	// A key press lasts one frame, so it is remembered for the next physics step.
 	update(): void {
-		if (Controls.jump()) this._jumpAsked = true;
+		if (actions.pressed("Jump")) this._jumpAsked = true;
 	}
 
 	// Movement belongs here, because it runs in step with the physics.
 	fixedUpdate(): void {
 		const { entity } = this;
-		const want = Controls.move();
+		const want = actions.vector("Move");
 		let way = vec(want.x, 0, 0);
 		if (!this.sideOnly) {
 			const [forward, right] = cameraAxes();
@@ -49,7 +47,7 @@ export default class Walk extends Script {
 			audio.play("jump", { variation: 0.1 });
 		}
 		this._jumpAsked = false;
-		if (entity.swimming && Controls.dive()) up = -this.speed * 0.5;
+		if (entity.swimming && actions.held("Dive")) up = -this.speed * 0.5;
 		entity.velocity = vec(way.x * this.speed, up, way.z * this.speed);
 
 		if (way.length() > 0.1) this.body.lookAt(entity.position.plus(way));

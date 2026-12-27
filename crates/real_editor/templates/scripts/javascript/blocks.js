@@ -13,7 +13,7 @@ export default class Blocks extends Script {
 	reach = 8; // meters from the player, while the mouse turns the camera
 
 	update() {
-		const { put, take } = Controls.build();
+		const { put, take } = Controls.build("Build", "Take");
 		if (!put && !take) return;
 		const ray = Aim.ray();
 		const hit = physics.raycast(ray.origin, ray.direction, 200, this.entity);

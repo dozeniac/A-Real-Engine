@@ -23,6 +23,8 @@ pub enum Event {
     Step,
     /// A key was pressed.
     Key,
+    /// An action of the player was used.
+    Action,
     /// Again and again.
     Every,
     /// The engine or another script calls this name.
@@ -203,6 +205,8 @@ pub const ALL: &[Builtin] = &[
         "For each picture, with the seconds since the last one. Multiply speeds with them", Event::Frame),
     event("on step", "Every physics step", "(): { seconds: number }",
         "60 times a second, before things with physics move. Move them here", Event::Step),
+    event("on action", "When an action is used", "(action: string = Jump): void",
+        "At the moment a player uses an action, whichever key, button or finger that is. The tab Input lists them", Event::Action),
     event("on key", "When a key is pressed", "(key: Key = space): void",
         "At the moment a key goes down", Event::Key),
     event("every", "Again and again", "(seconds: number = 1): void",

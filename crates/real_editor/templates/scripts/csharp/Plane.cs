@@ -53,7 +53,11 @@ public class Plane : Script
         }
         before = now;
 
-        var (pitch, roll, yaw, more, brake) = Controls.Fly();
+        var pitch = Actions.Value("Plane/Pitch"); // 1 is nose up
+        var roll = Actions.Value("Plane/Roll"); // 1 is right
+        var yaw = Actions.Value("Plane/Yaw"); // 1 is right
+        var more = Actions.Value("Plane/Throttle"); // 1 is more, -1 is less
+        var brake = Actions.Held("Plane/Brake");
         if (invert)
             pitch = -pitch;
         Throttle = Math.Clamp(Throttle + more * faster * dt, 0, 1);
@@ -78,7 +82,7 @@ public class Plane : Script
 
     public override void Update(float dt)
     {
-        if (Controls.Restart())
+        if (Actions.Pressed("Restart"))
             Back();
         else if (Crashed)
         {

@@ -10,7 +10,7 @@ public class Run : Script
     public override void Start() => home = Entity.Position;
 
     // A key press lasts one frame, so it is remembered for the next physics step.
-    public override void Update(float dt) => jumpAsked |= Controls.Jump();
+    public override void Update(float dt) => jumpAsked |= Actions.Pressed("Jump");
 
     // Movement belongs here, because it runs in step with the physics.
     public override void FixedUpdate(float dt)
@@ -22,7 +22,7 @@ public class Run : Script
             Audio.Play("jump", variation: 0.1f);
         }
         jumpAsked = false;
-        Entity.Velocity = new Vector(Controls.Move().X * speed, up);
+        Entity.Velocity = new Vector(Actions.Vector("Move").X * speed, up);
 
         // Fell off the world: back to the start.
         if (Entity.Position.Y < -12)

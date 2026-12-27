@@ -1,0 +1,13 @@
+[package]
+name = "real_input"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Input for Real Engine by actions instead of keys: devices, bindings, players and rebinding"
+
+[dependencies]
+bevy_ecs.workspace = true
+log.workspace = true
+real_engine.workspace = true
+ron.workspace = true
+serde.workspace = true

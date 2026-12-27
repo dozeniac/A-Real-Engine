@@ -9,7 +9,7 @@ export default class Shoot extends Script {
 
 	update(): void {
 		const mouse = camera.mouse();
-		if (!mouse || !Controls.fire() || time.now() < this._nextShot) return;
+		if (!mouse || !Controls.fire("Shoot") || time.now() < this._nextShot) return;
 		this._nextShot = time.now() + this.pause;
 
 		const from = this.entity.position;

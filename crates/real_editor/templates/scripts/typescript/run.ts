@@ -1,5 +1,3 @@
-import { Controls } from "./controls.ts";
-
 // Runs and jumps in a 2D world seen from the side. Needs a CharacterController.
 export default class Run extends Script {
 	speed = 7; // meters per second
@@ -13,7 +11,7 @@ export default class Run extends Script {
 
 	// A key press lasts one frame, so it is remembered for the next physics step.
 	update(): void {
-		if (Controls.jump()) this._jumpAsked = true;
+		if (actions.pressed("Jump")) this._jumpAsked = true;
 	}
 
 	// Movement belongs here, because it runs in step with the physics.
@@ -25,7 +23,7 @@ export default class Run extends Script {
 			audio.play("jump", { variation: 0.1 });
 		}
 		this._jumpAsked = false;
-		entity.velocity = vec(Controls.move().x * this.speed, up, 0);
+		entity.velocity = vec(actions.vector("Move").x * this.speed, up, 0);
 
 		// Fell off the world: back to the start.
 		if (entity.position.y < -12) entity.teleport(this.home);

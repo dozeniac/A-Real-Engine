@@ -6,7 +6,7 @@ public class Blocks2D : Script
 
     public override void Update(float dt)
     {
-        var (put, take) = Controls.Build();
+        var (put, take) = Controls.Build("Build", "Take");
         if (!put && !take)
             return;
         var mouse = Camera.Mouse();

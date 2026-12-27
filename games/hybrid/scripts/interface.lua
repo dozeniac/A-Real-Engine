@@ -1,5 +1,3 @@
-local Controls = require("controls")
-
 -- Belongs to the object that everything on the screen is inside of. Every coin
 -- shows the world in another look, so whoever finds them all has seen each one, and
 -- flat worlds and those with depth made of letters.
@@ -31,7 +29,7 @@ function Interface:update(dt)
 		self.coins = left
 	end
 	-- Not in the middle of a jump: another camera would lead it astray.
-	if self.turns and self.turn < math.min(self.found, #SHOWS) and player.grounded and not Controls.paused then
+	if self.turns and self.turn < math.min(self.found, #SHOWS) and player.grounded and actions.is_enabled("Player") then
 		self.turn = self.turn + 1
 		local look, ascii = table.unpack(SHOWS[self.turn])
 		find("Choices"):script("hybrid"):show_look(look, ascii)

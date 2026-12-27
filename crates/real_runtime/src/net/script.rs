@@ -10,6 +10,7 @@ use super::*;
 /// How many can play together if the script says nothing.
 const USUAL_PLAYERS: f32 = 8.0;
 const MOST_PLAYERS: f32 = 64.0;
+const MOST_DELAY: f32 = 5.0;
 const NEEDS: &str = "this object needs the component Networked";
 
 /// A player that an argument names.
@@ -20,27 +21,56 @@ fn player(number: f32) -> Result<PlayerId, String> {
     }
 }
 
-/// A bad network that the editor wants to try, such as "0.08 0.02 0.01".
-fn wanted_trouble() -> Option<Trouble> {
-    let text = std::env::var("REAL_NET_TROUBLE").ok()?;
-    let mut numbers = text
-        .split_whitespace()
-        .map(|number| number.parse::<f32>().unwrap_or(0.0));
-    let mut next = || numbers.next().unwrap_or(0.0).clamp(0.0, 5.0);
-    Some(trouble(next(), next(), next()))
+/// The variable that tells a program to try a bad network.
+pub const TROUBLE: &str = "REAL_NET_TROUBLE";
+
+/// A bad network to try: seconds on the way, by how much they change, and the
+/// share that gets lost. As text it is "0.08 0.02 0.01".
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct NetTrouble {
+    pub delay: f32,
+    pub jitter: f32,
+    pub loss: f32,
 }
 
-fn trouble(delay: f32, jitter: f32, loss: f32) -> Trouble {
-    Trouble {
-        delay: Duration::from_secs_f32(delay.clamp(0.0, 5.0)),
-        jitter: Duration::from_secs_f32(jitter.clamp(0.0, 5.0)),
-        loss: loss.clamp(0.0, 1.0),
+impl NetTrouble {
+    pub fn of(delay: f32, jitter: f32, loss: f32) -> Self {
+        Self {
+            delay: delay.clamp(0.0, MOST_DELAY),
+            jitter: jitter.clamp(0.0, MOST_DELAY),
+            loss: loss.clamp(0.0, 1.0),
+        }
+    }
+
+    /// What the program was started with.
+    fn wanted() -> Option<Self> {
+        let text = std::env::var(TROUBLE).ok()?;
+        let mut numbers = text.split_whitespace().map(|number| number.parse::<f32>());
+        let mut next = || numbers.next().and_then(Result::ok).unwrap_or(0.0);
+        Some(Self::of(next(), next(), next()))
+    }
+}
+
+impl std::fmt::Display for NetTrouble {
+    fn fmt(&self, to: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(to, "{} {} {}", self.delay, self.jitter, self.loss)
+    }
+}
+
+impl From<NetTrouble> for Trouble {
+    fn from(from: NetTrouble) -> Self {
+        Self {
+            delay: Duration::from_secs_f32(from.delay),
+            jitter: Duration::from_secs_f32(from.jitter),
+            loss: from.loss,
+        }
     }
 }
 
 fn begin(world: &mut World, mut session: Session) {
-    if let Some(trouble) = wanted_trouble() {
-        session.set_trouble(trouble);
+    let trouble = world.resource::<NetSettings>().trouble;
+    if let Some(trouble) = trouble.or_else(NetTrouble::wanted) {
+        session.set_trouble(trouble.into());
     }
     with(world, |world, net| {
         end(world, net);
@@ -137,10 +167,10 @@ fn begin_and_end(api: &mut ScriptApi) {
         "Makes the network worse, to try how the game feels with a bad one: seconds that everything from this computer comes later, up to how many more by chance, and which part gets lost, from 0 to 1. Does nothing in browsers, which have tools of their own for it",
         |world, args| {
             let jitter = args.maybe_number(1)?.unwrap_or(0.0);
-            let trouble = trouble(args.number(0)?, jitter, args.maybe_number(2)?.unwrap_or(0.0));
+            let trouble = NetTrouble::of(args.number(0)?, jitter, args.maybe_number(2)?.unwrap_or(0.0));
             let mut net = world.non_send_mut::<Net>();
             if let Some(session) = &mut net.session {
-                session.set_trouble(trouble);
+                session.set_trouble(trouble.into());
             }
             Ok(())
         },

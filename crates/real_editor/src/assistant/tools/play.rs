@@ -73,7 +73,7 @@ pub(super) fn view_picture(context: &mut Context, arguments: &Value) -> Answer {
     Ok(Outcome::Picture(view, size))
 }
 
-pub(super) fn game_start(context: &mut Context, _: &Value) -> Answer {
+pub(super) fn game_start(context: &mut Context, arguments: &Value) -> Answer {
     let workspace = context.workspace()?;
     if workspace.play.is_some() {
         return done("The game is running already.");
@@ -90,7 +90,19 @@ pub(super) fn game_start(context: &mut Context, _: &Value) -> Answer {
             dialog_name(dialog)
         ));
     }
+    let company = &mut workspace.company;
+    if let Some(players) = whole(arguments, "players") {
+        company.players = (players as usize).clamp(1, crate::company::MOST_PLAYERS);
+    }
+    company.delay = number(arguments, "delay").unwrap_or(company.delay);
+    company.jitter = number(arguments, "jitter").unwrap_or(company.jitter);
+    company.loss = number(arguments, "loss").unwrap_or(company.loss);
+    let wanted = company.players - 1;
     workspace.start();
+    if workspace.company.windows() < wanted {
+        workspace.stop();
+        return Err("The windows of the other players did not open. console_read says why.".into());
+    }
     // The user's mouse stays theirs while the assistant plays.
     workspace.game_focus = false;
     done("The game is running. console_read shows problems of scripts, view_picture with view \"game\" shows it, game_input presses keys, game_stop ends it.")

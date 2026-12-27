@@ -146,7 +146,8 @@ menu = scene.add("Menu", hud, UiElement="(anchor: Center, size: (380, 0), paddin
 scene.add("Title", menu, UiElement="()", UiStyle="(look: Title)", UiText=words("Paused", 40))
 button("Continue", menu, "Primary", "Continue", "play", UiOpen="(closes: true)")
 button("Open controls", menu, "Secondary", "Controls", "game-controller", UiOpen='(opens: "Controls")')
-button("Leave", menu, "Secondary", "Player 2 leaves", "sign-out", UiOpen="(closes: true)")
+button("Leave", menu, "Secondary", "Player 2 leaves", "sign-out", UiOpen="(closes: true)",
+       Events='{"on_click": [(object: "Game", function: "send_away")]}')
 
 window = scene.add("Controls", hud, UiElement="(anchor: Center, size: (720, -32), fill: (0, 1), order: 11, visible: false)",
                    UiStyle="(look: Panel)", UiWindow="()", UiFade="()", Scripts=script("rebind"))

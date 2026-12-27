@@ -1,6 +1,13 @@
 # Networking: one player as host
 
-Taskitty 31, planned for 0.6.0. Not started: it waits for the owner's OK (see "Needs an OK").
+Taskitty 31, for 0.6.0. **Done**, see `progress.md` for what was checked. The guide is `docs/multiplayer.md`, the example `games/coin_party`.
+
+- `real_net`: connections (`str0m`, each in a thread of its own; `web-sys` in browsers), our own STUN client, WebSocket (`tungstenite`), the lobby and the
+  session with its players. `real_lobby` is the lobby as a program.
+- `real_runtime/src/net`: `Networked`, what is sent and how it is smoothed, and the script functions.
+- `REAL_NET_TROUBLE="delay jitter loss"` in seconds gives any program a bad network. The editor does it in its menu next to Play (`company.rs`), and its other
+  windows are `real_player <project> --player <n> <scene> <file>`, which end when their input closes, so also with an editor that crashed.
+- Left: where our lobby runs (owner decides), relays (TURN), and a try over two computers and the real internet.
 
 ## What it has to do
 
@@ -23,7 +30,7 @@ Taskitty 31, planned for 0.6.0. Not started: it waits for the owner's OK (see "N
 
 What comes in from others is never trusted: sizes and rates are limited, and nothing of it is run as code.
 
-## Needs an OK
+## What was open (the first two got an OK on 2026-12-27)
 
 - **A library for WebRTC on Windows and Linux**, from crates.io. Writing its encryption ourselves would be careless.
   `str0m` fits best: it brings no runtime of its own, so the engine keeps control of when things happen. `webrtc` is the older choice and brings `tokio`.

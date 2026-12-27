@@ -74,7 +74,7 @@ pub(crate) const TOOLS: &[Tool] = &[
     },
     Tool {
         name: "project_settings",
-        about: "Shows the project's settings: name, the icon of the exported game (an image of the project, best square with 256 pixels or more), the scene the game starts with, pixel art, whether images on models are compressed on the graphics card (`compress_images`, a quarter of the memory) and which files are left out (`exact_images`, see image_exact), whether it is 2D, how many pictures a second the game draws at most (`most_frames`, and `most_frames_in_background` while another window is in front; 0 is no limit), whether the picture gets cheaper by itself where a computer cannot keep up (`auto_quality`), the fix for mouse jumps in browsers, whether a game in a phone's browser fills the screen from the first touch on (`full_screen_on_phones`), what the exported game shows before its first scene (`made_with`: `show`, `text`, `image` as an image of the project instead of the engine's logo, `background` as sRGB from 0 to 255, `seconds`), and the platforms. Changes them if `change` is given, and saves them. Pixel art applies when the project is opened again.",
+        about: "Shows the project's settings: name, the icon of the exported game (an image of the project, best square with 256 pixels or more), the scene the game starts with, pixel art, whether images on models are compressed on the graphics card (`compress_images`, a quarter of the memory) and which files are left out (`exact_images`, see image_exact), whether it is 2D, how many pictures a second the game draws at most (`most_frames`, and `most_frames_in_background` while another window is in front; 0 is no limit), whether the picture gets cheaper by itself where a computer cannot keep up (`auto_quality`), the fix for mouse jumps in browsers, whether a game in a phone's browser fills the screen from the first touch on (`full_screen_on_phones`), what the exported game shows before its first scene (`made_with`: `show`, `text`, `image` as an image of the project instead of the engine's logo, `background` as sRGB from 0 to 255, `seconds`), the lobby through which players find each other over the internet (`lobby`, the address of a server that runs real_lobby; empty is the computer of the host), and the platforms. Changes them if `change` is given, and saves them. Pixel art applies when the project is opened again.",
         input: r#""properties": {"change": {"type": "string", "description": "Only the fields to change, for example (name: \"Racer\", platforms: [Desktop, Web])."}}"#,
         run: project_settings,
     },
@@ -887,8 +887,13 @@ pub(crate) const TOOLS: &[Tool] = &[
     },
     Tool {
         name: "game_start",
-        about: "Starts the game inside the editor, from the open scene. The scene cannot be changed while it runs.",
-        input: r#""properties": {}"#,
+        about: "Starts the game inside the editor, from the open scene. The scene cannot be changed while it runs. For a game over the network, `players` opens windows of their own for more players on this computer, which play the same scene and close with game_stop; what their scripts print is in console_read as `Player 2: …`. `delay`, `jitter` (seconds) and `loss` (0 to 1) make the network between them as bad as wanted. They stay set until they are given again.",
+        input: r#""properties": {
+            "players": { "type": "integer", "minimum": 1, "maximum": 4, "description": "All players together. 1 is only the game in the editor." },
+            "delay": { "type": "number", "description": "How long a message takes each way, such as 0.08." },
+            "jitter": { "type": "number", "description": "By how much that changes, such as 0.02." },
+            "loss": { "type": "number", "description": "The share of messages that gets lost, such as 0.02." }
+        }"#,
         run: game_start,
     },
     Tool {

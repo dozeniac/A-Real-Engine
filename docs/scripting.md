@@ -104,6 +104,8 @@ the interface can open a door with a few clicks: **Add component**, **Events**, 
 | `on_perform(action, value, player)` | A player used an [action](input.md) that this object hears, such as "Jump" |
 | `on_action(action, phase, value, player)` | The same, for each step: `"started"`, `"performed"` and `"canceled"` |
 | `on_input(what, player, more)` | A device came or went, a player joined or left, or a key was changed |
+| `on_net(what, player, text)` | A [game over the network](multiplayer.md) was opened, joined or ended, or somebody came or left |
+| `on_net_message(name, value, player)` | The same object on another computer sent something |
 
 ## Platforms that move
 

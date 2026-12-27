@@ -77,6 +77,14 @@ impl Workspace {
                 self.show = Some(Tab::Input);
             }
             ui.end_row();
+            inspector::name(ui, "Lobby");
+            let hint = "The server through which players find each other over the internet, such as wss://lobby.example.com. It is the program real_lobby, which you run yourself. Empty, the computer of the host does it, which is enough in one house.";
+            let field = egui::TextEdit::singleline(&mut settings.lobby)
+                .hint_text("The host's computer")
+                .desired_width(f32::INFINITY);
+            let field = ui.add(field).on_hover_text(hint);
+            self.spots.push(("lobby".into(), field.rect));
+            ui.end_row();
             inspector::name(ui, "2D game");
             widgets::check(ui, &mut settings.two_d);
             ui.end_row();

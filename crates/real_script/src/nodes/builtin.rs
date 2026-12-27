@@ -224,7 +224,7 @@ pub const ALL: &[Builtin] = &[
     event("on arrive", "When it arrives", "(): void",
         "This object came to the goal that Walk to gave it", Event::Named("on_arrive")),
     event("on net", "When players come or go", "(): { what: string; player: number; text: string }",
-        "Something happened to a game over the network: hosting with the code as text, joined, player joined, player left or ended. The object needs Networked", Event::Named("on_net")),
+        "Something happened to a game over the network: hosting with the code as text, joined, player joined, player left or ended. All objects with a script hear it", Event::Named("on_net")),
     event("on net message", "When another computer sends something", "(): { name: string; value: any; player: number }",
         "The same object on the computer of another player sent this. The object needs Networked", Event::Named("on_net_message")),
     event("on change", "When a slider moves", "(): { bar: Entity; value: number }",

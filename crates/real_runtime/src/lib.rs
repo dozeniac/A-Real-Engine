@@ -43,7 +43,7 @@ pub use moves::{
     get_off, ride, ClimbState, Climbable, Climbing, Mount, Riding, SwimState, Swimming,
 };
 pub use nav::{look_at_scene, stand_in_scene};
-pub use net::{MovedBy, NetSettings, Networked};
+pub use net::{MovedBy, NetSettings, NetTrouble, Networked, TROUBLE};
 pub use pack::{
     open_pack, open_pack_bytes, pack_of_program, read_pack, write_pack, Files, COMPILED_FOLDER,
     PACK_END,

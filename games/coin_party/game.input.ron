@@ -1,0 +1,129 @@
+// Actions of this game and the controls that belong to them. Change them in the editor
+// under Input, or here. Scripts only know the names: actions.pressed("Jump").
+(
+    version: 1,
+    schemes: [
+        (id: "keyboard", name: "Keyboard and mouse", needs: ["keyboard"], may: ["mouse"]),
+        (id: "gamepad", name: "Gamepad", needs: ["gamepad"]),
+        (id: "touch", name: "Touch", needs: ["touch"]),
+    ],
+    maps: [
+        (
+            id: "player",
+            name: "Player",
+            actions: [
+                (
+                    id: "move", name: "Move", description: "Walk. Up is forward", kind: Value, value: Vec2,
+                    bindings: [
+                        (id: "move-keys", composite: "directions", parts: {"up": "keyboard/w", "down": "keyboard/s", "left": "keyboard/a", "right": "keyboard/d"}, groups: ["Keyboard and mouse"]),
+                        (id: "move-arrows", composite: "directions", parts: {"up": "keyboard/up", "down": "keyboard/down", "left": "keyboard/left", "right": "keyboard/right"}, groups: ["Keyboard and mouse"]),
+                        (id: "move-stick", control: "gamepad/left stick", processors: ["dead zone"], groups: ["Gamepad"]),
+                        (id: "move-touch", control: "touch/move", groups: ["Touch"]),
+                    ],
+                ),
+                (
+                    id: "look", name: "Look", description: "Turn the camera, in degrees for this frame", kind: Value, value: Vec2,
+                    bindings: [
+                        (id: "look-mouse", control: "mouse/moved", processors: ["scale(by=0.15)"], groups: ["Keyboard and mouse"]),
+                        (id: "look-stick", control: "gamepad/right stick", processors: ["dead zone", "sensitivity(curve=1.6)", "per second(by=180)"], groups: ["Gamepad"]),
+                        (id: "look-touch", control: "touch/drag", processors: ["scale(by=0.25)"], groups: ["Touch"]),
+                    ],
+                ),
+                (
+                    id: "jump", name: "Jump",
+                    bindings: [
+                        (id: "jump-key", control: "keyboard/space", groups: ["Keyboard and mouse"]),
+                        (id: "jump-pad", control: "gamepad/a", groups: ["Gamepad"]),
+                        (id: "jump-touch", control: "touch/jump", groups: ["Touch"]),
+                    ],
+                ),
+                (
+                    id: "attack", name: "Attack",
+                    bindings: [
+                        (id: "attack-mouse", control: "mouse/left", groups: ["Keyboard and mouse"]),
+                        (id: "attack-pad", control: "gamepad/right trigger", groups: ["Gamepad"]),
+                        (id: "attack-touch", control: "touch/attack", groups: ["Touch"]),
+                    ],
+                ),
+                (
+                    id: "interact", name: "Interact", description: "Open, take or talk",
+                    bindings: [
+                        (id: "interact-key", control: "keyboard/e", groups: ["Keyboard and mouse"]),
+                        (id: "interact-pad", control: "gamepad/x", groups: ["Gamepad"]),
+                        (id: "interact-touch", control: "touch/interact", groups: ["Touch"]),
+                    ],
+                ),
+                (
+                    id: "sprint", name: "Sprint",
+                    bindings: [
+                        (id: "sprint-key", control: "keyboard/shift", groups: ["Keyboard and mouse"]),
+                        (id: "sprint-pad", control: "gamepad/left stick press", groups: ["Gamepad"]),
+                        (id: "sprint-touch", control: "touch/sprint", groups: ["Touch"]),
+                    ],
+                ),
+            ],
+        ),
+        (
+            id: "game",
+            name: "Game",
+            context: Always,
+            actions: [
+                (
+                    id: "pause", name: "Pause", description: "Open the menu, or go on",
+                    bindings: [
+                        (id: "pause-key", control: "keyboard/escape", groups: ["Keyboard and mouse"]),
+                        (id: "pause-pad", control: "gamepad/start", groups: ["Gamepad"]),
+                        (id: "pause-touch", control: "touch/pause", groups: ["Touch"]),
+                    ],
+                ),
+            ],
+        ),
+        (
+            id: "interface",
+            name: "Interface",
+            context: Interface,
+            actions: [
+                (
+                    id: "navigate", name: "Navigate", description: "Go to the next button in this direction", kind: Value, value: Vec2,
+                    bindings: [
+                        (id: "navigate-keys", composite: "directions", parts: {"up": "keyboard/up", "down": "keyboard/down", "left": "keyboard/left", "right": "keyboard/right"}, groups: ["Keyboard and mouse"]),
+                        (id: "navigate-stick", control: "gamepad/left stick", processors: ["dead zone(min=0.4)"], groups: ["Gamepad"]),
+                        (id: "navigate-pad", control: "gamepad/d-pad", groups: ["Gamepad"]),
+                    ],
+                ),
+                (
+                    id: "submit", name: "Submit", description: "Use the chosen button",
+                    bindings: [
+                        (id: "submit-enter", control: "keyboard/enter", groups: ["Keyboard and mouse"]),
+                        (id: "submit-pad", control: "gamepad/a", groups: ["Gamepad"]),
+                    ],
+                ),
+                (
+                    id: "cancel", name: "Cancel", description: "Go back",
+                    bindings: [
+                        (id: "cancel-key", control: "keyboard/escape", groups: ["Keyboard and mouse"]),
+                        (id: "cancel-pad", control: "gamepad/b", groups: ["Gamepad"]),
+                    ],
+                ),
+                (
+                    id: "scroll", name: "Scroll", description: "Move through long texts and lists", kind: Value, value: Vec2,
+                    bindings: [
+                        (id: "scroll-stick", control: "gamepad/right stick", processors: ["dead zone"], groups: ["Gamepad"]),
+                    ],
+                ),
+                (
+                    id: "next-tab", name: "Next tab",
+                    bindings: [
+                        (id: "next-tab-pad", control: "gamepad/right bumper", groups: ["Gamepad"]),
+                    ],
+                ),
+                (
+                    id: "previous-tab", name: "Previous tab",
+                    bindings: [
+                        (id: "previous-tab-pad", control: "gamepad/left bumper", groups: ["Gamepad"]),
+                    ],
+                ),
+            ],
+        ),
+    ],
+)

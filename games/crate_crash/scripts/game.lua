@@ -82,10 +82,9 @@ function Game:update()
 	find("Hints").text = table.concat(hints, "     ")
 end
 
-function Game:on_click(button)
-	if button.name == "Leave" then
-		actions.leave(2)
-	end
+-- The button "Player 2 leaves" calls this: it is set under Events in the Inspector.
+function Game:send_away()
+	actions.leave(2)
 end
 
 return Game

@@ -91,6 +91,17 @@ const ALSO: &[(&str, &str)] = &[
         "ai move to follow chase navigation pathfinding navmesh go",
     ),
     ("nav.path", "pathfinding navigation navmesh route"),
+    ("net.host", "multiplayer online network server open lobby"),
+    (
+        "net.join",
+        "multiplayer online network client connect lobby",
+    ),
+    (
+        "object:share",
+        "multiplayer network sync replicate variable",
+    ),
+    ("object:net_send", "multiplayer network message rpc"),
+    ("on net", "multiplayer network connected disconnected"),
     ("nav.random", "wander patrol navmesh"),
     ("on arrive", "reached goal move completed"),
     ("tiles.set", "tilemap paint block"),

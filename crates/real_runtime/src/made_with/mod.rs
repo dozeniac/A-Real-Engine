@@ -8,7 +8,8 @@ use std::path::Path;
 
 use real_engine::input::Input;
 use real_engine::prelude::*;
-use real_scene::{Keep, Loading, Scenes};
+use real_scene::{Keep, Loading, SaveStore, Scenes};
+use real_script::Saves;
 use real_ui::{UiBar, UiElement, UiList, UiPanel, UiText, MEDIUM};
 use serde::{Deserialize, Serialize};
 
@@ -109,6 +110,23 @@ pub fn play(folder: &Path) -> Result<App, String> {
     let project = Project::load(folder)?;
     let mut app = App::new();
     start(&mut app, project.files())?;
+    Ok(app)
+}
+
+/// The scene that is open in the editor, for one more player on the same computer.
+pub fn play_beside(folder: &Path, player: &str, scene: &str, text: Vec<u8>) -> Result<App, String> {
+    let project = Project::load(folder)?;
+    let mut files = project.files();
+    files.retain(|(name, _)| name != scene);
+    files.push((scene.into(), text));
+    let mut app = App::new();
+    add_all(&mut app, files, false)?;
+    app.world.resource_mut::<WindowConfig>().title =
+        format!("{}: player {player}", project.settings.name);
+    // Trying the game out does not touch what a player of it has saved, or another window.
+    let saves = SaveStore::new(folder.join(format!(".editor/saves_{player}")));
+    app.insert_resource(Saves::new(Some(saves)));
+    real_scene::change(&mut app.world, scene).map_err(|error| error.to_string())?;
     Ok(app)
 }
 

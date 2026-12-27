@@ -1,0 +1,6 @@
+(
+    name: "Coin party",
+    main_scene: "scenes/main.scene.ron",
+    input: "game.input.ron",
+    platforms: [Desktop, Web, Mobile],
+)

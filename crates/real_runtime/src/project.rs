@@ -668,6 +668,7 @@ pub(crate) fn add_all(
     app.insert_resource(crate::NetSettings {
         game: settings.name.clone(),
         lobby: settings.lobby.clone(),
+        trouble: None,
     });
     // Browsers should not prepare water and ice for a game that has none.
     let named = |material: &str| {

@@ -1,6 +1,6 @@
 //! Measures 1000 objects that each run a typical script, in Lua, JavaScript and made
 //! of nodes, and one large script of 500 nodes next to the same in Lua:
-//! `cargo run --release -p real_script --example speed`.
+//! `cargo run --release -p real_script --example script_speed`.
 
 use std::time::Instant;
 

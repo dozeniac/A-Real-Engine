@@ -86,7 +86,7 @@ pub const MOMENTS: &[Moment] = &[
     moment(
         "on_net",
         "When players come or go",
-        "Something happened to a game over the network. The object needs Networked",
+        "Something happened to a game over the network",
     ),
     moment(
         "on_net_message",

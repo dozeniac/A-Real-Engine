@@ -17,6 +17,8 @@ const TOOLS: f32 = 46.0;
 const STATUS: f32 = 28.0;
 /// How wide the button for playing is.
 const PLAY: f32 = 54.0;
+/// The button for more players.
+const COMPANY: f32 = 54.0;
 /// Room for the gem, which is as high as both rows.
 const LOGO: f32 = 64.0;
 /// From this width on, the buttons of the bar have texts.
@@ -235,7 +237,7 @@ impl Workspace {
         create.menu(ui, |ui| create_menu(ui, None, actions));
         let left = ui.min_rect().right();
 
-        let width = PLAY + LARGE * 2.0 + 8.0;
+        let width = PLAY + LARGE * 2.0 + COMPANY + 8.0;
         let middle = bar.center().x.max(left + width * 0.5 + 8.0);
         let place = Rect::from_center_size(
             pos2(middle, bar.top() + MENUS + TOOLS * 0.5),
@@ -309,6 +311,7 @@ impl Workspace {
             self.spots.push(("play".into(), play.rect));
             toggle = play.clicked();
             let paused = self.play.as_ref().is_some_and(|play| play.paused);
+            self.company_button(ui);
             let pause = Tool::new(icons::PAUSE, "Pause")
                 .large()
                 .on(paused)

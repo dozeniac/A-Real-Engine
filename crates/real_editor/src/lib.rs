@@ -16,6 +16,7 @@ mod bars;
 mod built;
 mod camera;
 mod clean;
+mod company;
 mod console;
 mod content;
 mod document;

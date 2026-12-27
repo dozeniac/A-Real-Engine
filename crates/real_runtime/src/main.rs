@@ -31,7 +31,14 @@ fn main() {
 fn main() {
     use std::path::Path;
 
-    real_engine::show_log();
+    let beside: Vec<String> = std::env::args().skip(2).collect();
+    let is_beside = beside.first().is_some_and(|option| option == "--player");
+    if is_beside {
+        real_engine::show_own_log();
+        end_with_the_editor();
+    } else {
+        real_engine::show_log();
+    }
     let project = match (std::env::args().nth(1), real_runtime::pack_of_program()) {
         (Some(folder), _) => Ok(folder),
         (None, Some(pack)) => Err(pack),
@@ -42,7 +49,14 @@ fn main() {
     };
     let result = real_engine::start_safely(env!("CARGO_PKG_VERSION"), || {
         let game = match &project {
-            Ok(folder) => real_runtime::made_with::play(Path::new(folder)),
+            Ok(folder) => match &beside[..] {
+                // The editor tries a game out with several players.
+                [_, player, scene, file] if is_beside => {
+                    let text = std::fs::read(file).map_err(|error| format!("{file}: {error}"))?;
+                    real_runtime::made_with::play_beside(Path::new(folder), player, scene, text)
+                }
+                _ => real_runtime::made_with::play(Path::new(folder)),
+            },
             Err(pack) => real_runtime::open_pack(pack),
         };
         game?.run().map_err(|error| error.to_string())
@@ -53,4 +67,14 @@ fn main() {
         let title = name.map_or("Game".into(), |name| name.to_string_lossy());
         real_engine::end_with(&title, &format!("The game could not start.\n\n{error}"));
     }
+}
+
+/// The editor holds the other end of the input and never writes to it. So it ends
+/// with the editor, also when that crashed.
+#[cfg(not(target_arch = "wasm32"))]
+fn end_with_the_editor() {
+    std::thread::spawn(|| {
+        std::io::copy(&mut std::io::stdin(), &mut std::io::sink()).ok();
+        std::process::exit(0);
+    });
 }

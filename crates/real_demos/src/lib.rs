@@ -1,9 +1,11 @@
 //! Small games that show and test Real Engine.
 
+pub mod coin_party;
 pub mod coin_rush;
 pub mod crate_crash;
 pub mod custom_shaders;
 pub mod gem_digger;
+
 pub mod glyph_mine;
 pub mod guide;
 pub mod hybrid;

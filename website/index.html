@@ -68,7 +68,7 @@
   </div>
   <div class="wide opening-text">
     <h1 id="opening-title">A game engine for 2D and 3D</h1>
-    <p class="lead">Build scenes in the editor, write the game in Lua, JavaScript or C# or connect nodes without code, and run it on Windows or in a browser. The engine drew every picture you see here.</p>
+    <p class="lead">Build scenes in the editor, write the game in Lua, JavaScript or C# or connect nodes without code, and run it on Windows, on Linux or in a browser. The engine drew every picture you see here.</p>
     <p class="actions">
       <!-- download first -->
       <a class="button" data-setup href="https://github.com/sysoutch/A-Real-Engine/releases/download/v0.5.0/a-real-engine-0.5.0-setup.exe"><span class="icon windows" aria-hidden="true"></span>Download for Windows</a>
@@ -84,7 +84,7 @@
     <ul class="badges">
       <li><span class="icon cube" aria-hidden="true"></span>2D and 3D</li>
       <li><span class="icon code" aria-hidden="true"></span>Lua, JavaScript, C# and nodes</li>
-      <li><span class="icon browsers" aria-hidden="true"></span>Windows and browsers</li>
+      <li><span class="icon browsers" aria-hidden="true"></span>Windows, Linux and browsers</li>
       <li><span class="icon scales" aria-hidden="true"></span>Free and open source</li>
     </ul>
     <a class="button second try" href="play/meltdown/" data-start><span class="icon play" aria-hidden="true"></span><span>Play Meltdown</span></a>
@@ -420,6 +420,14 @@
       </div>
     </article>
     <article class="card">
+      <a class="zoom" href="img/docs/multiplayer-game.webp"><img src="img/docs/multiplayer-game.webp" srcset="img/docs/multiplayer-game-small.webp 1000w, img/docs/multiplayer-game.webp 1600w" sizes="(min-width: 1024px) 40vw, 94vw" width="1600" height="900" loading="lazy" alt="Two players on an island with crates and gold coins. Their points stand in one corner, the code to join in the other."></a>
+      <div class="card-text">
+        <h3>Friends join with a code</h3>
+        <p>Games over the network, directly from player to player: on Windows, on Linux and in browsers. One player is the host, and scripts say what everybody sees.</p>
+        <p>Try it alone: the editor opens more windows for more players, with a network as slow as you like. <a href="docs/multiplayer.html">How to play together</a></p>
+      </div>
+    </article>
+    <article class="card">
       <a class="zoom" href="img/hub.webp"><img src="img/hub.webp" srcset="img/hub-small.webp 1000w, img/hub.webp 2160w" sizes="(min-width: 1024px) 40vw, 94vw" width="2160" height="1290" loading="lazy" alt="The page for a new project. 3D, Desktop and Shooter are chosen, with a first person camera. At the right are a picture of that preset, its name, its folder and a list of what it comes with."></a>
       <div class="card-text">
         <h3>Start from a preset</h3>
@@ -509,7 +517,7 @@
   <div class="wide terms">
     <div class="card"><span class="icon undo" aria-hidden="true"></span><h3>You can take it back</h3><p>Each call that changes the scene is one step of Undo in the Edit menu, the same as your own. You can keep working in the editor at the same time.</p></div>
     <div class="card"><span class="icon plugs" aria-hidden="true"></span><h3>What it needs</h3><p>An assistant that speaks MCP, such as Claude Code. New projects are set up for it. For a project you already have, the editor's Assistant menu does it.</p></div>
-    <div class="card"><span class="icon planned-sign" aria-hidden="true"></span><h3>What it cannot do yet</h3><p>Use the right mouse button, the wheel or a gamepad in the game. Build the game for a browser; it can export it for Windows.</p></div>
+    <div class="card"><span class="icon planned-sign" aria-hidden="true"></span><h3>What it cannot do yet</h3><p>Use the right mouse button, the wheel or a gamepad in the game.</p></div>
   </div>
   <div class="wide">
     <p class="more"><a href="docs/assistant.html">Read the guide</a> or <a href="docs/assistant-tools.html">see every tool it can use</a>. Give any assistant the address <a href="agents/">arealengine.com/agents/</a>, and it knows how to begin.</p>
@@ -673,7 +681,7 @@
     </div>
     <ul class="reasons">
       <li class="card"><span class="icon browsers" aria-hidden="true"></span><h3>The browser comes first</h3><p>A feature counts once it runs in a browser tab, with WebGPU or WebGL2. Desktop gets extras on top, not the other way round.</p></li>
-      <li class="card"><span class="icon scales" aria-hidden="true"></span><h3>It is yours</h3><p>MIT license. No fees, no share of your sales, no account and no logo before your game. That holds for games you sell too.</p></li>
+      <li class="card"><span class="icon scales" aria-hidden="true"></span><h3>It is yours</h3><p>MIT license. No fees, no share of your sales, and no account. The logo at the start of your game goes away with one click. That holds for games you sell too.</p></li>
       <li class="card"><span class="icon book" aria-hidden="true"></span><h3>Small enough to read</h3><p>Plain Rust in small crates. When something behaves oddly, you can open the file and see why.</p></li>
       <li class="card"><span class="icon robot" aria-hidden="true"></span><h3>An assistant is expected</h3><p>Whatever the editor learns, it gets a tool for an assistant too, and new projects bring a skill that teaches one the engine. That is part of every feature, not an add-on.</p></li>
       <li class="card"><span class="icon code" aria-hidden="true"></span><h3>Your script language</h3><p>Nodes without code, Lua, JavaScript, TypeScript and C# use the same script functions. You never have to learn Rust to make a game, but you can write one in it if you want.</p></li>
@@ -703,9 +711,10 @@
     <p class="text">The engine is young. These things are planned, and none of them works today.</p>
     <dl class="planned">
       <div class="card"><dt>Finished games</dt><dd>Apps for phones. Exporting for Windows, Linux and browsers works.</dd></div>
-      <div class="card"><dt>Light</dt><dd>Fog and smoke with volume, sun shafts, and ray tracing for graphics cards that can do it.</dd></div>
+      <div class="card"><dt>Light</dt><dd>Fog and smoke with volume, and ray tracing for graphics cards that can do it.</dd></div>
       <div class="card"><dt>Speed</dt><dd>A view that shows what costs time in a game.</dd></div>
       <div class="card"><dt>Editor</dt><dd>Editors for particles and animations.</dd></div>
+      <div class="card"><dt>Playing together</dt><dd>Relays for networks that let nobody through directly.</dd></div>
       <div class="card"><dt>Characters</dt><dd>Moving faces.</dd></div>
     </dl>
   </div>

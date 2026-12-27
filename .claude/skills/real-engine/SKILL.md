@@ -751,6 +751,24 @@ keyboard, gamepad and fingers work, and players can change them.
   players: `actions.start_joining(4)`, and the player's number as the last argument everywhere.
 - Nothing happens in the running game? `input_watch` shows what arrives, and which binding counts.
 
+### Playing together over the network
+
+One player is the host and decides, the others join with a code. `docs/multiplayer.md` has the rest.
+
+- `net.host({ name = "Ada", players = 6 })` and `net.join(code, { name = "Ben" })`. Every script hears
+  `on_net(what, player, text)`: "hosting" (text is the code), "joined", "player joined", "player left", "ended" (text says why).
+- The component `Networked` on everything that moves or changes. `moved_by`: "Player" for figures, "Host" for crates and
+  enemies, "Nobody" for things that only share values or send messages. Fixed parts of the level do not need it.
+- Only the host spawns and destroys such objects: `if net.is_host() then` (also true for somebody who plays alone). It sets
+  `figure.player = number`, and the figure's script begins with `if not self.entity.is_mine then return end`.
+- `object:share("health", 70)` and `object:shared("health")` for what all have to know, also those who join later.
+  `object:net_send(name, value)` for what happens once, heard as `on_net_message(name, value, player)`: from the host to
+  all, from a guest to the host only. Who takes a coin or gets hit is decided by the host.
+- Objects with Networked reach a guest a moment after the scene, so check what `find` returns.
+- Test it with `game_start` and `{"players": 2, "delay": 0.08, "loss": 0.02}`: one more window opens, and what its scripts say is in
+  `console_read` as "Player 2: …". You cannot click in that window, so let a test script join by itself, or ask the user.
+- Over the internet a lobby server is needed (`real_lobby`, and `lobby` in `project_settings`). Do not make up an address.
+
 ## Playing
 
 - `game_start` runs the game inside the editor. The scene cannot be changed

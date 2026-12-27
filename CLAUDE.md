@@ -36,7 +36,7 @@ Website: https://arealengine.com. Code: https://github.com/sysoutch/A-Real-Engin
 - The visible name is "A Real Engine". Crates, folders and the C# namespace stay
   `real_*` and `RealEngine`.
 - Feature crates depend only on `real_engine` (`real_script` also on
-  `real_scene`). `real_props` and `real_vehicles` also use `real_clean`, which cleans up meshes.
+  `real_scene` and `real_net`). `real_props` and `real_vehicles` also use `real_clean`, which cleans up meshes.
   `real_runtime` joins them, and `real_editor` builds on that.
 - `real_props` makes things (crates, doors, rocks) and figures from numbers. No generated models
   come into this repository: their licenses do not allow it everywhere. The `.glb` files of the games that show things
@@ -169,6 +169,10 @@ cargo fmt --check
   hands and feet that reach: the example `limbs`.
 - A hundred figures that find their way: `cargo run -p real_demos --example walkers -- --shot
   <folder>`, and `-- --measure` for how long a step takes.
+- Playing together over the network: `cargo run -p real_demos --example coin_party -- --tour <folder>` lets two players meet in one program, and
+  `cargo run -p real_editor -- --shot <folder> company` (needs `real_player`, so build `real_runtime` first) plays from the editor with a second window. `python games/tools/coin_party/build.py` writes the
+  scene. Pictures of the guide: `docs_pictures.py multiplayer`. `real_lobby` is the server where players find each other.
+  `three_play` takes a second project with its plays at the end, for two players of a page.
 - Speed in a browser: never trust the app's built-in browser for it, which
   slows hidden pages. Measure in a Chrome window of its own.
 - Scripts for three.js run in `crates/real_script/src/js/three` (JavaScript) and `three.rs`. Sky garden

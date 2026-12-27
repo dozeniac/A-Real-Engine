@@ -3,6 +3,18 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-27: Playing together over the network
+
+- Taskitty 31. One player is the host, the others join with a code, directly from player to player. Component `Networked`, `net.*` in all languages,
+  `object:share`, `object:net_send`, the events `on_net` (all scripts hear it) and `on_net_message`, and nodes for them. Pages get `fetch`, `WebSocket` and `RTCPeerConnection`.
+- The editor plays with up to four windows and with a bad network (menu next to Play), the console shows what the other windows say, and the project has a field for the lobby.
+  An assistant does the same with `game_start`.
+- `games/coin_party` is a small game with it, `docs/multiplayer.md` the guide. `cargo run -p real_demos --example coin_party -- --tour <folder>` lets two players meet.
+- Crate crash: the button "Player 2 leaves" did nothing, because a script only hears the buttons inside of its own object. It works through Events now.
+- Bottlefield plays a whole online match between two copies in the engine (its repository, task 3781).
+- Checked: two programs on one computer, also with delay and loss.
+  Not checked: two computers, the real internet, STUN with a real server, macOS.
+
 ## 2026-12-27: A package for Linux in each release
 
 - Taskitty 312, SHIP-11. `installer/linux.sh` packs the editor, the players for Linux, Windows and browsers, the licenses, a README and `menu.sh`,

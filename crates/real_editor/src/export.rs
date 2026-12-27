@@ -517,6 +517,22 @@ pub fn export_web(
     })
 }
 
+/// The program that plays a project on this computer.
+pub fn player_here() -> Result<PathBuf, String> {
+    let program = format!("real_player{}", Target::HERE.program_end());
+    let beside = beside_editor(&program);
+    let packed = player_folder(LINUX_PLAYER).join(&program);
+    let found = [beside.clone(), packed]
+        .into_iter()
+        .find(|path| path.is_file());
+    found.ok_or_else(|| {
+        format!(
+            "The player is missing: {} does not exist. An installed editor has it. Built from source, make it with `cargo build -p real_runtime`.",
+            beside.display()
+        )
+    })
+}
+
 fn export_program(project: &Project, target: Target, folder: &Path) -> Result<Export, String> {
     if !Target::OFFERED.contains(&target) || !cfg!(any(windows, target_os = "linux")) {
         return Err(match target {

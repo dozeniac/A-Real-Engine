@@ -59,7 +59,7 @@ roads that are ready to use. It is small enough to read.
 
 ## What is missing?
 
-The engine is young. There are no apps for phones and no games over the network.
+The engine is young. There are no apps for phones yet, no view that shows what costs time in a game, and no editor for animations.
 
 ## What does the editor need?
 

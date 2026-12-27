@@ -248,6 +248,8 @@ pub struct Workspace {
 
     pub live: Live,
     pub play: Option<Play>,
+    /// More players in windows of their own.
+    pub company: crate::company::Company,
     /// The game gets keyboard and mouse.
     pub game_focus: bool,
     pub game_rect: egui::Rect,
@@ -412,6 +414,7 @@ impl Workspace {
             filter: String::new(),
             replace_search: (None, String::new()),
             quality: Quality::default(),
+            company: Default::default(),
             spots: Vec::new(),
             content: Default::default(),
             thumbs: Default::default(),

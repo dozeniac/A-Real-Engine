@@ -336,6 +336,23 @@ def controls():
     return "input"
 
 
+def together():
+    """Two players of Coin party in one program, and the editor with two windows."""
+    subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_demos", "--example", "coin_party"], cwd=root, check=True)
+    # The editor starts it for the second player.
+    subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_runtime"], cwd=root, check=True)
+    with tempfile.TemporaryDirectory() as folder:
+        taken = Path(folder)
+        for run in ([target / "release/examples/coin_party", "--tour", folder, "1600x900"], [target / "release/real_editor", "--shot", folder, "company"]):
+            subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        save(Image.open(taken / "3-running-host.png"), "multiplayer-game")
+        for file, name, (left, top, right, bottom) in (("2-chosen", "multiplayer-menu", (330, 0, 1130, 450)), ("5-lobby", "multiplayer-lobby", (1280, 224, 1600, 544))):
+            picture = Image.open(taken / f"{file}.png")
+            x, y = picture.width / 1600, picture.height / 900
+            save(picture.crop((int(left * x), int(top * y), int(right * x), int(bottom * y))), name)
+    return "multiplayer"
+
+
 def demos():
     """Pictures from demos, and the editor's brushes for ground."""
     # Example: {name of its picture: name on the website}
@@ -408,13 +425,13 @@ images.mkdir(parents=True, exist_ok=True)
 clips.mkdir(parents=True, exist_ok=True)
 if not shutil.which("ffmpeg"):
     sys.exit("ffmpeg is missing")
-wanted = sys.argv[1:] or [*PICTURES, "views", "demos", "room", "melting", "digging", "textures", "input"]
+wanted = sys.argv[1:] or [*PICTURES, "views", "demos", "room", "melting", "digging", "textures", "input", "multiplayer"]
 if not {"room", "melting", "digging"}.issuperset(wanted):
     subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_editor"], cwd=root, check=True)
 if "rust" in wanted:
     games = ["-p", "lighthouse", "--example", "editor", "-p", "real_demos", "--example", "guide_pictures"]
     subprocess.run(["cargo", "build", "--release", "-q", *games], cwd=root, check=True)
 # One game at a time, so that the computer stays usable.
-apart = {"views": views, "demos": demos, "room": room, "melting": melting, "digging": digging, "textures": textures, "input": controls}
+apart = {"views": views, "demos": demos, "room": room, "melting": melting, "digging": digging, "textures": textures, "input": controls, "multiplayer": together}
 for name in wanted:
     print("done:", apart[name]() if name in apart else take(name), flush=True)

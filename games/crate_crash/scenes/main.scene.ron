@@ -449,6 +449,7 @@
                 "UiText": (text: "Player 2 leaves", size: 24, align: Center),
                 "UiIcon": (name: "sign-out", size: 28),
                 "UiOpen": (closes: true),
+                "Events": {"on_click": [(object: "Game", function: "send_away")]},
             },
         ),
         (

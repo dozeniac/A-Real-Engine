@@ -10,6 +10,8 @@ mod script;
 mod tests;
 mod wire;
 
+pub use script::{NetTrouble, TROUBLE};
+
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use real_animation::{AnimationPlayer, SpriteAnimation};
@@ -19,7 +21,7 @@ use real_net::session::HOST;
 use real_net::{Joining, PlayerId, Session, SessionEvent, State};
 use real_physics::{BodyKind, PhysicsSet, RigidBody, Teleport, Velocity};
 use real_scene::{place_in_file, FromPrefab, Hint, Prefab, Prefabs, Registry, SceneEntity, Scenes};
-use real_script::{Data, RunScripts, ScriptEvent, ScriptEvents};
+use real_script::{Data, Events, RunScripts, ScriptEvent, ScriptEvents, Scripts};
 use serde::{Deserialize, Serialize};
 use web_time::Instant;
 
@@ -85,6 +87,8 @@ pub struct NetSettings {
     pub game: String,
     /// Empty for one on the computer of the host.
     pub lobby: String,
+    /// A bad network to try.
+    pub trouble: Option<NetTrouble>,
 }
 
 /// The number that an object has on all computers.
@@ -310,9 +314,9 @@ fn with<T>(world: &mut World, run: impl FnOnce(&mut World, &mut Net) -> T) -> T 
     result
 }
 
-/// Tells all objects that take part.
+/// Tells all scripts, also those of a menu, which have no part in the game itself.
 fn announce(world: &mut World, what: &str, player: PlayerId, text: &str) {
-    let mut listening = world.query_filtered::<Entity, With<Networked>>();
+    let mut listening = world.query_filtered::<Entity, Or<(With<Scripts>, With<Events>)>>();
     let targets: Vec<Entity> = listening.iter(world).collect();
     let mut events = world.resource_mut::<ScriptEvents>();
     for target in targets {
@@ -744,7 +748,7 @@ impl Net {
 
 /// How to make an object that was not in the scene file.
 fn spawn_word(world: &World, net: &Net, id: Id) -> Option<Word> {
-    if id < LATER || id % (1 << INSIDE) != 0 {
+    if id < LATER || !id.is_multiple_of(1 << INSIDE) {
         return None;
     }
     let entity = net.entity(id)?;

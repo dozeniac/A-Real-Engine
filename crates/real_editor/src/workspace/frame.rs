@@ -5,7 +5,7 @@ use crate::document::Id;
 use egui::Context;
 use real_engine::prelude::*;
 use real_engine::render::{Eye, Renderer};
-use real_runtime::{OnLayers, BUILTIN_MATERIALS};
+use real_runtime::{NetSettings, OnLayers, BUILTIN_MATERIALS};
 use real_scene::SaveStore;
 use real_script::Saves;
 use std::time::{Duration, Instant};
@@ -34,6 +34,11 @@ impl Workspace {
         live.app.insert_resource(Saves::new(Some(store)));
         live.app.insert_resource(self.project.settings.frame_rate());
         self.use_input(&mut live.app.world);
+        live.app.insert_resource(NetSettings {
+            game: self.project.settings.name.clone(),
+            lobby: self.project.settings.lobby.clone(),
+            trouble: self.company.trouble(),
+        });
         self.play = Some(Play {
             live,
             paused: false,
@@ -45,9 +50,14 @@ impl Workspace {
         self.rename = None;
         self.game_focus = true;
         self.show = Some(Tab::Game);
+        if let Err(problem) = self.invite() {
+            log::error!("{problem}");
+            self.say("The other players could not start, see the console");
+        }
     }
 
     pub fn stop(&mut self) {
+        self.company.close();
         if self.play.take().is_some() {
             self.game_focus = false;
             self.show = Some(Tab::Scene);

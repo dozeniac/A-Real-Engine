@@ -107,6 +107,7 @@ GUIDES = {
     "rust": ("Games in Rust", "img/docs/marble", (0.18, 0.0, 0.8)),
     "script-api": ("All script functions", "clips/docs/easing", (0.12, 0.0, 0.745)),
     "input": ("Keys, gamepads and fingers", "img/docs/input-game", (0.2, 0.0, 0.85)),
+    "multiplayer": ("Playing together", "img/docs/multiplayer-game", (0.2, 0.0, 0.8)),
     "models": ("3D models", "img/docs/models", (0.37, 0.155, 0.68)),
     "library": ("The library", "img/docs/library-camp", (0.12, 0.0, 0.78)),
     "objects": ("Things and figures", "img/docs/things", (0.1, 0.0, 0.8)),

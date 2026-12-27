@@ -6,6 +6,8 @@
 | `real_input` | Actions between devices and the game: bindings, composites, processors, interactions, maps, schemes, players, changed keys |
 | `real_physics` | Rapier 2D and 3D behind shared components |
 | `real_particles` | Emitters; writes `Billboards` every frame |
+| `real_net` | Connections between players (WebRTC, WebSocket), the lobby where they find each other, and the session with its host and guests. Knows nothing of scenes: `real_runtime/src/net` sends objects through it |
+| `real_lobby` | The lobby as a program for a server |
 | `real_nav` | Where figures can walk, the ways there, and agents that make room for each other. Knows no physics: `real_runtime/src/nav` hands it what is solid |
 | `real_paths` | Paths and roads along a few points, cut out of the ground's own triangles, for both looks |
 | `real_vehicles` | Cars and sailing ships from a few numbers, whose wheels roll and which rock on waves |

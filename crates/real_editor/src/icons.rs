@@ -141,6 +141,7 @@ pub fn of_component(name: &str) -> (&'static str, Color32) {
         "Climbing" => (LADDER, PINK),
         "Climbable" => (LADDER_SIMPLE, APRICOT),
         "Mount" => (HORSE, APRICOT),
+        "Networked" => (SHARE_NETWORK, BLUE),
         "NavAgent" => (PERSON_SIMPLE_HIKE, CYAN),
         "NavLink" => (ARROW_ARC_RIGHT, PINK),
         "NavObstacle" => (TRAFFIC_CONE, APRICOT),

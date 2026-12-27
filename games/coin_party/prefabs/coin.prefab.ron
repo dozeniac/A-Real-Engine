@@ -1,0 +1,23 @@
+(
+    version: 1,
+    entities: [
+        (
+            name: Some("Coin"),
+            components: {
+                "Transform": (),
+                "Collider": (shape: Sphere(radius: 0.5), sensor: true),
+                "RigidBody": (kind: Fixed),
+                "Networked": (moved_by: Nobody),
+                "Scripts": [(file: "scripts/coin.lua")],
+            },
+        ),
+        (
+            name: Some("Shape"),
+            parent: Some(0),
+            components: {
+                "Transform": (translation: (0, -0.3, 0)),
+                "Prop": (kind: Coin, size: (0.6, 0.6, 0.2), solid: false),
+            },
+        ),
+    ],
+)

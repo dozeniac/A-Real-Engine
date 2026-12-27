@@ -78,6 +78,7 @@ sudo apt install build-essential pkg-config libasound2-dev libdbus-1-dev libudev
 - [Shaders](docs/shaders.md) of your own, for liquids, glass, bullet holes and more
 - [Animation](docs/animation.md)
 - [Keys, gamepads and fingers](docs/input.md), with keys that players change, and several players
+- [Playing together](docs/multiplayer.md): games over the network, with one player as host
 - [User interfaces](docs/interface.md)
 
 ## In the browser

@@ -10,7 +10,7 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
   scripts. It begins with one commit; what was before is in the history here, which was not changed. So a full clone is as large as before.
 - `docs/` and the README show their pictures from arealengine.com. The fonts of the editor and the icon for Linux are in the engine now.
 - Checked: all pages built there are the same as before, except for dates. All links and pictures of the main pages load in Chrome. The
-  scripts that draw write the same pictures. `deploy.ps1 -Check` works. Not run from there: a real deploy, `docs_pictures.py`, `pictures.py`, `clips.py`.
+  scripts that draw write the same pictures. `deploy.ps1 -Check` works. `docs_pictures.py` was run for one guide. Not run from there: a real deploy, `pictures.py`, `clips.py`.
 - Found on the way: the thumbnail of the guide about input was missing. `update.mjs` now stops when one is.
 
 ## 2026-12-27: The installer names nobody's folders again

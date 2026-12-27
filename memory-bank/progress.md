@@ -3,6 +3,11 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-27: The website's games with input actions and the canvas fix
+
+- Taskitty 309. All games of the website are built again. Not uploaded yet: `python website/tools/publish_games.py`, then a deploy.
+- Checked in Chrome as a phone, with WebGPU and WebGL: every game starts, takes two fingers and complains about nothing. Hybrid also walks and pauses with keys. Not checked: a real phone, Firefox, Safari.
+
 ## 2026-12-27: One page for the library
 
 - Taskitty 308. `assets.arealengine.com` sends people to `arealengine.com/library/`, and only serves `index.json` and `entries` for the page and editors. The page no longer has code for two addresses.

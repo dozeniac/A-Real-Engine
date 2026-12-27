@@ -3,6 +3,12 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-27: All games of the website built again
+
+- With the engine of today and the settings for size (Taskitty 291). Every program is smaller than before. Not uploaded yet: `publish_games.py`, then a deploy.
+- Checked: `node web/check.mjs` started each game as a phone in Chrome on this computer, with WebGPU and WebGL, and touched its controls. No complaints, no black pictures. With WebGL in a new browser, Landscape and Meltdown
+  show simpler water, ground and rocks for the first seconds, until all shaders are ready. The build before did the same with Landscape. Not checked: real phones, Firefox, Safari, and whole levels.
+
 ## 2026-12-27: Tooltips, objects and events for the fields of scripts
 
 - In all languages (Taskitty 293, EDIT-22). The comment behind a field, or right above it, is its tooltip in the Inspector. A field can hold another object (Lua and JavaScript `object()`, C# `public Entity`), and an event: a list

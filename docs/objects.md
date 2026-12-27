@@ -1,11 +1,11 @@
 # Things and figures
 
-Crates, chests, doors, rocks, people and a crab are built in. Each is made from a
-few numbers, so there is no model file to look for, and you change its size, colors
-and wear like any other setting. The results are yours: use them in any game, free or
+Crates, chests, doors, rocks, people and a crab are built in. There is
+no model file to look for: you change their size, colors and wear in the Inspector,
+or from a script. The results are yours: use them in any game, free or
 sold, in every country.
 
-![Crates, a chest, a barrel, a door, a window, a torch and other things side by side](../website/img/docs/things.webp "Every thing here is a few numbers in the scene file")
+![Crates, a chest, a barrel, a door, a window, a torch and other things side by side](../website/img/docs/things.webp "All of these are built in, and are changed in the Inspector")
 
 ## Add one
 
@@ -176,7 +176,7 @@ To put a model of your own in place of a thing or figure, right-click it and cho
 
 ## Good to know
 
-- Things with the same numbers share their shapes. Use three or four seeds for a field
+- Things with the same settings share their shapes. Use three or four seeds for a field
   of rocks and turn them, instead of giving each its own.
 - Each has a simple version, which the low-poly style shows, and which stands in from afar.
 - Things are drawn with colors at their corners instead of pictures, so they add

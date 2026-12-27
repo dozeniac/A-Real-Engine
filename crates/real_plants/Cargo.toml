@@ -3,7 +3,7 @@ name = "real_plants"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Trees and bushes that grow from a few numbers, for Real Engine"
+description = "Built-in trees and bushes, for Real Engine"
 
 [dependencies]
 bevy_ecs.workspace = true

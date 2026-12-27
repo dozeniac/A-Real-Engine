@@ -25,6 +25,7 @@ pub const SCENE_END: &str = ".scene.ron";
 pub const MATERIAL_END: &str = ".material.ron";
 pub const PREFAB_END: &str = ".prefab.ron";
 pub const SPRITE_END: &str = ".sprite.ron";
+pub const TEXTURE_END: &str = ".texture.ron";
 pub const SHADER_END: &str = ".wgsl";
 /// Ground made of volume, see `real_terrain`.
 pub const TERRAIN_END: &str = ".terrain";
@@ -160,6 +161,8 @@ pub enum AssetKind {
     /// How to make the pictures of a sprite from a model. Only the editor
     /// reads it.
     Sprite,
+    /// How to draw the images of a texture. Only the editor reads it.
+    Texture,
 }
 
 impl AssetKind {
@@ -172,6 +175,8 @@ impl AssetKind {
             Some(Self::Prefab)
         } else if ends(&[SPRITE_END]) {
             Some(Self::Sprite)
+        } else if ends(&[TEXTURE_END]) {
+            Some(Self::Texture)
         } else if ends(&[MATERIAL_END]) {
             Some(Self::Material)
         } else if ends(&[".png", ".jpg", ".jpeg"]) {
@@ -355,8 +360,9 @@ impl Project {
 
     fn files_read_by(&self, read: impl Fn(&str) -> Result<Vec<u8>, String>) -> Files {
         let assets = self.assets().into_iter();
-        // What a sprite was made from is only for making it again.
-        let needed = assets.filter(|(kind, _)| *kind != AssetKind::Sprite);
+        // What sprites and textures were made from is only for making them again.
+        let recipe = |kind: &AssetKind| matches!(kind, AssetKind::Sprite | AssetKind::Texture);
+        let needed = assets.filter(|(kind, _)| !recipe(kind));
         let names = needed.map(|(_, name)| name);
         let names = std::iter::once(SETTINGS.to_string()).chain(names);
         let read = |name: String| match read(&name) {
@@ -543,7 +549,7 @@ fn load_bytes(
             let mut known = world.resource_mut::<Assets<Tileset>>();
             known.add_named(name, set);
         }
-        AssetKind::Material | AssetKind::Sprite => {}
+        AssetKind::Material | AssetKind::Sprite | AssetKind::Texture => {}
     }
     Ok(())
 }

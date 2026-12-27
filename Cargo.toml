@@ -24,6 +24,7 @@ real_script = { path = "crates/real_script" }
 real_runtime = { path = "crates/real_runtime" }
 real_sprites = { path = "crates/real_sprites" }
 real_terrain = { path = "crates/real_terrain" }
+real_textures = { path = "crates/real_textures" }
 real_tiles = { path = "crates/real_tiles" }
 real_ui = { path = "crates/real_ui" }
 real_melt = { path = "crates/real_melt" }
@@ -106,6 +107,10 @@ opt-level = 2
 [profile.dev]
 opt-level = 1
 debug = "line-tables-only"
+
+# It draws millions of points while somebody watches.
+[profile.dev.package.real_textures]
+opt-level = 3
 
 # With level 3, the compiler does not come to an end for browsers.
 [profile.release.package.real_demos]

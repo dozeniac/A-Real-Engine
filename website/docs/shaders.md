@@ -61,7 +61,7 @@ moves corners takes away the outline.
 | `look` | |
 |---|---|
 | `look.color` | The color, as light: 0.2 looks like a middle gray |
-| `look.alpha` | 0 is see-through. The material's **See-through** says how it is used |
+| `look.alpha` | 0 is see-through. The material's **Transparency** says how it is used |
 | `look.normal` | Where the surface faces, for the light. `bumped(at, direction)` adds a normal map or your own bumps |
 | `look.metal`, `look.roughness` | From 0 to 1 |
 | `look.shade` | 0 where nothing from around gets in, such as deep inside a hole |
@@ -156,8 +156,8 @@ All of these are in `games/custom_shaders/shaders`.
 
 ### A liquid that shows a number
 
-`liquid.wgsl` cuts a closed mesh off at a level. **See-through** is **Holes** with
-**Holes below** at 0.5, and **Show both sides** is on. Where the front is cut away, one sees the inside
+`liquid.wgsl` cuts a closed mesh off at a level. **Transparency** is **Cutout** with
+**Alpha cutoff** at 0.5, and **Double-sided** is on. Where the front is cut away, one sees the inside
 of the back. It is painted like the surface of the liquid:
 
 ```wgsl

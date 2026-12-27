@@ -392,7 +392,7 @@ pub fn plan(
     if plan.pieces.is_empty() {
         return Err(match plan.others.draws {
             0 => "It shows no mesh that could be cleaned up. Trees, cars, ships and grounds are \
-                  made from numbers while the game runs."
+                  built in, and the engine takes care of them itself."
                 .into(),
             _ => format!(
                 "This has to stay as it is: {}.",

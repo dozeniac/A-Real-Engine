@@ -3,7 +3,7 @@ name = "real_props"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Crates, chests, doors, rocks and figures made from a few numbers, for Real Engine"
+description = "Built-in crates, chests, doors, rocks and figures, for Real Engine"
 
 [dependencies]
 bevy_ecs.workspace = true

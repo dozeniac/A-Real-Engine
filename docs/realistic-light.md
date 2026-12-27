@@ -10,17 +10,17 @@ give your own scenes that look.
 The room in these pictures is the demo **Quiet room**. Open the folder `games/quiet_room`
 of the source code in the editor to look at all of its settings.
 
-## Light that bounces
+## Bounced light (global illumination)
 
 1. Choose **Create > Light > Bounced light** and put it into the middle of the room.
 2. Set **Size** in meters, a little larger than the room, walls included.
-3. Press **Find out the light**. You can go on working in the meantime.
+3. Press **Bake light**. You can go on working in the meantime.
 
 The engine follows light on its way from surface to surface and remembers what arrives at
 every place. That costs next to nothing while the game runs. The result is a file in the
 folder `light`, which belongs to the project.
 
-![The editor with the room open and the object Bounced light selected](../website/img/docs/bounced-light-editor.webp "The object Bounced light, its settings, and the button that finds out the light.")
+![The editor with the room open and the object Bounced light selected](../website/img/docs/bounced-light-editor.webp "The object Bounced light, its settings, and the button that bakes the light.")
 
 ![The same room twice: with light from the sky alone, and with light that bounces](../website/img/docs/bounced-light.webp "Left without bounced light, right with it.")
 
@@ -35,30 +35,30 @@ folder `light`, which belongs to the project.
 For several rooms use one object each. The camera takes the smallest one that it is in.
 Outside, the light of the sky is usually enough.
 
-## Beams in the air
+## Volumetric light
 
-**Light in the air** in the scene's environment shows the sun and lamps in the air itself:
+**Volumetric light** in the scene's environment shows the sun and lamps in the air itself:
 beams through windows and between trees, and a cone below a street lamp. 1 is a dusty
 hall, and 0.2 a clear morning. The beams follow the shadows, so something has to stand in
 the way of the light to part it.
 
-![Beams of light through the windows of a room](../website/img/docs/light-beams.webp "Light in the air, with a few slow particles as dust.")
+![Beams of light through the windows of a room](../website/img/docs/light-beams.webp "Volumetric light, with a few slow particles as dust.")
 
-It needs a sky in the picture and the quality of **Glow**, so it is off on Low.
+It needs a sky in the picture and the quality **Bloom**, so it is off on Low.
 The first eight lamps show in the air.
 
 ## The camera
 
-Under **Look** in the scene's environment:
+Under **Post-processing** in the scene's environment:
 
-- **Lens blur** blurs what is nearer or farther than the sharp things. A little of it goes
+- **Depth of field** (lens blur) blurs what is nearer or farther than the sharp things. A little of it goes
   a long way: 0.1 to 0.3.
-- **Sharp at** is the distance in meters that is sharp. With 0, the camera looks at what is
+- **Focus distance** is the distance in meters that is sharp. With 0, the camera looks at what is
   in the middle of the picture, as a photographer would.
-- **Eye adapts** makes the picture brighter in dark places and darker in the sun, with a
+- **Auto exposure** makes the picture brighter in dark places and darker in the sun, with a
   short delay, as when you come out of a cellar.
 
-![Books, a cup and a bowl on a marble table, with the room behind them out of focus](../website/img/docs/lens-blur.webp "Lens blur pulls the eye to the table.")
+![Books, a cup and a bowl on a marble table, with the room behind them out of focus](../website/img/docs/lens-blur.webp "Depth of field pulls the eye to the table.")
 
 ## What else makes it look real
 

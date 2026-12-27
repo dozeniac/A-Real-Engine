@@ -115,14 +115,14 @@ should stand out. In code, `Mesh::path_edge` lays them along any line.
 
 Close to the camera the ground looks deep, although it is flat: stones hide what
 is behind them and throw small shadows, and blades of turf stand up. **Bumps** on
-the material says how much, and **Relief** in the scene's environment does it for
+the material says how much, and **Parallax depth** in the scene's environment does it for
 everything.
 
 ![Cobblestones from close up that hide and shade each other](../website/img/docs/stones.webp "Cobblestones from close up. The ground is flat.")
 
-Normal materials can do the same with a **Height texture**, where white is high.
+Normal materials can do the same with a **Height map**, where white is high.
 **Depth** says how far black lies below the surface, in meters. Bumps come from
-it too, unless the material has a **Bump texture** of its own.
+it too, unless the material has a **Normal map** of its own.
 
 ![A brick wall whose bricks stand out from the mortar and shade it](../website/img/docs/wall.webp "A flat cube with a height texture of bricks.")
 
@@ -190,8 +190,8 @@ calmer than `grass`.
 
 ## Trees and bushes
 
-Firs, leafy trees and bushes are built in. They need no model files: each grows
-from a few numbers, the trunk and the crown as two separate parts. Add one with
+Firs, leafy trees and bushes are built in. They need no model files. You set their height, crown and
+colors in the Inspector, and the trunk and the crown are two separate parts. Add one with
 **Create > Plants**, which has a **Fir**, a **Snowy fir**, a **Tree**, an
 **Autumn tree**, a **Blossoming tree** and a **Bush**. All of them are an object
 with the component `Plant`, and every number can be changed afterwards:
@@ -212,11 +212,11 @@ with the component `Plant`, and every number can be changed afterwards:
 | `solid` | The trunk stops what runs into it. Bushes never do |
 | `toon` | Drawn like a cartoon, see [Cartoon look](#cartoon-look) |
 
-![Leafy trees in green, gold and pink, with firs behind them and bushes in front](../website/img/docs/plants.webp "Every plant here grew from a few numbers")
+![Leafy trees in green, gold and pink, with firs behind them and bushes in front](../website/img/docs/plants.webp "Every plant here is a built-in one with other settings in the Inspector")
 
 - What a scene file leaves out gets the usual value of that kind, so
   `"Plant": (kind: Leafy, seed: 3)` is a whole tree.
-- Plants with the same numbers share everything. For a forest, use three or four
+- Plants with the same settings share everything. For a forest, use three or four
   seeds, and turn and scale the objects, instead of giving each its own seed.
 - Each plant has a version with flat facets, which the low-poly style shows.
 - Bushes give way to anything with a `Presence`, like grass does.
@@ -241,7 +241,7 @@ an **Off-roader**, a **Pickup**, a **Van**, an **Airplane**, a **Stunt plane**, 
 a **Jet**, a **Pirate ship**, a **Sailing ship**
 and a **Sloop**.
 
-![Cars and a pirate ship, in both looks](../website/img/docs/vehicles.webp "Every car and ship is made from a few numbers, here in both looks")
+![Cars and a pirate ship, in both looks](../website/img/docs/vehicles.webp "Every car and ship is built in, here in both looks. Its shape is set in the Inspector")
 
 A car is an object with the component `Car`:
 
@@ -286,7 +286,7 @@ And a ship is one with the component `Ship`:
   far as it drives, and the front ones steer into the bend, with the steering wheel.
 - Put a ship at the height of the water. It follows the waves of the water below it.
 - The front looks along -Z, as with a camera.
-- Vehicles with the same numbers share their shapes. In the low-poly style they get
+- Vehicles with the same settings share their shapes. In the low-poly style they get
   flat facets, and far away they are drawn with fewer triangles in every style.
 
 In code, spawn a `Car`, an `Airplane` or a `Ship` from the crate `real_vehicles`:
@@ -531,9 +531,9 @@ sprite below, and no prints. New projects with a player who walks have it alread
 
 - **Shore foam** is the width of the foam where water meets land or anything
   that stands in it.
-- **Clearness** is how far one sees into the water. Shallow places show the
+- **Clarity** is how far one sees into the water. Shallow places show the
   ground, deep ones the deep color.
-- **Light on the ground** is the bright net that waves throw on everything below
+- **Caustics** are the bright net that waves throw on everything below
   the surface.
 - **Rings** spread from every `Presence` that touches the surface.
 
@@ -565,12 +565,12 @@ function Boat:update()
 end
 ```
 
-## Mirror images
+## Reflections
 
 Smooth things mirror what is around them:
 
 - A normal material mirrors when its **Roughness** is below 0.45, more the
-  smoother it is. **Mirror** adds to that, for polished floors that should show
+  smoother it is. **Reflection** adds to that, for polished floors that should show
   clear images even when seen from above.
 - **Puddles** on a ground material fills hollows on level ground with water.
 - Water mirrors what stands around it, and bends the view of what lies below.
@@ -578,7 +578,7 @@ Smooth things mirror what is around them:
 [![The camera moves around a polished floor that mirrors pillars and a golden ball](../website/clips/mirror.webp "A polished floor.")](../website/clips/mirror.mp4)
 
 Things that mirror show up in each other too, but without what they mirror
-themselves. Outlines of a cartoon look are not part of mirror images.
+themselves. Outlines of a cartoon look are not part of reflections.
 
 Flat things and water show a true mirror image: the engine draws the scene again
 as it is seen from behind them, with the lower sides of things that no camera
@@ -599,12 +599,12 @@ of the clouds. How much of this is done is the part **Reflections** of the
   around the camera.
 - **Ultra**: the same, with finer pictures.
 
-They are off on Medium quality and below. **Mirror images** in the scene's
+They are off on Medium quality and below. **Reflections** in the scene's
 environment turns all of this off, which helps on phones and old computers.
 
 ## Skies
 
-Select nothing, and the scene's settings show **Ready-made sky**: Clear, Fair,
+Select nothing, and the scene's settings show **Sky preset**: Clear, Fair,
 Overcast, Storm, Golden hour, Sunset, Night, Aurora and Candy. Picking one sets
 the colors, the clouds and the light from the sky, and gives the scene's sun the
 color, the strength and the height that belong to it. The sun keeps shining from
@@ -629,54 +629,53 @@ while the game runs with `sky.set("Sunset")`, or `Sky.Set("Sunset")` in C#.
 ## Looks
 
 A look changes the finished picture and gives a scene its mood. Pick one under
-**Look** in the scene's environment: Plain, Natural, Vivid, Warm, Cold,
-Cinematic, Dreamy, Noir or Retro. Then adjust it with the numbers below:
-brightness, contrast, color, warmth, glow, dark corners, fade and grain.
+**Look preset** under **Post-processing** in the scene's environment: Plain, Natural, Vivid, Warm, Cold,
+Cinematic, Dreamy, Noir or Retro. Then adjust it with the sliders below:
+exposure, contrast, saturation, temperature, bloom, vignette, fade and film grain.
 
 ![The same scene in every look](../website/img/docs/looks.webp "The ready-made looks.")
 
-**Glow** lets bright places shine into their surroundings, such as snow in the
-sun, fire and lamps. **Glow from** says how bright a place must be for that. The
+**Bloom** lets bright places shine into their surroundings, such as snow in the
+sun, fire and lamps. **Bloom threshold** says how bright a place must be for that. The
 engine keeps how bright things really are, even when the screen shows them all
-as white: a lamp with a strong glow color shines much further than a white wall.
+as white: a lamp with a strong emission color shines much further than a white wall.
 Sprites, plain colors and the interface are pictures, not light, so white text
-glows no more than paper does. Brightness works on the light too, so a darker
+glows no more than paper does. Exposure works on the light too, so a darker
 picture brings back what was too bright to see.
 
-On Low quality, with glow off, and on the few devices that cannot draw such
-pictures, glow and brightness work on the finished picture. That is faster, and
+On Low quality, with bloom off, and on the few devices that cannot draw such
+pictures, bloom and exposure work on the finished picture. That is faster, and
 strong lamps glow less.
 
-**Lens blur**, **Eye adapts** and beams of light are in [Realistic light](realistic-light.md).
+**Depth of field**, **Auto exposure** and **Volumetric light** are in [Realistic light](realistic-light.md).
 
 Plain leaves the picture as the lighting made it and costs nothing. In code:
 `environment.look = Look::preset(LookPreset::Warm)`.
 
-## Shadows and corner shade
+## Shadows and ambient occlusion
 
 In the scene's environment:
 
-- **Shadow distance** is how far from the camera sharp shadows reach. The engine
+- **Distance** (shadows) is how far from the camera sharp shadows reach. The engine
   draws several shadow pictures: small, sharp ones close to the camera, and
   wider ones around them. On High and Ultra, one more goes three times as far
   with softer shadows. Low has two of them, Medium three.
-- **Shadow detail** is the size of each of these pictures: low, medium or high. A
+- **Resolution** is the size of each of these pictures: low, medium or high. A
   short distance with high detail gives the sharpest shadows. High shows on
   Ultra quality only.
-- **Shadow softness** blurs their edges, and **Shadow strength** makes them
+- **Softness** blurs their edges, and **Strength** makes them
   lighter. Softness above 1 uses wider pictures close by, so shadows stay soft
   there too.
-- **Corner shade** darkens corners and gaps between things, which is called
-  ambient occlusion. **Corner shade reach** is how far away something can be and
-  still darken a place. Zero strength turns it off and saves the work. Grass
+- **Ambient occlusion** darkens corners and gaps between things, where little light
+  gets in. **Occlusion radius** is how far away something can be and still darken a place. Zero strength turns it off and saves the work. Grass
   takes part: it gets darker next to a wall or a crate.
 
-![The same scene without and with shadows and corner shade](../website/img/docs/shade.webp "Shadows and corner shade hold things to the ground.")
+![The same scene without and with shadows and ambient occlusion](../website/img/docs/shade.webp "Shadows and ambient occlusion hold things to the ground.")
 
 Shadows of things that stand still are kept and not drawn anew for every
 picture. They cost next to nothing until the camera has walked on a bit. What
 costs is a sun that moves all the time, and many things that do.
 
-On phones and old computers, use low shadow detail and turn corner shade off.
+On phones and old computers, use low shadow detail and turn ambient occlusion off.
 
 ![All settings of a scene's environment: sky, shadows, surfaces and look](../website/img/docs/environment.webp "Everything on this page that belongs to the scene, in the inspector. It shows when nothing is selected.")

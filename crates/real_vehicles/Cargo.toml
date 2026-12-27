@@ -3,7 +3,7 @@ name = "real_vehicles"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Cars and sailing ships made from a few numbers, for Real Engine"
+description = "Built-in cars and sailing ships, for Real Engine"
 
 [dependencies]
 bevy_ecs.workspace = true

@@ -48,7 +48,7 @@ pub use pictures::{refresh_pictures, CameraPicture, OnLayers};
 pub use project::{
     add_files, open, pack_file, read_materials, AssetKind, Platform, Project, ProjectSettings,
     CSHARP_END, JAVASCRIPT_END, MATERIAL_END, NODES_END, PREFAB_END, SCENE_END, SCRIPT_END,
-    SHADER_END, SPRITE_END, TERRAIN_END, TILEMAP_END, TILESET_END, TYPESCRIPT_END,
+    SHADER_END, SPRITE_END, TERRAIN_END, TEXTURE_END, TILEMAP_END, TILESET_END, TYPESCRIPT_END,
 };
 pub use terrain::BUILTIN_TERRAIN;
 pub use theme::{use_theme, ThemeFile};

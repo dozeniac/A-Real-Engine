@@ -3439,6 +3439,7 @@ dependencies = [
  "real_script",
  "real_sprites",
  "real_terrain",
+ "real_textures",
  "real_tiles",
  "real_ui",
  "real_vehicles",
@@ -3674,6 +3675,16 @@ dependencies = [
  "real_engine",
  "serde",
  "web-time",
+]
+
+[[package]]
+name = "real_textures"
+version = "0.5.0"
+dependencies = [
+ "image",
+ "real_engine",
+ "ron",
+ "serde",
 ]
 
 [[package]]

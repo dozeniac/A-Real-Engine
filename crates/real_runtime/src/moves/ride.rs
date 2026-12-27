@@ -121,7 +121,7 @@ pub fn ride(world: &mut World, rider: Entity, horse: Entity) -> Result<(), Strin
         return Err("somebody already rides it".into());
     }
     if seat(world, horse).is_none() {
-        return Err("the Mount needs a `seat`, because it is no horse made from numbers".into());
+        return Err("the Mount needs a `seat`, because it is no built-in horse".into());
     }
     let Some(controller) = world.get::<CharacterController>(rider).copied() else {
         return Err("a rider needs a CharacterController".into());

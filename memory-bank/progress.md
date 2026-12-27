@@ -3,6 +3,17 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-27: Texture generator, and real terms
+
+- New crate `real_textures` and a window in the editor (Taskitty 290, ASSET-23): **Assets > Add > New texture…**, or "Texture generator…" at a material. A recipe gives color, normal map, surface map,
+  height map and, for lava, emission map, and a material that uses them. Realistic, stylized, low poly and pixel art; moss, snow, dirt, sand, water or plaster on top. Everything repeats without a seam.
+  Materials have a new field `repeat`. Tools `texture_get` and `texture_set`, guide `docs/textures.md`.
+- Labels say what others call it (Taskitty 292, EDIT-21): Volumetric light, Depth of field, Focus distance, Auto exposure, Ambient occlusion, Reflections, Bloom, Vignette, Normal map, Emission and so on, with a
+  short explanation. Names in files and scripts stayed as they were, so old projects open as before. "Made from numbers" is gone.
+- Checked: all tests, clippy, fmt; every kind in every look on balls; the editor's window in all views and at four sizes; textures on objects of a scene; the new guide and the front page at two sizes.
+  Not checked: a game with such textures in a browser, painting over an image in another program by hand.
+- Known: the editor ended by itself twice while taking pictures of the landscape guide, at different places, and not in 26 other runs (Taskitty 294).
+
 ## 2026-12-27: Realistic light
 
 - Light bounces (Taskitty 289, REND-33). An object with `BouncedLight` keeps a grid of places in a box. For each, `render/bounce` follows rays through everything that stands

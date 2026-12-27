@@ -1644,7 +1644,7 @@ fn interface_parts_are_made_changed_and_themed() {
 }
 
 #[test]
-fn a_thing_from_numbers_is_changed_and_written_as_a_model() {
+fn a_built_in_thing_is_changed_and_written_as_a_model() {
     let (folder, mut hands) = empty_project("things");
     hands.ok(
         "objects_create",
@@ -1668,9 +1668,9 @@ fn a_thing_from_numbers_is_changed_and_written_as_a_model() {
         }
     }
     let problem = hands.run("model_save", json!({ "object": "Cube" }));
-    assert!(problem.unwrap_err().contains("numbers"));
+    assert!(problem.unwrap_err().contains("built-in"));
 
-    // A model takes the place of what is made from numbers.
+    // A model takes the place of a built-in thing.
     hands.ok(
         "prefab_replace",
         json!({ "objects": ["Old one"], "with": "models/treasure.glb" }),
@@ -1784,6 +1784,7 @@ fn tool_of_dialog(dialog: &Dialog) -> Option<&'static str> {
         Dialog::Export | Dialog::Exported(_) => Some("project_export"),
         Dialog::Worlds => Some("world_build"),
         Dialog::Sprite => Some("sprite_set"),
+        Dialog::Texture => Some("texture_set"),
         Dialog::NewModel => Some("model_build"),
         Dialog::Tileset(_) => Some("tileset_change"),
         Dialog::CleanUp(_) => Some("model_clean_up"),
@@ -1815,6 +1816,7 @@ fn assistants_reach_what_the_menus_reach() {
         Dialog::Export,
         Dialog::Worlds,
         Dialog::Sprite,
+        Dialog::Texture,
         Dialog::NewModel,
     ];
     let wanted = actions.iter().map(tool_of_action);

@@ -67,6 +67,7 @@
   <a href="animation.html">Animation</a>
   <a href="landscape.html">Landscapes</a>
   <a href="realistic-light.html">Realistic light</a>
+  <a href="textures.html">Textures</a>
   <a href="terrain.html">Ground to dig in</a>
   <a href="melting.html">Rock that melts</a>
   <a href="cameras.html">Cameras for screens and maps</a>
@@ -149,7 +150,7 @@
 <p>Saves an object with everything inside it as a prefab file, and makes the object the first use of it. Use it for things that appear many times, such as a coin or an enemy: more are placed with objects_create and <code>prefab</code>. The file is written at once.</p>
 <ul><li><code>name</code>: The name of the file, without folder and ending. The object's name if left out.</li><li><code>object</code>, needed: An object of the scene: its number from scene_objects, or its name if only one object has it.</li></ul>
 <h2 id="model-save">model_save</h2>
-<p>Writes a thing or figure that is made from numbers (an object with a Prop or a Figure) as a .glb file into the project's models, with its simple shapes for the low-poly look beside it as name_low.glb. A lid or door is a part of its own in it, and a figure has its bones and movements. For people who want the file, for other programs or to change it by hand. A game does not need it: the numbers are smaller, and scripts can change them. The object stays as it is.</p>
+<p>Writes a built-in thing or figure (an object with a Prop or a Figure) as a .glb file into the project's models, with its simple shapes for the low-poly look beside it as name_low.glb. A lid or door is a part of its own in it, and a figure has its bones and movements. For people who want the file, for other programs or to change it by hand. A game does not need it: the numbers are smaller, and scripts can change them. The object stays as it is.</p>
 <ul><li><code>name</code>: The name of the file, without folder and ending. The object's name if left out.</li><li><code>object</code>, needed: An object of the scene: its number from scene_objects, or its name if only one object has it.</li></ul>
 <h2 id="prefab-open">prefab_open</h2>
 <p>Opens a prefab to change its own file, and with it every object made from it, in all scenes. The editor shows the prefab's objects instead of the scene, and the tools for objects, materials, the interface, particles and undo work on them as in a scene. The scene waits as it is, unsaved changes included, until prefab_close. To change a single copy, use object_change or prefab_unpack in the scene instead. Can be called again for a prefab inside the open one.</p>
@@ -273,6 +274,12 @@
 <h2 id="sprite-make">sprite_make</h2>
 <p>Takes the pictures of a sprite again, for example after its model or prefab changed. Without a name, does it for all sprites whose images are not up to date.</p>
 <ul><li><code>replace</code>: Also replace images that somebody painted on. Only if the user agrees.</li><li><code>sprite</code></li></ul>
+<h2 id="texture-get">texture_get</h2>
+<p>Textures of the texture generator. Without a name, lists those of the project, and all kinds, looks and covers there are. With a name, shows its recipe with all values, its images and its material.</p>
+<ul><li><code>texture</code>: Such as Old wall, or textures/Old wall.texture.ron.</li></ul>
+<h2 id="texture-set">texture_set</h2>
+<p>Draws a texture that repeats without a seam (grass, bricks, dirt, snow, ice, lava, planks and more), or changes one. No image model and no internet are needed. Writes images/&lt;name&gt;.png with its normal map, surface map (ambient occlusion, roughness, metallic), height map and, for lava, emission map, and materials/&lt;name&gt;.material.ron that uses them. Answers with a picture of it. With <code>object</code>, also puts the material on that object, repeated to fit its size. The same recipe always gives the same images. Look at the picture and adjust: colors, density, wear, a cover such as moss or snow.</p>
+<ul><li><code>change</code>: Only the fields to change. All of them: (seed: 1 for another variation, size: 1024 pixels (pixel art: 16 to 128), across: 4 parts side by side, meters: 1.2 for how wide the image is in the world, variety: 0.0 to 1.0 of different colors, gaps: 0.0 to 1.0, relief: 0.0 to 3.0 for how high it is, wear: 0.0 to 1.0, polish: -1.0 dry to 1.0 wet, glow: 1.0 for lava, cover_amount: 0.0 to 1.0, cover_color: Some((0.3, 0.4, 0.2))).</li><li><code>colors</code>: Up to three colors such as #a0522d, in the order that texture_get lists for the kind. null leaves one as it is.</li><li><code>cover</code>: What lies on top of it. One of: Nothing, Moss, Snow, Dirt, Sand, Water, Plaster.</li><li><code>kind</code>: What it shows, such as Bricks, Grass, Cracked earth or Roof tiles. texture_get lists them. A new texture needs this. Another kind starts again with its usual values.</li><li><code>look</code>: Stylized if left out. Choose what fits the game. One of: Realistic, Stylized, Low poly, Pixel art.</li><li><code>object</code>: Also put its material on this object of the scene, by its number or name.</li><li><code>replace</code>: Also replace images of the same name that somebody painted on. Only if the user agrees.</li><li><code>texture</code>, needed: The name of the texture. A new one is made if there is none.</li></ul>
 <h2 id="animation-get">animation_get</h2>
 <p>Without an object, lists the animations of the project's models and how long they are. With an object, says which animations it has, which one it starts with in the game, and which one the editor shows right now. Also for sprites with pictures in rows.</p>
 <ul><li><code>object</code>: An object of the scene: its number from scene_objects, or its name if only one object has it.</li></ul>

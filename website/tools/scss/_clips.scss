@@ -30,6 +30,8 @@
   .clips .roads { grid-column: 3; grid-row: 2; }
   .clips .roads img { aspect-ratio: 16 / 9; }
 }
+// All of its balls stay in the picture, also on phones.
+.clips .textures img { aspect-ratio: 48 / 17; }
 /* Each clip is cut out of something else. */
 .clips li:nth-child(3n + 1) > :is(.clip, img) { @include cut-out("leaves"); }
 .clips li:nth-child(3n + 2) > :is(.clip, img) { @include cut-out("torn"); }

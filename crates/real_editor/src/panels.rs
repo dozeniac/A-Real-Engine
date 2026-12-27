@@ -1070,7 +1070,7 @@ impl Workspace {
             let count = self.alike(id).len();
             let objects = if count == 1 { "object" } else { "objects" };
             let text = match prefab {
-                "" => format!("{count} {objects} with the same numbers"),
+                "" => format!("{count} {objects} with the same settings"),
                 _ => format!("{count} {objects} made from {}", file_label(prefab)),
             };
             ui.add(egui::Label::new(RichText::new(text).weak()).truncate());
@@ -1184,7 +1184,7 @@ impl Workspace {
             let below = RichText::new(name).size(11.5).color(WEAK);
             ui.add(egui::Label::new(below).truncate());
         });
-        let Some(file) = self.document.materials.get(name) else {
+        let Some(file) = self.document.materials.get(name).cloned() else {
             widgets::settings(ui, |ui| {
                 ui.label(match name.split_once('#') {
                     Some((model, _)) => format!("This material belongs to {model}."),
@@ -1197,7 +1197,30 @@ impl Workspace {
             });
             return;
         };
-        let mut changed = (**file).clone();
+        let mut changed = (*file).clone();
+        if matches!(
+            changed.surface,
+            real_engine::prelude::Surface::Lit | real_engine::prelude::Surface::Toon
+        ) {
+            let behind = self.texture_behind(name);
+            let icon = icons::of_asset(AssetKind::Texture);
+            let (words, hint) = match behind {
+                Some(_) => (
+                    "Change its texture…",
+                    "Opens the texture that this material shows",
+                ),
+                None => (
+                    "Texture generator…",
+                    "Draws grass, bricks, snow and others, with a material for each",
+                ),
+            };
+            let button = widgets::settings(ui, |ui| widgets::secondary(ui, icon, words));
+            let button = button.on_hover_text(hint);
+            self.spots.push(("material texture".into(), button.rect));
+            if button.clicked() {
+                self.open_texture(behind.as_deref());
+            }
+        }
         let id = egui::Id::unique("material section");
         let (open, _) = widgets::section(ui, id, icon.0, icon.1, "Surface", false);
         if open {
@@ -1205,11 +1228,10 @@ impl Workspace {
                 inspector::material(ui, &mut changed, &self.names.images);
             });
         }
-        let before = file.clone();
         if changed.surface.takes_shader() {
             self.shader_section(ui, name, &mut changed);
         }
-        if changed != *before {
+        if changed != *file {
             self.document
                 .materials
                 .insert(name.into(), Arc::new(changed));
@@ -1731,6 +1753,7 @@ impl Workspace {
                 }
                 Dialog::Worlds => crate::via::show(ui, self),
                 Dialog::Sprite => crate::sprites::show(ui, self),
+                Dialog::Texture => crate::textures::show(ui, self),
                 Dialog::NewModel => crate::new_model::show(ui, self),
                 Dialog::CleanUp(cleaning) => crate::clean::show(ui, self, cleaning),
                 Dialog::Tileset(window) => window.show(ui, self),
@@ -1758,7 +1781,12 @@ impl Workspace {
                 }
             }
         });
-        let cancelled = modal.should_close() && !matches!(dialog, Dialog::Recover(_));
+        let cancelled = modal.should_close()
+            && match dialog {
+                Dialog::Recover(_) => false,
+                Dialog::Texture => !self.texture_asks(),
+                _ => true,
+            };
         if let Some(target) = export {
             self.export_asking(target);
         }
@@ -1772,6 +1800,8 @@ impl Workspace {
             self.dialog = Some(dialog);
         } else if matches!(dialog, Dialog::Sprite) {
             self.close_sprite();
+        } else if matches!(dialog, Dialog::Texture) {
+            self.close_texture();
         }
     }
 }
@@ -1954,20 +1984,20 @@ fn part_words(part: QualityPart) -> (&'static str, Color32, &'static str, &'stat
         QualityPart::CornerShade => (
             icons::CUBE_FOCUS,
             GRAY,
-            "Corner shade",
-            "Darker corners, where little light gets in.",
+            "Ambient occlusion",
+            "Darker corners and gaps, where little light gets in.",
         ),
         QualityPart::Glow => (
             icons::SPARKLE,
             YELLOW,
-            "Glow",
+            "Bloom",
             "What is bright shines over its edges.",
         ),
         QualityPart::Reflections => (
             icons::FLIP_VERTICAL,
             CYAN,
             "Reflections",
-            "Mirror images on water and polished things. Medium shows what is on the \
+            "Reflections on water and polished things. Medium shows what is on the \
              screen, High also what is around the camera, and Ultra shows that finer.",
         ),
         QualityPart::Clouds => (icons::CLOUD, BLUE, "Clouds", "How fine clouds are."),
@@ -2032,11 +2062,11 @@ fn quality_words(level: QualityLevel) -> (&'static str, &'static str) {
         QualityLevel::Low => (
             "Low",
             "For old laptops and phones: a smaller picture that is stretched, small shadows, \
-             plain water and snow, less grass, and no corner shade, mirror images or glow.",
+             plain water and snow, less grass, and no ambient occlusion, reflections or bloom.",
         ),
         QualityLevel::Medium => (
             "Medium",
-            "Corner shade and glow, but no mirror images, smaller shadows, and models with \
+            "Ambient occlusion and bloom, but no reflections, smaller shadows, and models with \
              fewer triangles from nearer on.",
         ),
         QualityLevel::High => ("High", "Everything the scene asks for."),

@@ -26,6 +26,7 @@ pub fn of_asset(kind: AssetKind) -> &'static str {
         AssetKind::Tilemap => CHECKERBOARD,
         AssetKind::Tileset => GRID_NINE,
         AssetKind::Sprite => CAMERA,
+        AssetKind::Texture => WALL,
     }
 }
 
@@ -63,6 +64,7 @@ pub fn asset_color(kind: AssetKind) -> Color32 {
         AssetKind::Tilemap => LIME,
         AssetKind::Tileset => APRICOT,
         AssetKind::Sprite => LIME,
+        AssetKind::Texture => APRICOT,
     }
 }
 

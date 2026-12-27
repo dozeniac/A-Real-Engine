@@ -21,7 +21,7 @@ use serde_json::{json, Map, Value};
 use super::ron_text::{merge, unknown};
 use super::{
     animation, building, cleaning, generate, interface, library, light, melting, nodes, particles,
-    prefabs, sight, speed, sprites, terrain, tiles, walking,
+    prefabs, sight, speed, sprites, terrain, textures, tiles, walking,
 };
 use super::{Outcome, State, View};
 use crate::console;
@@ -244,7 +244,7 @@ pub(super) const TOOLS: &[Tool] = &[
     },
     Tool {
         name: "model_save",
-        about: "Writes a thing or figure that is made from numbers (an object with a Prop or a Figure) as a .glb file into the project's models, with its simple shapes for the low-poly look beside it as name_low.glb. A lid or door is a part of its own in it, and a figure has its bones and movements. For people who want the file, for other programs or to change it by hand. A game does not need it: the numbers are smaller, and scripts can change them. The object stays as it is.",
+        about: "Writes a built-in thing or figure (an object with a Prop or a Figure) as a .glb file into the project's models, with its simple shapes for the low-poly look beside it as name_low.glb. A lid or door is a part of its own in it, and a figure has its bones and movements. For people who want the file, for other programs or to change it by hand. A game does not need it: the numbers are smaller, and scripts can change them. The object stays as it is.",
         input: r#""properties": {
             "object": OBJECT,
             "name": {"type": "string", "description": "The name of the file, without folder and ending. The object's name if left out."}
@@ -775,6 +775,27 @@ pub(super) const TOOLS: &[Tool] = &[
         run: sprites::make,
     },
     Tool {
+        name: "texture_get",
+        about: "Textures of the texture generator. Without a name, lists those of the project, and all kinds, looks and covers there are. With a name, shows its recipe with all values, its images and its material.",
+        input: r#""properties": {"texture": {"type": "string", "description": "Such as Old wall, or textures/Old wall.texture.ron."}}"#,
+        run: textures::get,
+    },
+    Tool {
+        name: "texture_set",
+        about: "Draws a texture that repeats without a seam (grass, bricks, dirt, snow, ice, lava, planks and more), or changes one. No image model and no internet are needed. Writes images/<name>.png with its normal map, surface map (ambient occlusion, roughness, metallic), height map and, for lava, emission map, and materials/<name>.material.ron that uses them. Answers with a picture of it. With `object`, also puts the material on that object, repeated to fit its size. The same recipe always gives the same images. Look at the picture and adjust: colors, density, wear, a cover such as moss or snow.",
+        input: r##""properties": {
+            "texture": {"type": "string", "description": "The name of the texture. A new one is made if there is none."},
+            "kind": {"type": "string", "description": "What it shows, such as Bricks, Grass, Cracked earth or Roof tiles. texture_get lists them. A new texture needs this. Another kind starts again with its usual values."},
+            "look": {"type": "string", "enum": ["Realistic", "Stylized", "Low poly", "Pixel art"], "description": "Stylized if left out. Choose what fits the game."},
+            "colors": {"type": "array", "items": {"type": ["string", "null"]}, "description": "Up to three colors such as #a0522d, in the order that texture_get lists for the kind. null leaves one as it is."},
+            "cover": {"type": "string", "enum": ["Nothing", "Moss", "Snow", "Dirt", "Sand", "Water", "Plaster"], "description": "What lies on top of it."},
+            "change": {"type": "string", "description": "Only the fields to change. All of them: (seed: 1 for another variation, size: 1024 pixels (pixel art: 16 to 128), across: 4 parts side by side, meters: 1.2 for how wide the image is in the world, variety: 0.0 to 1.0 of different colors, gaps: 0.0 to 1.0, relief: 0.0 to 3.0 for how high it is, wear: 0.0 to 1.0, polish: -1.0 dry to 1.0 wet, glow: 1.0 for lava, cover_amount: 0.0 to 1.0, cover_color: Some((0.3, 0.4, 0.2)))."},
+            "object": {"type": ["string", "integer"], "description": "Also put its material on this object of the scene, by its number or name."},
+            "replace": {"type": "boolean", "description": "Also replace images of the same name that somebody painted on. Only if the user agrees."}
+        }, "required": ["texture"]"##,
+        run: textures::set,
+    },
+    Tool {
         name: "animation_get",
         about: "Without an object, lists the animations of the project's models and how long they are. With an object, says which animations it has, which one it starts with in the game, and which one the editor shows right now. Also for sprites with pictures in rows.",
         input: r#""properties": {"object": OBJECT}"#,
@@ -1045,6 +1066,7 @@ fn dialog_name(dialog: &Dialog) -> &'static str {
         Dialog::Tileset(_) => "what the tiles of an image do",
         Dialog::NewModel => "the window for a new model",
         Dialog::Sprite => "the window for sprites made from objects",
+        Dialog::Texture => "the texture generator",
         Dialog::CleanUp(_) => "how to clean up a model",
     }
 }
@@ -1427,6 +1449,7 @@ fn kind_name(kind: AssetKind) -> &'static str {
         AssetKind::Tilemap => "tilemap",
         AssetKind::Tileset => "tileset",
         AssetKind::Sprite => "sprite",
+        AssetKind::Texture => "texture",
     }
 }
 

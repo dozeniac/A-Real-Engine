@@ -92,6 +92,9 @@ impl Thumbs {
 }
 
 /// A picture that the renderer has to make.
+/// On the ball that shows a material.
+const MOST_REPEATS: Vec2 = Vec2::new(4.0, 2.0);
+
 pub struct Job {
     name: String,
     source: Source,
@@ -102,7 +105,14 @@ pub struct Job {
 impl Workspace {
     fn thumb_source(&self, kind: AssetKind, name: &str) -> Source {
         match (kind, self.document.materials.get(name)) {
-            (AssetKind::Material, Some(file)) => Source::Material(file.clone()),
+            (AssetKind::Material, Some(file)) => {
+                // What repeats very often on a floor would only be noise on a small ball.
+                let mut file = file.clone();
+                if file.repeat.max_element() > MOST_REPEATS.x {
+                    std::sync::Arc::make_mut(&mut file).repeat = MOST_REPEATS;
+                }
+                Source::Material(file)
+            }
             _ if kind == AssetKind::Tilemap && self.document.levels.maps.contains_key(name) => {
                 Source::Level(self.document.levels.maps[name].clone())
             }
@@ -122,6 +132,10 @@ impl Workspace {
                 }
                 let model = self.model_of_sprite(name)?;
                 return self.thumb(context, AssetKind::of(&model)?, &model);
+            }
+            AssetKind::Texture => {
+                let material = crate::textures::material_of(name);
+                return self.thumb(context, AssetKind::Material, &material);
             }
             AssetKind::Tileset => {
                 let image = self.document.levels.sets.get(name)?.image.clone();

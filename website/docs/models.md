@@ -32,7 +32,7 @@ part's material.
 
 **New model** at the top right, also under **File** and **Add**, offers three ways:
 
-1. **Built in**: things, people, plants and vehicles that the engine makes from numbers.
+1. **Built in**: things, people, plants and vehicles that come with the engine. You change them in the Inspector.
    Type what you need, and click a picture to put it into the scene.
 2. **Built by your assistant**: an AI such as Claude Code builds the model from parts.
    This is the usual way for everything that is not built in.
@@ -132,7 +132,7 @@ What to look at:
   six planks on each side, iron corners. This is what [your assistant](#built-by-your-assistant) builds. Do not
   have it copy a design that belongs to somebody else.
 - Models that you make yourself or buy follow their own license. The trees, cars,
-  planes, ships, grounds and shapes that the engine makes from numbers have no such limits.
+  planes, ships, grounds and shapes that are built into the engine have no such limits.
 - Read again before a release: licenses change with new versions. This is how we
   read the texts of [Hunyuan3D](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1/blob/main/LICENSE)
   and [Qwen-Image](https://github.com/QwenLM/Qwen-Image/blob/main/LICENSE) in December 2026, not the advice of a lawyer.
@@ -193,7 +193,7 @@ What matters stays:
 Many copies of one mesh, such as a fence, are drawn together already. Clean up
 one of them and use it often, instead of joining all.
 
-The cars, ships and planes that the engine makes from numbers are cleaned by
+The built-in cars, ships and planes are cleaned by
 themselves, in the background while the game runs. In a browser they are not.
 
 In Rust, `real_engine::clean` does the same with meshes made by code:
@@ -252,9 +252,9 @@ medium, high and ultra, and `"auto"` lets the part go with the quality again.
 | `plants` | How much grass is drawn, and how far away it [thins out](landscape.md#large-meadows) |
 | `ground` | Stones that stand out, from high on, and from farther away with ultra |
 | `soft edges` | Colors run into each other where things touch. Low with every quality, because finer ones cost a lot, and off with Lowest |
-| `corner shade` | Darker corners, off or high |
+| `corner shade` | Ambient occlusion: darker corners, off or high |
 | `glow` | Bright things shine over their edges, off or high. Off also skips the picture that keeps true light |
-| `reflections` | Mirror images on water and polished things: off, medium (what is on the screen), high (also a true image of the largest flat mirror or water, and what is around the camera) or ultra (the same, finer) |
+| `reflections` | Reflections on water and polished things: off, medium (what is on the screen), high (also a true image of the largest flat mirror or water, and what is around the camera) or ultra (the same, finer) |
 | `clouds` | How fine clouds are |
 | `models` | How far away models keep all their triangles |
 

@@ -293,7 +293,7 @@ Every game type has a place of its own, with its own light, sky and weather. All
 be changed, and nothing in it is special to a new project:
 
 - In 3D, the island is [ground that can be shaped](https://arealengine.com/docs/terrain.md) from the folder `terrain`: press
-  **T** and pull up a hill. Trees, bushes, rocks and ruins are made [from numbers](https://arealengine.com/docs/objects.md),
+  **T** and pull up a hill. Trees, bushes, rocks and ruins are [built in](https://arealengine.com/docs/objects.md) and change in the Inspector,
   and paths and roads follow [points that you move](https://arealengine.com/docs/landscape.md). What only decorates lies in **Scenery** in the
   hierarchy.
 - In 2D, the ground is a [level of tiles](https://arealengine.com/docs/2d.md#levels-painted-with-tiles) that you paint on. Worlds
@@ -304,7 +304,7 @@ be changed, and nothing in it is special to a new project:
 - The player in 2D has **Sprite Moves**, which picks the pictures by how the player moves, and
   **Sprite Foot**, so that players walk in front of a tree and behind it.
 
-The figure and the crates of 3D projects are made [from numbers](https://arealengine.com/docs/objects.md), so they
+The figure and the crates of 3D projects are [built into the engine](https://arealengine.com/docs/objects.md), so they
 need no files. Select **Figure** in the hierarchy to give it other clothes, hair and
 colors. It has the animations Idle, Walk, Run, Jump, Cheer, Sit and Wave. Its
 **AnimationStates** pick one by how fast the player moves, so no script has to. To use a
@@ -687,7 +687,7 @@ Saves an object with everything inside it as a prefab file, and makes the object
 
 ## model_save
 
-Writes a thing or figure that is made from numbers (an object with a Prop or a Figure) as a .glb file into the project's models, with its simple shapes for the low-poly look beside it as name_low.glb. A lid or door is a part of its own in it, and a figure has its bones and movements. For people who want the file, for other programs or to change it by hand. A game does not need it: the numbers are smaller, and scripts can change them. The object stays as it is.
+Writes a built-in thing or figure (an object with a Prop or a Figure) as a .glb file into the project's models, with its simple shapes for the low-poly look beside it as name_low.glb. A lid or door is a part of its own in it, and a figure has its bones and movements. For people who want the file, for other programs or to change it by hand. A game does not need it: the numbers are smaller, and scripts can change them. The object stays as it is.
 
 - `name`: The name of the file, without folder and ending. The object's name if left out.
 - `object`, needed: An object of the scene: its number from scene_objects, or its name if only one object has it.
@@ -1070,6 +1070,25 @@ Takes the pictures of a sprite again, for example after its model or prefab chan
 
 - `replace`: Also replace images that somebody painted on. Only if the user agrees.
 - `sprite`
+
+## texture_get
+
+Textures of the texture generator. Without a name, lists those of the project, and all kinds, looks and covers there are. With a name, shows its recipe with all values, its images and its material.
+
+- `texture`: Such as Old wall, or textures/Old wall.texture.ron.
+
+## texture_set
+
+Draws a texture that repeats without a seam (grass, bricks, dirt, snow, ice, lava, planks and more), or changes one. No image model and no internet are needed. Writes images/<name>.png with its normal map, surface map (ambient occlusion, roughness, metallic), height map and, for lava, emission map, and materials/<name>.material.ron that uses them. Answers with a picture of it. With `object`, also puts the material on that object, repeated to fit its size. The same recipe always gives the same images. Look at the picture and adjust: colors, density, wear, a cover such as moss or snow.
+
+- `change`: Only the fields to change. All of them: (seed: 1 for another variation, size: 1024 pixels (pixel art: 16 to 128), across: 4 parts side by side, meters: 1.2 for how wide the image is in the world, variety: 0.0 to 1.0 of different colors, gaps: 0.0 to 1.0, relief: 0.0 to 3.0 for how high it is, wear: 0.0 to 1.0, polish: -1.0 dry to 1.0 wet, glow: 1.0 for lava, cover_amount: 0.0 to 1.0, cover_color: Some((0.3, 0.4, 0.2))).
+- `colors`: Up to three colors such as #a0522d, in the order that texture_get lists for the kind. null leaves one as it is.
+- `cover`: What lies on top of it. One of: Nothing, Moss, Snow, Dirt, Sand, Water, Plaster.
+- `kind`: What it shows, such as Bricks, Grass, Cracked earth or Roof tiles. texture_get lists them. A new texture needs this. Another kind starts again with its usual values.
+- `look`: Stylized if left out. Choose what fits the game. One of: Realistic, Stylized, Low poly, Pixel art.
+- `object`: Also put its material on this object of the scene, by its number or name.
+- `replace`: Also replace images of the same name that somebody painted on. Only if the user agrees.
+- `texture`, needed: The name of the texture. A new one is made if there is none.
 
 ## animation_get
 
@@ -2041,7 +2060,7 @@ material.onBeforeCompile = (shader) => {
 };
 ```
 
-A changed material keeps the light, shadows, fog and mirror images of the engine. As
+A changed material keeps the light, shadows, fog and reflections of the engine. As
 usual with three.js, its shadow stays that of the shape itself. Give the object any
 `customDepthMaterial`, and its shadow follows what the shader moves and cuts away; with
 `alphaTest` or `clippingPlanes` it always does. The pieces have the names that
@@ -3733,7 +3752,7 @@ part's material.
 
 **New model** at the top right, also under **File** and **Add**, offers three ways:
 
-1. **Built in**: things, people, plants and vehicles that the engine makes from numbers.
+1. **Built in**: things, people, plants and vehicles that come with the engine. You change them in the Inspector.
    Type what you need, and click a picture to put it into the scene.
 2. **Built by your assistant**: an AI such as Claude Code builds the model from parts.
    This is the usual way for everything that is not built in.
@@ -3833,7 +3852,7 @@ What to look at:
   six planks on each side, iron corners. This is what [your assistant](#built-by-your-assistant) builds. Do not
   have it copy a design that belongs to somebody else.
 - Models that you make yourself or buy follow their own license. The trees, cars,
-  planes, ships, grounds and shapes that the engine makes from numbers have no such limits.
+  planes, ships, grounds and shapes that are built into the engine have no such limits.
 - Read again before a release: licenses change with new versions. This is how we
   read the texts of [Hunyuan3D](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1/blob/main/LICENSE)
   and [Qwen-Image](https://github.com/QwenLM/Qwen-Image/blob/main/LICENSE) in December 2026, not the advice of a lawyer.
@@ -3894,7 +3913,7 @@ What matters stays:
 Many copies of one mesh, such as a fence, are drawn together already. Clean up
 one of them and use it often, instead of joining all.
 
-The cars, ships and planes that the engine makes from numbers are cleaned by
+The built-in cars, ships and planes are cleaned by
 themselves, in the background while the game runs. In a browser they are not.
 
 In Rust, `real_engine::clean` does the same with meshes made by code:
@@ -3953,9 +3972,9 @@ medium, high and ultra, and `"auto"` lets the part go with the quality again.
 | `plants` | How much grass is drawn, and how far away it [thins out](https://arealengine.com/docs/landscape.md#large-meadows) |
 | `ground` | Stones that stand out, from high on, and from farther away with ultra |
 | `soft edges` | Colors run into each other where things touch. Low with every quality, because finer ones cost a lot, and off with Lowest |
-| `corner shade` | Darker corners, off or high |
+| `corner shade` | Ambient occlusion: darker corners, off or high |
 | `glow` | Bright things shine over their edges, off or high. Off also skips the picture that keeps true light |
-| `reflections` | Mirror images on water and polished things: off, medium (what is on the screen), high (also a true image of the largest flat mirror or water, and what is around the camera) or ultra (the same, finer) |
+| `reflections` | Reflections on water and polished things: off, medium (what is on the screen), high (also a true image of the largest flat mirror or water, and what is around the camera) or ultra (the same, finer) |
 | `clouds` | How fine clouds are |
 | `models` | How far away models keep all their triangles |
 
@@ -4192,12 +4211,12 @@ door", and it looks for the parts and puts them in.
 
 # Things and figures
 
-Crates, chests, doors, rocks, people and a crab are built in. Each is made from a
-few numbers, so there is no model file to look for, and you change its size, colors
-and wear like any other setting. The results are yours: use them in any game, free or
+Crates, chests, doors, rocks, people and a crab are built in. There is
+no model file to look for: you change their size, colors and wear in the Inspector,
+or from a script. The results are yours: use them in any game, free or
 sold, in every country.
 
-![Crates, a chest, a barrel, a door, a window, a torch and other things side by side](https://arealengine.com/img/docs/things.webp "Every thing here is a few numbers in the scene file")
+![Crates, a chest, a barrel, a door, a window, a torch and other things side by side](https://arealengine.com/img/docs/things.webp "All of these are built in, and are changed in the Inspector")
 
 ## Add one
 
@@ -4368,7 +4387,7 @@ To put a model of your own in place of a thing or figure, right-click it and cho
 
 ## Good to know
 
-- Things with the same numbers share their shapes. Use three or four seeds for a field
+- Things with the same settings share their shapes. Use three or four seeds for a field
   of rocks and turn them, instead of giving each its own.
 - Each has a simple version, which the low-poly style shows, and which stands in from afar.
 - Things are drawn with colors at their corners instead of pictures, so they add
@@ -5109,14 +5128,14 @@ should stand out. In code, `Mesh::path_edge` lays them along any line.
 
 Close to the camera the ground looks deep, although it is flat: stones hide what
 is behind them and throw small shadows, and blades of turf stand up. **Bumps** on
-the material says how much, and **Relief** in the scene's environment does it for
+the material says how much, and **Parallax depth** in the scene's environment does it for
 everything.
 
 ![Cobblestones from close up that hide and shade each other](https://arealengine.com/img/docs/stones.webp "Cobblestones from close up. The ground is flat.")
 
-Normal materials can do the same with a **Height texture**, where white is high.
+Normal materials can do the same with a **Height map**, where white is high.
 **Depth** says how far black lies below the surface, in meters. Bumps come from
-it too, unless the material has a **Bump texture** of its own.
+it too, unless the material has a **Normal map** of its own.
 
 ![A brick wall whose bricks stand out from the mortar and shade it](https://arealengine.com/img/docs/wall.webp "A flat cube with a height texture of bricks.")
 
@@ -5184,8 +5203,8 @@ calmer than `grass`.
 
 ## Trees and bushes
 
-Firs, leafy trees and bushes are built in. They need no model files: each grows
-from a few numbers, the trunk and the crown as two separate parts. Add one with
+Firs, leafy trees and bushes are built in. They need no model files. You set their height, crown and
+colors in the Inspector, and the trunk and the crown are two separate parts. Add one with
 **Create > Plants**, which has a **Fir**, a **Snowy fir**, a **Tree**, an
 **Autumn tree**, a **Blossoming tree** and a **Bush**. All of them are an object
 with the component `Plant`, and every number can be changed afterwards:
@@ -5206,11 +5225,11 @@ with the component `Plant`, and every number can be changed afterwards:
 | `solid` | The trunk stops what runs into it. Bushes never do |
 | `toon` | Drawn like a cartoon, see [Cartoon look](#cartoon-look) |
 
-![Leafy trees in green, gold and pink, with firs behind them and bushes in front](https://arealengine.com/img/docs/plants.webp "Every plant here grew from a few numbers")
+![Leafy trees in green, gold and pink, with firs behind them and bushes in front](https://arealengine.com/img/docs/plants.webp "Every plant here is a built-in one with other settings in the Inspector")
 
 - What a scene file leaves out gets the usual value of that kind, so
   `"Plant": (kind: Leafy, seed: 3)` is a whole tree.
-- Plants with the same numbers share everything. For a forest, use three or four
+- Plants with the same settings share everything. For a forest, use three or four
   seeds, and turn and scale the objects, instead of giving each its own seed.
 - Each plant has a version with flat facets, which the low-poly style shows.
 - Bushes give way to anything with a `Presence`, like grass does.
@@ -5235,7 +5254,7 @@ an **Off-roader**, a **Pickup**, a **Van**, an **Airplane**, a **Stunt plane**, 
 a **Jet**, a **Pirate ship**, a **Sailing ship**
 and a **Sloop**.
 
-![Cars and a pirate ship, in both looks](https://arealengine.com/img/docs/vehicles.webp "Every car and ship is made from a few numbers, here in both looks")
+![Cars and a pirate ship, in both looks](https://arealengine.com/img/docs/vehicles.webp "Every car and ship is built in, here in both looks. Its shape is set in the Inspector")
 
 A car is an object with the component `Car`:
 
@@ -5280,7 +5299,7 @@ And a ship is one with the component `Ship`:
   far as it drives, and the front ones steer into the bend, with the steering wheel.
 - Put a ship at the height of the water. It follows the waves of the water below it.
 - The front looks along -Z, as with a camera.
-- Vehicles with the same numbers share their shapes. In the low-poly style they get
+- Vehicles with the same settings share their shapes. In the low-poly style they get
   flat facets, and far away they are drawn with fewer triangles in every style.
 
 In code, spawn a `Car`, an `Airplane` or a `Ship` from the crate `real_vehicles`:
@@ -5525,9 +5544,9 @@ sprite below, and no prints. New projects with a player who walks have it alread
 
 - **Shore foam** is the width of the foam where water meets land or anything
   that stands in it.
-- **Clearness** is how far one sees into the water. Shallow places show the
+- **Clarity** is how far one sees into the water. Shallow places show the
   ground, deep ones the deep color.
-- **Light on the ground** is the bright net that waves throw on everything below
+- **Caustics** are the bright net that waves throw on everything below
   the surface.
 - **Rings** spread from every `Presence` that touches the surface.
 
@@ -5559,12 +5578,12 @@ function Boat:update()
 end
 ```
 
-## Mirror images
+## Reflections
 
 Smooth things mirror what is around them:
 
 - A normal material mirrors when its **Roughness** is below 0.45, more the
-  smoother it is. **Mirror** adds to that, for polished floors that should show
+  smoother it is. **Reflection** adds to that, for polished floors that should show
   clear images even when seen from above.
 - **Puddles** on a ground material fills hollows on level ground with water.
 - Water mirrors what stands around it, and bends the view of what lies below.
@@ -5572,7 +5591,7 @@ Smooth things mirror what is around them:
 [![The camera moves around a polished floor that mirrors pillars and a golden ball](https://arealengine.com/clips/mirror.webp "A polished floor.")](https://arealengine.com/clips/mirror.mp4)
 
 Things that mirror show up in each other too, but without what they mirror
-themselves. Outlines of a cartoon look are not part of mirror images.
+themselves. Outlines of a cartoon look are not part of reflections.
 
 Flat things and water show a true mirror image: the engine draws the scene again
 as it is seen from behind them, with the lower sides of things that no camera
@@ -5593,12 +5612,12 @@ of the clouds. How much of this is done is the part **Reflections** of the
   around the camera.
 - **Ultra**: the same, with finer pictures.
 
-They are off on Medium quality and below. **Mirror images** in the scene's
+They are off on Medium quality and below. **Reflections** in the scene's
 environment turns all of this off, which helps on phones and old computers.
 
 ## Skies
 
-Select nothing, and the scene's settings show **Ready-made sky**: Clear, Fair,
+Select nothing, and the scene's settings show **Sky preset**: Clear, Fair,
 Overcast, Storm, Golden hour, Sunset, Night, Aurora and Candy. Picking one sets
 the colors, the clouds and the light from the sky, and gives the scene's sun the
 color, the strength and the height that belong to it. The sun keeps shining from
@@ -5623,55 +5642,54 @@ while the game runs with `sky.set("Sunset")`, or `Sky.Set("Sunset")` in C#.
 ## Looks
 
 A look changes the finished picture and gives a scene its mood. Pick one under
-**Look** in the scene's environment: Plain, Natural, Vivid, Warm, Cold,
-Cinematic, Dreamy, Noir or Retro. Then adjust it with the numbers below:
-brightness, contrast, color, warmth, glow, dark corners, fade and grain.
+**Look preset** under **Post-processing** in the scene's environment: Plain, Natural, Vivid, Warm, Cold,
+Cinematic, Dreamy, Noir or Retro. Then adjust it with the sliders below:
+exposure, contrast, saturation, temperature, bloom, vignette, fade and film grain.
 
 ![The same scene in every look](https://arealengine.com/img/docs/looks.webp "The ready-made looks.")
 
-**Glow** lets bright places shine into their surroundings, such as snow in the
-sun, fire and lamps. **Glow from** says how bright a place must be for that. The
+**Bloom** lets bright places shine into their surroundings, such as snow in the
+sun, fire and lamps. **Bloom threshold** says how bright a place must be for that. The
 engine keeps how bright things really are, even when the screen shows them all
-as white: a lamp with a strong glow color shines much further than a white wall.
+as white: a lamp with a strong emission color shines much further than a white wall.
 Sprites, plain colors and the interface are pictures, not light, so white text
-glows no more than paper does. Brightness works on the light too, so a darker
+glows no more than paper does. Exposure works on the light too, so a darker
 picture brings back what was too bright to see.
 
-On Low quality, with glow off, and on the few devices that cannot draw such
-pictures, glow and brightness work on the finished picture. That is faster, and
+On Low quality, with bloom off, and on the few devices that cannot draw such
+pictures, bloom and exposure work on the finished picture. That is faster, and
 strong lamps glow less.
 
-**Lens blur**, **Eye adapts** and beams of light are in [Realistic light](https://arealengine.com/docs/realistic-light.md).
+**Depth of field**, **Auto exposure** and **Volumetric light** are in [Realistic light](https://arealengine.com/docs/realistic-light.md).
 
 Plain leaves the picture as the lighting made it and costs nothing. In code:
 `environment.look = Look::preset(LookPreset::Warm)`.
 
-## Shadows and corner shade
+## Shadows and ambient occlusion
 
 In the scene's environment:
 
-- **Shadow distance** is how far from the camera sharp shadows reach. The engine
+- **Distance** (shadows) is how far from the camera sharp shadows reach. The engine
   draws several shadow pictures: small, sharp ones close to the camera, and
   wider ones around them. On High and Ultra, one more goes three times as far
   with softer shadows. Low has two of them, Medium three.
-- **Shadow detail** is the size of each of these pictures: low, medium or high. A
+- **Resolution** is the size of each of these pictures: low, medium or high. A
   short distance with high detail gives the sharpest shadows. High shows on
   Ultra quality only.
-- **Shadow softness** blurs their edges, and **Shadow strength** makes them
+- **Softness** blurs their edges, and **Strength** makes them
   lighter. Softness above 1 uses wider pictures close by, so shadows stay soft
   there too.
-- **Corner shade** darkens corners and gaps between things, which is called
-  ambient occlusion. **Corner shade reach** is how far away something can be and
-  still darken a place. Zero strength turns it off and saves the work. Grass
+- **Ambient occlusion** darkens corners and gaps between things, where little light
+  gets in. **Occlusion radius** is how far away something can be and still darken a place. Zero strength turns it off and saves the work. Grass
   takes part: it gets darker next to a wall or a crate.
 
-![The same scene without and with shadows and corner shade](https://arealengine.com/img/docs/shade.webp "Shadows and corner shade hold things to the ground.")
+![The same scene without and with shadows and ambient occlusion](https://arealengine.com/img/docs/shade.webp "Shadows and ambient occlusion hold things to the ground.")
 
 Shadows of things that stand still are kept and not drawn anew for every
 picture. They cost next to nothing until the camera has walked on a bit. What
 costs is a sun that moves all the time, and many things that do.
 
-On phones and old computers, use low shadow detail and turn corner shade off.
+On phones and old computers, use low shadow detail and turn ambient occlusion off.
 
 ![All settings of a scene's environment: sky, shadows, surfaces and look](https://arealengine.com/img/docs/environment.webp "Everything on this page that belongs to the scene, in the inspector. It shows when nothing is selected.")
 
@@ -5689,17 +5707,17 @@ give your own scenes that look.
 The room in these pictures is the demo **Quiet room**. Open the folder `games/quiet_room`
 of the source code in the editor to look at all of its settings.
 
-## Light that bounces
+## Bounced light (global illumination)
 
 1. Choose **Create > Light > Bounced light** and put it into the middle of the room.
 2. Set **Size** in meters, a little larger than the room, walls included.
-3. Press **Find out the light**. You can go on working in the meantime.
+3. Press **Bake light**. You can go on working in the meantime.
 
 The engine follows light on its way from surface to surface and remembers what arrives at
 every place. That costs next to nothing while the game runs. The result is a file in the
 folder `light`, which belongs to the project.
 
-![The editor with the room open and the object Bounced light selected](https://arealengine.com/img/docs/bounced-light-editor.webp "The object Bounced light, its settings, and the button that finds out the light.")
+![The editor with the room open and the object Bounced light selected](https://arealengine.com/img/docs/bounced-light-editor.webp "The object Bounced light, its settings, and the button that bakes the light.")
 
 ![The same room twice: with light from the sky alone, and with light that bounces](https://arealengine.com/img/docs/bounced-light.webp "Left without bounced light, right with it.")
 
@@ -5714,30 +5732,30 @@ folder `light`, which belongs to the project.
 For several rooms use one object each. The camera takes the smallest one that it is in.
 Outside, the light of the sky is usually enough.
 
-## Beams in the air
+## Volumetric light
 
-**Light in the air** in the scene's environment shows the sun and lamps in the air itself:
+**Volumetric light** in the scene's environment shows the sun and lamps in the air itself:
 beams through windows and between trees, and a cone below a street lamp. 1 is a dusty
 hall, and 0.2 a clear morning. The beams follow the shadows, so something has to stand in
 the way of the light to part it.
 
-![Beams of light through the windows of a room](https://arealengine.com/img/docs/light-beams.webp "Light in the air, with a few slow particles as dust.")
+![Beams of light through the windows of a room](https://arealengine.com/img/docs/light-beams.webp "Volumetric light, with a few slow particles as dust.")
 
-It needs a sky in the picture and the quality of **Glow**, so it is off on Low.
+It needs a sky in the picture and the quality **Bloom**, so it is off on Low.
 The first eight lamps show in the air.
 
 ## The camera
 
-Under **Look** in the scene's environment:
+Under **Post-processing** in the scene's environment:
 
-- **Lens blur** blurs what is nearer or farther than the sharp things. A little of it goes
+- **Depth of field** (lens blur) blurs what is nearer or farther than the sharp things. A little of it goes
   a long way: 0.1 to 0.3.
-- **Sharp at** is the distance in meters that is sharp. With 0, the camera looks at what is
+- **Focus distance** is the distance in meters that is sharp. With 0, the camera looks at what is
   in the middle of the picture, as a photographer would.
-- **Eye adapts** makes the picture brighter in dark places and darker in the sun, with a
+- **Auto exposure** makes the picture brighter in dark places and darker in the sun, with a
   short delay, as when you come out of a cellar.
 
-![Books, a cup and a bowl on a marble table, with the room behind them out of focus](https://arealengine.com/img/docs/lens-blur.webp "Lens blur pulls the eye to the table.")
+![Books, a cup and a bowl on a marble table, with the room behind them out of focus](https://arealengine.com/img/docs/lens-blur.webp "Depth of field pulls the eye to the table.")
 
 ## What else makes it look real
 
@@ -5757,6 +5775,86 @@ An assistant uses `light_bake`, and `environment_set` with
 `(air_light: 0.8, look: (blur: 0.15, focus: 0.0, adaptation: 0.5))`. From a command line, an
 editor built from source finds out the light of a scene with
 `cargo run --release -p real_editor -- --light games/quiet_room scenes/main.scene.ron`.
+
+---
+
+# Textures
+
+The texture generator draws textures for ground, walls and floors: grass, dirt, sand, snow,
+ice, lava, bricks, stone, planks, tiles and more. You pick a kind, change it until it fits
+your game, and save it. No other program is needed, and the images are yours to use
+in any game.
+
+![Balls with grass, dirt, bricks, ice, lava, planks and other textures](https://arealengine.com/img/docs/texture-kinds.webp "Built-in kinds in the realistic look.")
+
+## Make a texture
+
+1. In the **Assets** tab, choose **Add > New texture…**. You can also select a material and press
+   **Texture generator…** in the Inspector.
+2. Pick a kind on the left and a look on the right.
+3. Change the settings below it. The preview follows while you drag.
+4. Give it a name and press **Save**. If an object is selected, **Put on** saves it and puts
+   it on that object.
+
+![The texture generator with mossy stone blocks on a ball](https://arealengine.com/img/docs/texture-window.webp "Stone blocks with moss in the gaps.")
+
+The preview shows the texture on a ball, repeated side by side (**Tiled**), or as separate
+images (**Maps**). Drag over the ball to turn the light, which shows how deep the
+bumps are. Every texture repeats without a visible seam.
+
+Below the preview are **Variations**: the same settings with another random start (seed).
+Click one that you like better.
+
+## Looks
+
+![The same bricks in every look](https://arealengine.com/img/docs/texture-looks.webp "One kind in every look.")
+
+- **Realistic**: fine detail, as in a photo.
+- **Stylized**: painted, with larger shapes.
+- **Low poly**: flat faces and few colors.
+- **Pixel art**: a small image with hard pixels.
+
+## Settings
+
+- **Density** is how many bricks, stones or planks lie side by side in the image.
+- **Gaps** makes the joints between them wider.
+- **Relief** makes bumps higher, and **Wear** adds cracks, chips and stains.
+- **Gloss** goes from dry to polished or wet.
+- **Emission** is how bright lava shines.
+- Under **Colors**, each kind has three colors with names, such as bricks, other bricks and
+  mortar. **Variation** is how much the color differs from part to part.
+- **Cover** puts moss, snow, dirt, sand, water or plaster on top. Moss grows in the gaps first, snow lies on
+  what is high, water fills what is low, and plaster has fallen off in places.
+- **Resolution** is the size of the images in pixels. **Real width** is how many meters of
+  ground or wall one image covers.
+
+![A cobbled floor, a brick wall, a wooden box, a ball of lava and a block of ice](https://arealengine.com/img/docs/texture-scene.webp "Put on objects, each repeated to its real size.")
+
+**Put on** repeats the texture so that bricks keep their real size on a large wall. You can
+change that yourself with **Repeat** in the material.
+
+## What is saved
+
+| File | What it is |
+| --- | --- |
+| `textures/Bricks.texture.ron` | The settings (recipe), to change it later |
+| `images/Bricks.png` | The color, without light or shadows in it |
+| `images/Bricks_normal.png` | The normal map: which way each bump faces |
+| `images/Bricks_surface.png` | Ambient occlusion in red, roughness in green, metallic in blue |
+| `images/Bricks_height.png` | The height map, for depth close up (parallax). Not for pixel art |
+| `images/Lava_glow.png` | The emission map. Only for lava |
+| `materials/Bricks.material.ron` | A material that uses all of them |
+
+To change a texture, double-click it in the **Assets** tab. All objects with its material
+follow when you save. If you painted over an image in another program, the editor asks
+before it replaces that. Exported games contain the images and the material, not the
+settings.
+
+## With an assistant
+
+An assistant uses `texture_get` to list all kinds and `texture_set` to make or change a
+texture and put it on objects. It gets a picture of the result. Ask for
+"an old brick wall with moss, in pixel art", for example.
 
 ---
 
@@ -6087,7 +6185,7 @@ second screen.
 
 - **Sprite**: a flat screen in the world. **Unlit** keeps it bright at night.
 - **UiPanel**: in the interface, for maps, mirrors and portraits. Corners can be round.
-- **Material**: as **Texture**, or as **Glow texture** for a screen that shines on its own.
+- **Material**: as **Texture**, or as **Emission map** for a screen that shines on its own.
   This also works on things that are not flat.
 
 ## The settings
@@ -6390,7 +6488,7 @@ moves corners takes away the outline.
 | `look` | |
 |---|---|
 | `look.color` | The color, as light: 0.2 looks like a middle gray |
-| `look.alpha` | 0 is see-through. The material's **See-through** says how it is used |
+| `look.alpha` | 0 is see-through. The material's **Transparency** says how it is used |
 | `look.normal` | Where the surface faces, for the light. `bumped(at, direction)` adds a normal map or your own bumps |
 | `look.metal`, `look.roughness` | From 0 to 1 |
 | `look.shade` | 0 where nothing from around gets in, such as deep inside a hole |
@@ -6485,8 +6583,8 @@ All of these are in `games/custom_shaders/shaders`.
 
 ### A liquid that shows a number
 
-`liquid.wgsl` cuts a closed mesh off at a level. **See-through** is **Holes** with
-**Holes below** at 0.5, and **Show both sides** is on. Where the front is cut away, one sees the inside
+`liquid.wgsl` cuts a closed mesh off at a level. **Transparency** is **Cutout** with
+**Alpha cutoff** at 0.5, and **Double-sided** is on. Where the front is cut away, one sees the inside
 of the back. It is painted like the surface of the liquid:
 
 ```wgsl

@@ -4,6 +4,7 @@ website/img/docs and website/clips/docs.
 Needs ffmpeg and Pillow. What is in them is set up in
 crates/real_editor/src/pictures/docs.rs. Afterwards, run
 node website/tools/update.mjs."""
+import os
 import shutil
 import subprocess
 import sys
@@ -17,6 +18,8 @@ images = root / "website/img/docs"
 clips = root / "website/clips/docs"
 previews = root / "crates/real_editor/previews"
 font = root / "website/tools/fonts/Ubuntu-Medium.ttf"
+# Builds may go to another folder.
+target = Path(os.environ.get("CARGO_TARGET_DIR", root / "target"))
 
 # Picture: (where it is taken, the part of it to show or None for all). Several
 # parts stand next to each other, for long lists.
@@ -173,11 +176,11 @@ def take(guide):
         if guide == "library":
             # Needs a copy of the repository A-Real-Engine-Assets next to this one.
             shop = next(up / "a-real-engine-assets" for up in root.parents if (up / "a-real-engine-assets").is_dir())
-            run = [root / "target/release/real_editor", "--shot", folder, f"library-camp {shop}"]
+            run = [target / "release/real_editor", "--shot", folder, f"library-camp {shop}"]
             subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             library(Path(folder))
             return
-        run = [root / "target/release" / editor, "--shot", folder, f"docs {guide}"]
+        run = [target / "release" / editor, "--shot", folder, f"docs {guide}"]
         subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         taken = Path(folder) / guide
         for name, (file, part) in PICTURES[guide].items():
@@ -193,12 +196,12 @@ def take(guide):
             save(picture, name)
         if guide == "walking":
             subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_demos", "--example", "walkers"], cwd=root, check=True)
-            run = [root / "target/release/examples/walkers", "--shot", taken / "crowd", "960x540", "stylized", "film"]
+            run = [target / "release/examples/walkers", "--shot", taken / "crowd", "960x540", "stylized", "film"]
             subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for name in CLIPS.get(guide, {}):
             film(guide, name, taken)
         if guide == "rust":
-            run = [root / "target/release/examples/guide_pictures", "--shot", folder, "1600x900"]
+            run = [target / "release/examples/guide_pictures", "--shot", folder, "1600x900"]
             subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             for name in ("marble", "lighthouse"):
                 save(Image.open(Path(folder) / f"{name}.png"), name)
@@ -209,10 +212,10 @@ def take(guide):
             grid("games-2d", 4, [(label, previews / f"{file}.jpg") for label, file in GAMES_2D])
             grid("cameras", 3, [(label, previews / f"{file}.jpg") for label, file in CAMERAS])
         if guide == "interface":
-            run = [root / "target/release/examples/interface_parts", "--tour", folder, "1280x720"]
+            run = [target / "release/examples/interface_parts", "--tour", folder, "1280x720"]
             subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             grid("themes", 2, [(name, Path(folder) / ("settings-0.png" if name == "Midnight" else f"{name}-{page}.png".lower())) for name, page in THEMES], (800, 450))
-            subprocess.run([root / "target/release/real_editor", "--shot", folder, "parts"], cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.run([target / "release/real_editor", "--shot", folder, "parts"], cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             save(Image.open(Path(folder) / "all-1600.png"), "parts")
         if guide == "2d":
             save(Image.open(taken / "maps.png"), "maps-2d")
@@ -224,7 +227,7 @@ def take(guide):
         if guide == "landscape":
             grid("looks", 3, [(name, taken / f"look-{name}.png") for name in LOOKS])
             grid("skies", 3, [(name, taken / f"sky-{name}.png") for name in SKIES])
-            grid("shade", 2, [("Without shadows and corner shade", taken / "shade-without.png"), ("With both", taken / "shade-with.png")], (800, 450))
+            grid("shade", 2, [("Without shadows and ambient occlusion", taken / "shade-without.png"), ("With both", taken / "shade-with.png")], (800, 450))
     return guide
 
 
@@ -232,7 +235,7 @@ def melting():
     """The quarry of Meltdown and its weapons."""
     subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_demos", "--example", "meltdown"], cwd=root, check=True)
     with tempfile.TemporaryDirectory() as folder:
-        run = [root / "target/release/examples/meltdown", "--shot", folder, "1600x900", "stylized", "plain"]
+        run = [target / "release/examples/meltdown", "--shot", folder, "1600x900", "stylized", "plain"]
         subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         taken = Path(folder)
         save(Image.open(taken / "1-quarry.png"), "melt-quarry")
@@ -250,11 +253,38 @@ def digging():
     """The cliffs of Gem digger."""
     subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_demos", "--example", "gem_digger"], cwd=root, check=True)
     with tempfile.TemporaryDirectory() as folder:
-        run = [root / "target/release/examples/gem_digger", "--shot", folder, "1600x900", "stylized", "plain"]
+        run = [target / "release/examples/gem_digger", "--shot", folder, "1600x900", "stylized", "plain"]
         subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         save(Image.open(Path(folder) / "river.png"), "terrain")
         save(Image.open(Path(folder) / "digging.png"), "digging")
     return "digging"
+
+
+def textures():
+    """The texture generator, and what it draws."""
+    subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_textures", "--example", "balls"], cwd=root, check=True)
+    with tempfile.TemporaryDirectory() as folder:
+        taken = Path(folder)
+        for more in ([], ["Bricks"]):
+            subprocess.run([target / "release/examples/balls", folder, *more], cwd=root, check=True, stdout=subprocess.DEVNULL)
+        kinds = Image.open(taken / "Realistic.png").convert("RGB")
+        save(kinds, "texture-kinds")
+        # For the front page.
+        # With room around it, as its edge is torn there.
+        half = kinds.crop((0, 0, kinds.width, kinds.height // 2))
+        wide = Image.new("RGB", (half.width + 120, half.height + 80), kinds.getpixel((0, 0)))
+        wide.paste(half, (60, 40))
+        wide.save(images.parent / "textures.webp", quality=84, method=6)
+        looks = [("Realistic", "Realistic"), ("Stylized", "Stylized"), ("Low poly", "LowPoly"), ("Pixel art", "PixelArt")]
+        for _, look in looks:
+            # The ball stands behind the images.
+            sheet = Image.open(taken / f"Bricks-{look}.png")
+            sheet.crop((sheet.width - 512, 0, sheet.width, 512)).save(taken / f"ball-{look}.png")
+        grid("texture-looks", 4, [(label, taken / f"ball-{look}.png") for label, look in looks], (400, 400))
+        subprocess.run([target / "release/real_editor", "--shot", folder, "textures"], cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        save(Image.open(taken / "03-stone-moss.png"), "texture-window")
+        save(Image.open(taken / "14-scene.png"), "texture-scene")
+    return "textures"
 
 
 def demos():
@@ -268,13 +298,13 @@ def demos():
     subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_demos", *names], cwd=root, check=True)
     with tempfile.TemporaryDirectory() as folder:
         for example, pictures in wanted.items():
-            run = [root / "target/release/examples" / example, "--shot", folder, "1600x900"]
+            run = [target / "release/examples" / example, "--shot", folder, "1600x900"]
             subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             for taken, name in pictures.items():
                 save(Image.open(Path(folder) / f"{taken}.png"), name)
-        subprocess.run([root / "target/release/real_editor", "--shot", folder, "paths"], cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run([target / "release/real_editor", "--shot", folder, "paths"], cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         save(Image.open(Path(folder) / "2-points.png"), "path-points")
-        subprocess.run([root / "target/release/real_editor", "--shot", folder, "ground large"], cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run([target / "release/real_editor", "--shot", folder, "ground large"], cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         shaped = sorted(Path(folder).glob("*-4-dig.png"), key=lambda path: int(path.name.split("-")[0]))
         save(Image.open(shaped[0]), "shape-ground")
     return "demos"
@@ -292,17 +322,17 @@ def views():
     for example, pictures in wanted.items():
         for view, name in pictures.items():
             with tempfile.TemporaryDirectory() as folder:
-                run = [root / "target/release/examples" / example, "--shot", folder, "1600x900", view]
+                run = [target / "release/examples" / example, "--shot", folder, "1600x900", view]
                 subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 save(Image.open(Path(folder) / f"{view}.png"), name)
     subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_paths", "--example", "paths"], cwd=root, check=True)
     with tempfile.TemporaryDirectory() as folder:
-        run = [root / "target/release/examples/paths", "--shot", folder, "1600x900"]
+        run = [target / "release/examples/paths", "--shot", folder, "1600x900"]
         subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         grid("paths", 2, [("Stylized", Path(folder) / "all.png"), ("Low poly", Path(folder) / "all_low_poly.png")], (960, 540))
     subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_vehicles", "--example", "vehicles"], cwd=root, check=True)
     with tempfile.TemporaryDirectory() as folder:
-        run = [root / "target/release/examples/vehicles", "--shot", folder, ",".join(["all", *(view.split("_")[0] for _, view in PLANES)])]
+        run = [target / "release/examples/vehicles", "--shot", folder, ",".join(["all", *(view.split("_")[0] for _, view in PLANES)])]
         subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         # For the front page.
         save(Image.open(Path(folder) / "all.png").convert("RGB").crop((150, 60, 1430, 860)), "garage")
@@ -310,12 +340,12 @@ def views():
         grid("airplanes", 2, [(label, Path(folder) / f"{view}.png") for label, view in PLANES], (960, 540))
     subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_demos", "--example", "plants"], cwd=root, check=True)
     with tempfile.TemporaryDirectory() as folder:
-        run = [root / "target/release/examples/plants", "--shot", folder, "1600x900"]
+        run = [target / "release/examples/plants", "--shot", folder, "1600x900"]
         subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         save(Image.open(Path(folder) / "garden.png"), "plants")
     subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_runtime", "--example", "footsteps"], cwd=root, check=True)
     with tempfile.TemporaryDirectory() as folder:
-        run = [root / "target/release/examples/footsteps", "--shot", folder]
+        run = [target / "release/examples/footsteps", "--shot", folder]
         subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         save(Image.open(Path(folder) / "walking.png"), "footsteps")
     return "views"
@@ -325,13 +355,13 @@ images.mkdir(parents=True, exist_ok=True)
 clips.mkdir(parents=True, exist_ok=True)
 if not shutil.which("ffmpeg"):
     sys.exit("ffmpeg is missing")
-wanted = sys.argv[1:] or [*PICTURES, "views", "demos", "melting", "digging"]
+wanted = sys.argv[1:] or [*PICTURES, "views", "demos", "melting", "digging", "textures"]
 if not {"melting", "digging"}.issuperset(wanted):
     subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_editor"], cwd=root, check=True)
 if "rust" in wanted:
     games = ["-p", "lighthouse", "--example", "editor", "-p", "real_demos", "--example", "guide_pictures"]
     subprocess.run(["cargo", "build", "--release", "-q", *games], cwd=root, check=True)
 # One game at a time, so that the computer stays usable.
-apart = {"views": views, "demos": demos, "melting": melting, "digging": digging}
+apart = {"views": views, "demos": demos, "melting": melting, "digging": digging, "textures": textures}
 for name in wanted:
     print("done:", apart[name]() if name in apart else take(name), flush=True)

@@ -168,7 +168,7 @@ Saves an object with everything inside it as a prefab file, and makes the object
 
 ## model_save
 
-Writes a thing or figure that is made from numbers (an object with a Prop or a Figure) as a .glb file into the project's models, with its simple shapes for the low-poly look beside it as name_low.glb. A lid or door is a part of its own in it, and a figure has its bones and movements. For people who want the file, for other programs or to change it by hand. A game does not need it: the numbers are smaller, and scripts can change them. The object stays as it is.
+Writes a built-in thing or figure (an object with a Prop or a Figure) as a .glb file into the project's models, with its simple shapes for the low-poly look beside it as name_low.glb. A lid or door is a part of its own in it, and a figure has its bones and movements. For people who want the file, for other programs or to change it by hand. A game does not need it: the numbers are smaller, and scripts can change them. The object stays as it is.
 
 - `name`: The name of the file, without folder and ending. The object's name if left out.
 - `object`, needed: An object of the scene: its number from scene_objects, or its name if only one object has it.
@@ -551,6 +551,25 @@ Takes the pictures of a sprite again, for example after its model or prefab chan
 
 - `replace`: Also replace images that somebody painted on. Only if the user agrees.
 - `sprite`
+
+## texture_get
+
+Textures of the texture generator. Without a name, lists those of the project, and all kinds, looks and covers there are. With a name, shows its recipe with all values, its images and its material.
+
+- `texture`: Such as Old wall, or textures/Old wall.texture.ron.
+
+## texture_set
+
+Draws a texture that repeats without a seam (grass, bricks, dirt, snow, ice, lava, planks and more), or changes one. No image model and no internet are needed. Writes images/<name>.png with its normal map, surface map (ambient occlusion, roughness, metallic), height map and, for lava, emission map, and materials/<name>.material.ron that uses them. Answers with a picture of it. With `object`, also puts the material on that object, repeated to fit its size. The same recipe always gives the same images. Look at the picture and adjust: colors, density, wear, a cover such as moss or snow.
+
+- `change`: Only the fields to change. All of them: (seed: 1 for another variation, size: 1024 pixels (pixel art: 16 to 128), across: 4 parts side by side, meters: 1.2 for how wide the image is in the world, variety: 0.0 to 1.0 of different colors, gaps: 0.0 to 1.0, relief: 0.0 to 3.0 for how high it is, wear: 0.0 to 1.0, polish: -1.0 dry to 1.0 wet, glow: 1.0 for lava, cover_amount: 0.0 to 1.0, cover_color: Some((0.3, 0.4, 0.2))).
+- `colors`: Up to three colors such as #a0522d, in the order that texture_get lists for the kind. null leaves one as it is.
+- `cover`: What lies on top of it. One of: Nothing, Moss, Snow, Dirt, Sand, Water, Plaster.
+- `kind`: What it shows, such as Bricks, Grass, Cracked earth or Roof tiles. texture_get lists them. A new texture needs this. Another kind starts again with its usual values.
+- `look`: Stylized if left out. Choose what fits the game. One of: Realistic, Stylized, Low poly, Pixel art.
+- `object`: Also put its material on this object of the scene, by its number or name.
+- `replace`: Also replace images of the same name that somebody painted on. Only if the user agrees.
+- `texture`, needed: The name of the texture. A new one is made if there is none.
 
 ## animation_get
 

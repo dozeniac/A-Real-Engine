@@ -489,6 +489,10 @@ not in the world. They have no `position` of the world.
 - For a cartoon look, give things copies of `toon`, "toon smooth", "toon bands",
   "toon dots" or "toon hatching" in their own colors, and plants `toon: true`.
   The field `outline` draws a line around things, also with ordinary materials.
+- `texture_set` draws textures for ground, walls and floors (grass, dirt, sand, snow, ice, lava, bricks, stone, planks,
+  tiles and more) with normal, surface and height maps and a material, and puts them on an `object`. `texture_get`
+  lists the kinds, looks (Realistic, Stylized, LowPoly, PixelArt) and covers (moss, snow, plaster and so on). Use the
+  look of the game, look at the picture it returns, and change the recipe instead of painting over the images.
 - An object gets a material through `MeshRenderer`, field `material`, with
   the file name, such as `materials/rock.material.ron`.
 - Images on models are compressed on the graphics card, in a quarter of the memory.

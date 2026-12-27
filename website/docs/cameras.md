@@ -24,7 +24,7 @@ second screen.
 
 - **Sprite**: a flat screen in the world. **Unlit** keeps it bright at night.
 - **UiPanel**: in the interface, for maps, mirrors and portraits. Corners can be round.
-- **Material**: as **Texture**, or as **Glow texture** for a screen that shines on its own.
+- **Material**: as **Texture**, or as **Emission map** for a screen that shines on its own.
   This also works on things that are not flat.
 
 ## The settings

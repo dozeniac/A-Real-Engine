@@ -1,0 +1,14 @@
+[package]
+name = "real_textures"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Grass, bricks, snow, lava and other textures from sliders in the editor, for Real Engine"
+
+[dependencies]
+real_engine.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+image.workspace = true
+ron.workspace = true

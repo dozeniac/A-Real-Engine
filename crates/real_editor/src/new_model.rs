@@ -188,7 +188,7 @@ fn ways(ui: &mut Ui, workspace: &mut Workspace, narrow: bool) {
                 icons::SQUARES_FOUR,
                 "Built in",
                 "Built in",
-                "Things that the engine makes from numbers. They are there at once",
+                "Things that come with the engine. They are there at once, and you change them in the Inspector",
             ),
             (
                 Way::Assistant,

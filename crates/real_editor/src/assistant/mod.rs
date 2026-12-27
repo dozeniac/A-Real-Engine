@@ -19,6 +19,7 @@ mod sight;
 mod speed;
 mod sprites;
 mod terrain;
+mod textures;
 mod tiles;
 mod tools;
 mod walking;

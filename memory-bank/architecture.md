@@ -19,6 +19,7 @@
 | `real_melt` | Things that melt: heat in a small grid, the meshes of craters and holes |
 | `real_ui` | Text, layout and input of game interfaces; writes `Overlay` every frame |
 | `real_sprites` | Turns 3D models into pictures: photos, normal maps, pixel art. Not on the web |
+| `real_textures` | Texture generator: images that repeat without a seam, from a recipe. Only the editor uses it |
 | `real_runtime` | Project folders and their files; plays a project |
 | `real_editor` | The editor. Desktop only, empty on the web |
 | `real_demos` | Small games that show and test the engine; uses all crates |
@@ -217,6 +218,11 @@ follows, not the object. `real_sprites::source` loads such a prefab with all it
 names and leaves out what no picture shows: new components of that kind go into
 its list `LEFT_OUT`. An export leaves out what only recipes use
 (`sprites/export.rs`).
+
+Textures: a `TextureRecipe` (`real_textures`) is the file `textures/x.texture.ron`, which games never load. A kind
+(`kinds/`) paints on a `Canvas` with noise that repeats, `cover.rs` lays moss or snow on it, and `looks.rs` turns it into
+low poly or pixel art. `real_editor::textures::worker` draws on a thread: a small preview at once, then a sharper one.
+Saving writes the images and a material (`textures/files.rs`); fingerprints tell whether somebody painted on them.
 
 Models from parts: `real_props::recipe` turns a list of shapes with measurements
 into a model and its low-poly version, with cut-outs (`cut.rs`), without hidden

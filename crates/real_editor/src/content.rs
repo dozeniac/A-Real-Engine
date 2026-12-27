@@ -12,11 +12,12 @@ use crate::theme::*;
 use crate::widgets::{self, Tool};
 use crate::workspace::{file_label, Action, Dialog, Next, Workspace};
 
-const FOLDERS: [(AssetKind, &str); 14] = [
+const FOLDERS: [(AssetKind, &str); 15] = [
     (AssetKind::Scene, "Scenes"),
     (AssetKind::Prefab, "Prefabs"),
     (AssetKind::Model, "Models"),
     (AssetKind::Material, "Materials"),
+    (AssetKind::Texture, "Textures"),
     (AssetKind::Image, "Images"),
     (AssetKind::Sprite, "Sprites"),
     (AssetKind::Sound, "Sounds"),
@@ -80,6 +81,7 @@ fn kind_name(kind: AssetKind) -> &'static str {
         AssetKind::Tilemap => "Tilemap",
         AssetKind::Tileset => "Tileset",
         AssetKind::Sprite => "Sprite from a 3D object",
+        AssetKind::Texture => "Texture",
     }
 }
 
@@ -133,6 +135,10 @@ impl Workspace {
             if widgets::entry(ui, material, PINK, "New material") {
                 self.new_material(None);
                 self.open_folder_of(AssetKind::Material);
+            }
+            let texture = icons::of_asset(AssetKind::Texture);
+            if widgets::entry(ui, texture, APRICOT, "New texture…") {
+                self.open_texture(None);
             }
             let sprite = icons::of_asset(AssetKind::Sprite);
             if widgets::entry(ui, sprite, LIME, "Turn something into 2D…") {
@@ -262,6 +268,11 @@ impl Workspace {
                     "No tilesets yet. Right-click an image with tiles and choose Make a tileset."
                         .into()
                 }
+                (true, Some(AssetKind::Texture)) => {
+                    "No textures from the generator yet. Make grass, bricks, snow and others with \
+                     Add."
+                        .into()
+                }
                 (true, Some(AssetKind::Sprite)) => {
                     "No sprites from 3D objects yet. Make one with Add, or right-click a model, a \
                      prefab or an object of the scene."
@@ -360,6 +371,7 @@ impl Workspace {
             AssetKind::Scene | AssetKind::Script => "\nDouble-click opens it",
             AssetKind::Model => "\nDrag it into the scene",
             AssetKind::Prefab => "\nDrag it into the scene, or double-click to change it",
+            AssetKind::Texture => "\nDrag it onto an object, or double-click to change it",
             AssetKind::Sprite => "\nDouble-click changes it. Drag it into the scene",
             AssetKind::Shader => "\nDrag it onto an object. Double-click opens it",
             AssetKind::Material => "\nDrag it onto an object, or click to change it",
@@ -388,6 +400,7 @@ impl Workspace {
             AssetKind::Script | AssetKind::Shader => self.open_script(name),
             AssetKind::Prefab => self.run(Action::EditPrefab(name.into())),
             AssetKind::Sprite => self.open_sprite(Some(name)),
+            AssetKind::Texture => self.open_texture(Some(name)),
             AssetKind::Tileset => self.open_tileset(name),
             _ => {}
         }
@@ -406,6 +419,12 @@ impl Workspace {
         match kind {
             AssetKind::Model if widgets::entry(ui, sprite, LIME, "Turn into 2D…") => {
                 self.sprite_from(name);
+            }
+            AssetKind::Texture => {
+                let texture = icons::of_asset(AssetKind::Texture);
+                if widgets::entry(ui, texture, APRICOT, "Change…") {
+                    self.open_texture(Some(name));
+                }
             }
             AssetKind::Sprite => {
                 if widgets::entry(ui, sprite, LIME, "Change…") {
@@ -454,6 +473,14 @@ impl Workspace {
             self.spots.push(("clean up".into(), entry.rect));
             if entry.clicked() {
                 self.open_clean_up(crate::clean::Target::File(name.into()));
+            }
+        }
+        if matches!(kind, AssetKind::Material | AssetKind::Image) {
+            if let Some(file) = self.texture_behind(name) {
+                let texture = icons::of_asset(AssetKind::Texture);
+                if widgets::entry(ui, texture, APRICOT, "Change its texture…") {
+                    self.open_texture(Some(&file));
+                }
             }
         }
         let changes = kind == AssetKind::Material;

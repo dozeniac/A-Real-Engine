@@ -28,8 +28,9 @@
 - [Things and figures](https://arealengine.com/docs/objects.md): Crates, chests, doors, rocks, people and a crab that are built in, with their settings.
 - [2D games](https://arealengine.com/docs/2d.md): Depth, lights and shadows for flat pictures, and one game smooth or as pixel art.
 - [Animation](https://arealengine.com/docs/animation.md): How characters and sprites move, and how rules switch between animations.
-- [Landscapes](https://arealengine.com/docs/landscape.md): Water, snow, grass and ground, mirror images, looks, shadows and quality.
+- [Landscapes](https://arealengine.com/docs/landscape.md): Water, snow, grass and ground, reflections, looks, shadows and quality.
 - [Realistic light](https://arealengine.com/docs/realistic-light.md): Light that bounces off walls, beams through windows, and a camera like a real one.
+- [Textures](https://arealengine.com/docs/textures.md): Make textures for ground, walls and floors in the editor, realistic, stylized, low poly or pixel art.
 - [Ground to dig in](https://arealengine.com/docs/terrain.md): Ground with caves, tunnels and arches that players can dig in while the game runs.
 - [Rock that melts](https://arealengine.com/docs/melting.md): Rock that glows, runs down and gets real holes, and ready-made weapons that do it.
 - [Cameras for screens and maps](https://arealengine.com/docs/cameras.md): Cameras that draw into images, for screens, maps, mirrors and portraits, and layers that say who sees what.

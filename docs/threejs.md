@@ -123,7 +123,7 @@ material.onBeforeCompile = (shader) => {
 };
 ```
 
-A changed material keeps the light, shadows, fog and mirror images of the engine. As
+A changed material keeps the light, shadows, fog and reflections of the engine. As
 usual with three.js, its shadow stays that of the shape itself. Give the object any
 `customDepthMaterial`, and its shadow follows what the shader moves and cuts away; with
 `alphaTest` or `clippingPlanes` it always does. The pieces have the names that

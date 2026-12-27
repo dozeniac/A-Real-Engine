@@ -10,7 +10,7 @@ Released on 2026-12-25.
 
 - Scripts without code: connect nodes with the mouse. An AI can write them as Markdown, and the editor makes the nodes
 - Tilemaps: paint 2D levels with tiles that choose their own edges. Colliders and light come with them
-- Things and figures from numbers: crates, doors, rocks, people and more, with sliders for their size and look
+- Built-in things and figures: crates, doors, rocks, people and more, with sliders in the Inspector for their size and look
 - Platforms have a topping to choose: grass, snow, sand, moss, planks, ice, lava and more
 - "Turn into 2D" makes a sprite or pixel art from any object, also from all sides and with its animation
 - "Clean up" removes faces that nobody can see, joins corners and saves draw calls

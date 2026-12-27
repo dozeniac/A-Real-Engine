@@ -217,7 +217,7 @@ pub(super) fn save_model(context: &mut Context, arguments: &Value) -> Answer {
     let low = name.replace(".glb", "_low.glb");
     done(format!(
         "Saved {name}, and {low} for the low-poly look. Place it with objects_create and prefab \
-         \"{name}\". {} still uses its numbers.",
+         \"{name}\". {} still uses the built-in one.",
         label(workspace, id)
     ))
 }
@@ -387,7 +387,7 @@ pub(super) fn replace(context: &mut Context, arguments: &Value) -> Answer {
         let node = workspace.document.get(id).ok_or("it is gone")?;
         if !crate::workspace::can_be_replaced(node) {
             return Err(format!(
-                "Nothing was changed. {} is not made from a prefab, a model or numbers. \
+                "Nothing was changed. {} is not made from a prefab or a model, and is no built-in thing. \
                  scene_objects shows `from …` behind those from prefabs and models.",
                 label(workspace, id)
             ));

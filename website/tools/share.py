@@ -113,6 +113,7 @@ GUIDES = {
     "animation": ("Animation", "clips/docs/movements", (0.205, 0.02, 0.81)),
     "landscape": ("Landscapes", "clips/skies", (0.1, 0.0, 0.516)),
     "realistic-light": ("Realistic light", "img/docs/quiet-room", (0.35, 0.05, 0.95)),
+    "textures": ("Textures", "img/docs/texture-scene", (0.1, 0.0, 0.8)),
     "terrain": ("Ground to dig in", "img/docs/terrain", (0.02, 0.0, 0.62)),
     "melting": ("Rock that melts", "img/docs/melt-beam", (0.1, 0.0, 0.7)),
     "cameras": ("Cameras for screens and maps", "clips/docs/race", (0.1, 0.0, 0.8)),

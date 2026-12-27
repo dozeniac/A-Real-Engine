@@ -155,7 +155,7 @@ impl Workspace {
                 "Finds out how light bounces off everything that stands still. Do it again \
                  after you moved things or changed lights",
             );
-            let button = button.text("Find out the light").color(APRICOT).raised();
+            let button = button.text("Bake light").color(APRICOT).raised();
             let button = button.show(ui);
             self.spots.push(("find out light".into(), button.rect));
             if button.clicked() {

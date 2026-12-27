@@ -19,6 +19,10 @@ Website: https://arealengine.com. Code: https://github.com/sysoutch/A-Real-Engin
 - Say in simple words what was checked and what was not.
 - Never mention detailed amounts of anything on the website, in clips or in release notes, such as "19 weapons" or "23 maps".
   Say what there is without counting it.
+- Never say that something is "made from numbers" in the editor, the guides, the website, clips or release notes. It confuses.
+  Say where one does it: "in the Inspector", "from a script", "with sliders in the editor", or just "built in".
+- Readers are both beginners and developers. Use the real terms (procedural, normal map, ambient occlusion, global illumination,
+  volumetric light, depth of field, draw call) and explain them once in a few plain words. No invented names for things that have one.
 - Never compare with other engines, such as "Like in Unity", in the editor, the guides, the website, clips or release notes.
   No page about another engine, and no code that runs scripts of one.
 - Commit finished work locally. Never push, publish or deploy without being asked.
@@ -90,6 +94,8 @@ cargo fmt --check
   `cargo run -p real_editor -- --shot <folder> tiles`, and `"tiles narrow"`, `"tiles small"`,
   `"tiles large"` for other windows. `"tiles preset"` plays the 2D jump and run in both styles.
   Speed of a map of 1000 by 1000: `cargo run -p real_tiles --example level -- --time`.
+- The texture generator: `cargo run -p real_editor -- --shot <folder> textures` for the window in all states and sizes. All kinds in all looks on balls:
+  `cargo run --release -p real_textures --example balls -- <folder> [kind]`. Pictures of its guide: `docs_pictures.py textures`.
 - Objects that become sprites: `cargo run -p real_editor -- --shot <folder> flat` (menus, window, sides, palettes, put in
   their place, and all of them under a moving lamp), and `sprites` for the states of the window.
 - The asset library lies in the repository A-Real-Engine-Assets next to this one. `python games/tools/library/build.py <its folder>` writes our entries,

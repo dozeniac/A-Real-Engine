@@ -871,7 +871,8 @@ pub fn material(ui: &mut Ui, file: &mut MaterialFile, images: &[String]) {
         }
         match file.surface {
             Surface::Lit | Surface::Toon | Surface::Melt => {
-                name(ui, "Glow");
+                name(ui, "Emission")
+                    .on_hover_text("The color that shines by itself, and how strongly");
                 let strength = file.emissive.max_element().max(1.0);
                 let mut color = (file.emissive / strength).to_array();
                 let mut shown = strength;
@@ -1073,30 +1074,30 @@ pub fn material(ui: &mut Ui, file: &mut MaterialFile, images: &[String]) {
                     &mut file.texture,
                 ),
                 (
-                    "Bump texture",
-                    "A normal map: small bumps, as directions with green pointing up",
+                    "Normal map",
+                    "Small bumps that catch the light, saved as directions, with green pointing up (OpenGL)",
                     &mut file.normal_texture,
                 ),
                 (
-                    "Surface texture",
-                    "Shading in red, roughness in green, metal in blue",
+                    "Surface map",
+                    "Three in one: ambient occlusion in red, roughness in green, metallic in blue",
                     &mut file.surface_texture,
                 ),
                 (
-                    "Height texture",
-                    "White is high. Close up it looks deep, and it makes the bumps too when there is no bump texture",
+                    "Height map",
+                    "White is high. Gives depth close up (parallax), and it makes the bumps too when there is no normal map",
                     &mut file.height_texture,
                 ),
                 (
-                    "Glow texture",
-                    "Multiplied with the glow",
+                    "Emission map",
+                    "Where it shines, multiplied with the emission color",
                     &mut file.emissive_texture,
                 ),
             ] {
                 // A shader file has its own images in that place.
                 let used = match name {
-                    "Surface texture" => file.surface == Surface::Lit,
-                    "Height texture" => file.surface == Surface::Lit && file.shader.is_none(),
+                    "Surface map" => file.surface == Surface::Lit,
+                    "Height map" => file.surface == Surface::Lit && file.shader.is_none(),
                     _ => true,
                 };
                 if !used {
@@ -1106,15 +1107,38 @@ pub fn material(ui: &mut Ui, file: &mut MaterialFile, images: &[String]) {
                 texture_field(ui, name, images, texture);
                 ui.end_row();
             }
+            let images = [
+                &file.texture,
+                &file.normal_texture,
+                &file.surface_texture,
+                &file.height_texture,
+                &file.emissive_texture,
+            ];
+            if images.into_iter().any(Option::is_some) {
+                name(ui, "Repeat").on_hover_text(
+                    "How often the images are repeated across and down the object (tiling)",
+                );
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 4.0;
+                    let room = (ui.available_width() - 4.0) * 0.5;
+                    for part in [&mut file.repeat.x, &mut file.repeat.y] {
+                        let field = DragValue::new(part).speed(0.05).max_decimals(2);
+                        let size = egui::vec2(room.min(84.0), ui.spacing().interact_size.y);
+                        ui.add_sized(size, field.suffix("×"));
+                    }
+                });
+                ui.end_row();
+            }
             if file.surface == Surface::Lit
                 && file.height_texture.is_some()
                 && file.shader.is_none()
             {
-                name(ui, "Depth").on_hover_text("How far black lies below the surface, in meters");
+                name(ui, "Height depth")
+                    .on_hover_text("How far black lies below the surface, in meters");
                 ui.add(slider(&mut file.extra.y, 0.0..=0.3).max_decimals(3));
                 ui.end_row();
             } else if file.surface == Surface::Lit && file.shader.is_none() {
-                name(ui, "Light through").on_hover_text(
+                name(ui, "Translucency").on_hover_text(
                     "How much light comes through from behind, as with curtains and leaves",
                 );
                 ui.add(slider(&mut file.extra.y, 0.0..=1.0).max_decimals(2));
@@ -1142,19 +1166,24 @@ pub fn material(ui: &mut Ui, file: &mut MaterialFile, images: &[String]) {
                 file.emissive = Vec3::ONE;
             }
 
-            name(ui, "See-through");
+            name(ui, "Transparency")
+                .on_hover_text("What the alpha of the color and the texture does");
             ui.horizontal(|ui| {
                 for (option, name, help) in [
-                    (Transparency::None, "No", "Ignores alpha"),
+                    (
+                        Transparency::None,
+                        "Opaque",
+                        "Not see-through: ignores alpha",
+                    ),
                     (
                         Transparency::Cutout(0.5),
-                        "Holes",
+                        "Cutout",
                         "Holes where alpha is low, for leaves and fences",
                     ),
                     (
                         Transparency::Blend,
-                        "Glass",
-                        "Alpha of the color and texture",
+                        "Blend",
+                        "See-through like glass, as much as alpha says",
                     ),
                 ] {
                     let kind = std::mem::discriminant::<Transparency>;
@@ -1167,13 +1196,14 @@ pub fn material(ui: &mut Ui, file: &mut MaterialFile, images: &[String]) {
             });
             ui.end_row();
             if let Transparency::Cutout(limit) = &mut file.transparency {
-                name(ui, "Holes below")
+                name(ui, "Alpha cutoff")
                     .on_hover_text("Where alpha is lower than this, there is a hole");
                 number(ui, DragValue::new(limit).range(0.0..=1.0).speed(0.01));
                 ui.end_row();
             }
             if file.surface == Surface::Lit {
-                name(ui, "Ignore light");
+                name(ui, "Unlit")
+                    .on_hover_text("Ignores light and shadow, and always shows its own color");
                 widgets::check(ui, &mut file.unlit);
                 ui.end_row();
             }
@@ -1201,7 +1231,8 @@ pub fn material(ui: &mut Ui, file: &mut MaterialFile, images: &[String]) {
             file.surface,
             Surface::Lit | Surface::SnowIce | Surface::Ground | Surface::Toon | Surface::Rock
         ) {
-            name(ui, "Show both sides");
+            name(ui, "Double-sided")
+                .on_hover_text("Shows the back of its faces too, for leaves, flags and paper");
             widgets::check(ui, &mut file.double_sided);
             ui.end_row();
             name(ui, "Always in front")
@@ -1304,7 +1335,7 @@ type Slide<'a> = (&'a str, &'a str, &'a mut f32, f32, f32);
 
 /// A slider that leaves values outside its range alone until somebody moves it: looking
 /// at something must not change it.
-fn slider<Number: egui::emath::Numeric>(
+pub fn slider<Number: egui::emath::Numeric>(
     number: &mut Number,
     range: std::ops::RangeInclusive<Number>,
 ) -> egui::Slider<'_> {
@@ -1333,7 +1364,7 @@ pub fn environment(
     let mut picked = None;
     part(ui, "Sky", icons::CLOUD_SUN, BLUE, |ui| {
         grid(ui, "sky", |ui| {
-            name(ui, "Ready-made sky").on_hover_text(
+            name(ui, "Sky preset").on_hover_text(
                 "Sets the colors, clouds and light from the sky, and turns the sun of the scene to suit. Adjust it below",
             );
             let chosen = SkyPreset::ALL
@@ -1357,11 +1388,11 @@ pub fn environment(
             sliders(
                 ui,
                 [
-                    ("Light from the sky", "", &mut environment.ambient, 0.0, 3.0),
-                    ("Fog", "", &mut environment.fog_density, 0.0, 0.2),
+                    ("Ambient light", "Light from the sky that reaches everything, also in the shade", &mut environment.ambient, 0.0, 3.0),
+                    ("Fog density", "How quickly things fade into the color of the horizon", &mut environment.fog_density, 0.0, 0.2),
                     (
-                        "Light in the air",
-                        "Beams of the sun and of lamps, as in a dusty hall. Zero for clear air",
+                        "Volumetric light",
+                        "Beams of the sun and of lamps that show in the air, as in a dusty hall. Zero for clear air",
                         &mut environment.air_light,
                         0.0,
                         2.0,
@@ -1401,7 +1432,7 @@ pub fn environment(
                     ),
                 ],
             );
-            name(ui, "Detail")
+            name(ui, "Resolution")
                 .on_hover_text("Width of each shadow map. More is sharper and costs more. Above 2048 only ultra quality shows it");
             widgets::combo("shadow detail")
                 .selected_text(shadow_detail_name(environment.shadow_resolution))
@@ -1419,14 +1450,14 @@ pub fn environment(
                 ui,
                 [
                     (
-                        "Corner shade",
-                        "Ambient occlusion: how dark corners and gaps between things get. Zero turns it off",
+                        "Ambient occlusion",
+                        "How dark corners and gaps between things get. Zero turns it off",
                         &mut environment.ambient_occlusion,
                         0.0,
                         1.0,
                     ),
                     (
-                        "Corner shade reach",
+                        "Occlusion radius",
                         "How far away something can be and still darken a place",
                         &mut environment.ambient_occlusion_radius,
                         0.0,
@@ -1438,7 +1469,7 @@ pub fn environment(
     });
     part(ui, "Surfaces", icons::DROP_HALF, GREEN, |ui| {
         grid(ui, "surfaces", |ui| {
-            name(ui, "Mirror images").on_hover_text(
+            name(ui, "Reflections").on_hover_text(
                 "Smooth surfaces, puddles and water mirror what is on the screen, and water bends the view of what lies below it",
             );
             widgets::check(ui, &mut environment.reflections);
@@ -1454,7 +1485,7 @@ pub fn environment(
                         1.0,
                     ),
                     (
-                        "Relief",
+                        "Parallax depth",
                         "How deep painted bumps look close up: stones, grass and snow on the ground, and height textures. On High and Ultra quality",
                         &mut environment.relief,
                         0.0,
@@ -1464,9 +1495,9 @@ pub fn environment(
             );
         });
     });
-    part(ui, "Look", icons::APERTURE, PINK, |ui| {
+    part(ui, "Post-processing", icons::APERTURE, PINK, |ui| {
         grid(ui, "look", |ui| {
-            name(ui, "Ready-made look").on_hover_text(
+            name(ui, "Look preset").on_hover_text(
                 "The mood of the finished picture. Pick one, then adjust the numbers below it",
             );
             let chosen = environment.look.name();
@@ -1486,37 +1517,37 @@ pub fn environment(
             sliders(
                 ui,
                 [
-                    ("Brightness", "", &mut look.exposure, 0.0, 2.0),
-                    ("Contrast", "", &mut look.contrast, 0.5, 1.6),
+                    ("Exposure", "How bright the whole picture is", &mut look.exposure, 0.0, 2.0),
+                    ("Contrast", "How far apart dark and bright are", &mut look.contrast, 0.5, 1.6),
                     (
-                        "Color",
-                        "0 is gray, 1 unchanged",
+                        "Saturation",
+                        "How strong the colors are. 0 is gray, 1 unchanged",
                         &mut look.saturation,
                         0.0,
                         2.0,
                     ),
                     (
-                        "Warmth",
+                        "Temperature",
                         "Left is colder and bluer, right warmer",
                         &mut look.temperature,
                         -1.0,
                         1.0,
                     ),
                     (
-                        "Glow",
+                        "Bloom",
                         "How much bright places glow into their surroundings",
                         &mut look.bloom,
                         0.0,
                         2.0,
                     ),
                     (
-                        "Glow from",
+                        "Bloom threshold",
                         "How bright a place must be to glow",
                         &mut look.bloom_threshold,
                         0.0,
                         1.0,
                     ),
-                    ("Dark corners", "", &mut look.vignette, 0.0, 1.0),
+                    ("Vignette", "Darkens the corners of the picture", &mut look.vignette, 0.0, 1.0),
                     (
                         "Fade",
                         "Lifts the darkest parts to a soft gray, as on old film",
@@ -1525,29 +1556,29 @@ pub fn environment(
                         1.0,
                     ),
                     (
-                        "Grain",
+                        "Film grain",
                         "Fine noise over the picture",
                         &mut look.grain,
                         0.0,
                         1.0,
                     ),
                     (
-                        "Lens blur",
-                        "How much things get blurred that are nearer or farther than the sharp ones",
+                        "Depth of field",
+                        "Lens blur: how much things get blurred that are nearer or farther than the sharp ones",
                         &mut look.blur,
                         0.0,
                         1.0,
                     ),
                     (
-                        "Sharp at",
-                        "In meters. Zero looks at what is in the middle of the picture",
+                        "Focus distance",
+                        "How far away things are sharp, in meters. Zero looks at what is in the middle of the picture",
                         &mut look.focus,
                         0.0,
                         50.0,
                     ),
                     (
-                        "Eye adapts",
-                        "How much the eye gets used to dark and bright places",
+                        "Auto exposure",
+                        "Adapts the brightness as an eye does: how much it gets used to dark and bright places",
                         &mut look.adaptation,
                         0.0,
                         1.0,

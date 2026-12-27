@@ -3,28 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Crates, doors, rocks and people made from numbers – A Real Engine</title>
+<title>Crates, doors, rocks and people to change in the Inspector – A Real Engine</title>
 <meta name="description" content="Crates, chests, doors, rocks, people and a crab that are built in, with their settings. A guide to A Real Engine, the free game engine for 2D and 3D.">
 <link rel="canonical" href="https://arealengine.com/docs/objects.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="A Real Engine">
-<meta property="og:title" content="Crates, doors, rocks and people made from numbers – A Real Engine">
+<meta property="og:title" content="Crates, doors, rocks and people to change in the Inspector – A Real Engine">
 <meta property="og:description" content="Crates, chests, doors, rocks, people and a crab that are built in, with their settings.">
 <meta property="og:url" content="https://arealengine.com/docs/objects.html">
 <meta property="og:image" content="https://arealengine.com/img/share/docs-objects.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Crates, doors, rocks and people made from numbers, next to a picture from this guide.">
+<meta property="og:image:alt" content="Crates, doors, rocks and people to change in the Inspector, next to a picture from this guide.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Crates, doors, rocks and people made from numbers – A Real Engine">
+<meta name="twitter:title" content="Crates, doors, rocks and people to change in the Inspector – A Real Engine">
 <meta name="twitter:description" content="Crates, chests, doors, rocks, people and a crab that are built in, with their settings.">
 <meta name="twitter:image" content="https://arealengine.com/img/share/docs-objects.jpg">
 <link rel="alternate" type="text/markdown" title="For AI agents: start here" href="https://arealengine.com/agents.md">
 <link rel="alternate" type="text/markdown" title="Overview with links to all guides" href="https://arealengine.com/llms.md">
 <link rel="alternate" type="text/markdown" title="What is new in each version" href="https://arealengine.com/changelog.md">
 <link rel="alternate" type="text/markdown" href="objects.md">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"A Real Engine","item":"https://arealengine.com/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://arealengine.com/docs/"},{"@type":"ListItem","position":3,"name":"Things and figures","item":"https://arealengine.com/docs/objects.html"}]},{"@type":"TechArticle","headline":"Crates, doors, rocks and people made from numbers","description":"Crates, chests, doors, rocks, people and a crab that are built in, with their settings.","url":"https://arealengine.com/docs/objects.html","inLanguage":"en","dateModified":"2026-12-26","image":["https://arealengine.com/img/docs/things.webp","https://arealengine.com/img/docs/things-editor.webp","https://arealengine.com/img/docs/toppings.webp","https://arealengine.com/img/docs/figures.webp"],"author":{"@type":"Organization","@id":"https://arealengine.com/#maker","name":"URage","url":"https://urage.net/","logo":"https://arealengine.com/img/urage.webp"},"publisher":{"@type":"Organization","@id":"https://arealengine.com/#maker","name":"URage","url":"https://urage.net/","logo":"https://arealengine.com/img/urage.webp"},"about":{"@type":"SoftwareApplication","@id":"https://arealengine.com/#engine","name":"A Real Engine"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"A Real Engine","item":"https://arealengine.com/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://arealengine.com/docs/"},{"@type":"ListItem","position":3,"name":"Things and figures","item":"https://arealengine.com/docs/objects.html"}]},{"@type":"TechArticle","headline":"Crates, doors, rocks and people to change in the Inspector","description":"Crates, chests, doors, rocks, people and a crab that are built in, with their settings.","url":"https://arealengine.com/docs/objects.html","inLanguage":"en","dateModified":"2026-12-27","image":["https://arealengine.com/img/docs/things.webp","https://arealengine.com/img/docs/things-editor.webp","https://arealengine.com/img/docs/toppings.webp","https://arealengine.com/img/docs/figures.webp"],"author":{"@type":"Organization","@id":"https://arealengine.com/#maker","name":"URage","url":"https://urage.net/","logo":"https://arealengine.com/img/urage.webp"},"publisher":{"@type":"Organization","@id":"https://arealengine.com/#maker","name":"URage","url":"https://urage.net/","logo":"https://arealengine.com/img/urage.webp"},"about":{"@type":"SoftwareApplication","@id":"https://arealengine.com/#engine","name":"A Real Engine"}}]}</script>
 <link rel="icon" href="../favicon.ico" sizes="48x48">
 <link rel="icon" href="../img/favicon.svg" sizes="any" type="image/svg+xml">
 <link rel="icon" href="../img/icon-192.png" sizes="192x192" type="image/png">
@@ -67,6 +67,7 @@
   <a href="animation.html">Animation</a>
   <a href="landscape.html">Landscapes</a>
   <a href="realistic-light.html">Realistic light</a>
+  <a href="textures.html">Textures</a>
   <a href="terrain.html">Ground to dig in</a>
   <a href="melting.html">Rock that melts</a>
   <a href="cameras.html">Cameras for screens and maps</a>
@@ -78,8 +79,8 @@
 </aside>
 <main id="main"><article>
 <h1 id="things-and-figures">Things and figures</h1>
-<p>Crates, chests, doors, rocks, people and a crab are built in. Each is made from a few numbers, so there is no model file to look for, and you change its size, colors and wear like any other setting. The results are yours: use them in any game, free or sold, in every country.</p>
-<figure style="max-width:960px"><a class="zoom" href="../img/docs/things.webp"><img src="../img/docs/things.webp" srcset="../img/docs/things-small.webp 1000w, ../img/docs/things.webp 1280w" sizes="(min-width: 1320px) 960px, (min-width: 1024px) 70vw, 94vw" width="1280" height="720" loading="lazy" alt="Crates, a chest, a barrel, a door, a window, a torch and other things side by side"></a><figcaption>Every thing here is a few numbers in the scene file</figcaption></figure>
+<p>Crates, chests, doors, rocks, people and a crab are built in. There is no model file to look for: you change their size, colors and wear in the Inspector, or from a script. The results are yours: use them in any game, free or sold, in every country.</p>
+<figure style="max-width:960px"><a class="zoom" href="../img/docs/things.webp"><img src="../img/docs/things.webp" srcset="../img/docs/things-small.webp 1000w, ../img/docs/things.webp 1280w" sizes="(min-width: 1320px) 960px, (min-width: 1024px) 70vw, 94vw" width="1280" height="720" loading="lazy" alt="Crates, a chest, a barrel, a door, a window, a torch and other things side by side"></a><figcaption>All of these are built in, and are changed in the Inspector</figcaption></figure>
 <h2 id="add-one">Add one</h2>
 <ol><li>Press <strong>Create</strong> and open <strong>Things</strong> or <strong>Figures</strong>. <strong>Plants</strong> and <strong>Vehicles</strong> work the same way.</li><li>Click a picture. The thing stands on the ground in the middle of the view.</li><li>Change it in the Inspector. Only settings that change something for this kind are shown.</li></ol>
 <p><strong>Vary</strong> in the Inspector picks another seed: the same thing with other grain, cracks and stones.</p>
@@ -125,7 +126,7 @@
 <p><strong>Save as model</strong> in the Inspector writes the object as <code>.glb</code> into <code>models</code> of your project, with its low-poly version <code>&lt;name&gt;_low.glb</code> next to it. Lids, doors and bones stay parts of their own. Other programs such as Blender open the file. The object in the scene stays as it is.</p>
 <p>To put a model of your own in place of a thing or figure, right-click it and choose <strong>Replace with…</strong>. It keeps its name, its place and its other components.</p>
 <h2 id="good-to-know">Good to know</h2>
-<ul><li>Things with the same numbers share their shapes. Use three or four seeds for a field of rocks and turn them, instead of giving each its own.</li><li>Each has a simple version, which the low-poly style shows, and which stands in from afar.</li><li>Things are drawn with colors at their corners instead of pictures, so they add nothing to the size of a game.</li></ul>
+<ul><li>Things with the same settings share their shapes. Use three or four seeds for a field of rocks and turn them, instead of giving each its own.</li><li>Each has a simple version, which the low-poly style shows, and which stands in from afar.</li><li>Things are drawn with colors at their corners instead of pictures, so they add nothing to the size of a game.</li></ul>
 <p>In Rust, spawn a <code>Prop</code> or a <code>Figure</code> from the crate <code>real_props</code>:</p>
 <div class="listing"><div class="code-head"><span>Rust</span></div><pre tabindex="0"><code>commands.spawn((
     Prop { open: 1.0, ..Prop::of(PropKind::Chest) },

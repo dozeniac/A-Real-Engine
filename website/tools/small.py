@@ -30,7 +30,7 @@ small(images / "landscape-low-poly.webp", images / "landscape-low-poly-middle.we
 small(images / "platformer.webp", images / "platformer-middle.webp", 1440)
 
 # Pictures that computers show in a third of the page or less.
-for path in [*site.glob("clips/*.webp"), *images.glob("level-*.webp"), images / "roads.webp"]:
+for path in [*site.glob("clips/*.webp"), *images.glob("level-*.webp"), images / "roads.webp", images / "textures.webp"]:
     if path.stem.endswith(("-small", "-tiny")):
         continue
     width = 1200 if path.stem == "skies" else 400
@@ -42,7 +42,7 @@ THUMBNAILS = {
     "visual-scripting": "clips/docs/nodes-by-mouse", "scripting": "img/docs/script", "csharp": "img/docs/new-csharp",
     "javascript": "img/docs/new-javascript", "threejs": "img/docs/sky-garden", "rust": "img/docs/marble", "script-api": "clips/docs/easing",
     "models": "img/docs/models", "objects": "img/docs/things", "library": "img/docs/library-camp", "animation": "clips/docs/movements", "2d": "clips/docs/lamp", "landscape": "img/landscape",
-    "realistic-light": "img/docs/quiet-room", "terrain": "img/docs/digging", "melting": "img/docs/melt-beam", "walking": "clips/docs/crowd", "cameras": "clips/docs/race", "shaders": "img/docs/own-shaders",
+    "realistic-light": "img/docs/quiet-room", "textures": "img/docs/texture-kinds", "terrain": "img/docs/digging", "melting": "img/docs/melt-beam", "walking": "clips/docs/crowd", "cameras": "clips/docs/race", "shaders": "img/docs/own-shaders",
     "worlds": "img/worlds", "interface": "clips/docs/menu", "questions": "img/share",
 }
 for guide, name in THUMBNAILS.items():

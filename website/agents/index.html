@@ -66,6 +66,7 @@
   <a href="../docs/animation.html">Animation</a>
   <a href="../docs/landscape.html">Landscapes</a>
   <a href="../docs/realistic-light.html">Realistic light</a>
+  <a href="../docs/textures.html">Textures</a>
   <a href="../docs/terrain.html">Ground to dig in</a>
   <a href="../docs/melting.html">Rock that melts</a>
   <a href="../docs/cameras.html">Cameras for screens and maps</a>
@@ -87,7 +88,7 @@
 <h2 id="working">Working</h2>
 <ol><li><code>editor_status</code> says what is open. <code>editor_open</code> starts the editor if it is not running.</li><li><code>project_create</code> makes a project from a preset, which can be played at once.</li><li><code>scene_objects</code> shows the scene, <code>catalog</code> what the engine brings, and <code>component_describe</code> the fields of a component.</li><li>After each change that can be seen, look at it with <code>view_picture</code>.</li><li><code>game_start</code> plays the game, <code>console_read</code> shows mistakes in scripts, and <code>scene_save</code> keeps the work.</li></ol>
 <h2 id="good-to-know">Good to know</h2>
-<ul><li>Change scenes with the tools, not by editing scene files by hand. Each step then shows at once and can be undone.</li><li>Do not guess names of fields or functions. Look them up in the tools and in the list of script functions.</li><li>Scripts can be written in Lua, JavaScript, TypeScript or C#, or made of nodes. All of them run in browsers too.</li><li>Trees, cars, ships, crates, doors, rocks and people are built in and made from numbers. Look in <code>catalog</code> before you make or load a model.</li><li>Games run on Windows and in browsers. Android, Linux, macOS and iOS do not work yet.</li><li>The engine is under the <a href="https://arealengine.com/license.txt">MIT license</a>, also for games that are sold. The code is at <a href="https://github.com/sysoutch/A-Real-Engine">https://github.com/sysoutch/A-Real-Engine</a>.</li></ul>
+<ul><li>Change scenes with the tools, not by editing scene files by hand. Each step then shows at once and can be undone.</li><li>Do not guess names of fields or functions. Look them up in the tools and in the list of script functions.</li><li>Scripts can be written in Lua, JavaScript, TypeScript or C#, or made of nodes. All of them run in browsers too.</li><li>Trees, cars, ships, crates, doors, rocks and people are built in, and their settings are in the Inspector and in <code>object_change</code>. Look in <code>catalog</code> before you make or load a model.</li><li>Textures for ground, walls and floors, such as bricks, grass, snow or lava, come from <code>texture_set</code>, with normal and surface maps and a material. No image model is needed.</li><li>Games run on Windows and in browsers. Android, Linux, macOS and iOS do not work yet.</li><li>The engine is under the <a href="https://arealengine.com/license.txt">MIT license</a>, also for games that are sold. The code is at <a href="https://github.com/sysoutch/A-Real-Engine">https://github.com/sysoutch/A-Real-Engine</a>.</li></ul>
 </article></main>
 </div>
 <div class="edge gems" aria-hidden="true"></div>

@@ -56,6 +56,7 @@ mod sprites;
 mod templates;
 #[cfg(test)]
 mod tests;
+mod textures;
 mod theme;
 mod thumbs;
 mod tiles;

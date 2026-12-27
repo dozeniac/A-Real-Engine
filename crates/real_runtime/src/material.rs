@@ -23,6 +23,9 @@ pub struct MaterialFile {
     pub emissive_texture: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub height_texture: Option<String>,
+    /// How often the images are repeated across and down.
+    #[serde(skip_serializing_if = "is_once")]
+    pub repeat: Vec2,
     /// A shader file of the project. Only for [`Surface::Lit`] and
     /// [`Surface::Toon`].
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -42,6 +45,10 @@ pub struct MaterialFile {
     /// A line around the object: color and width.
     #[serde(skip_serializing_if = "no_outline")]
     pub outline: Vec4,
+}
+
+fn is_once(repeat: &Vec2) -> bool {
+    *repeat == Vec2::ONE
 }
 
 fn no_outline(outline: &Vec4) -> bool {
@@ -88,6 +95,7 @@ impl MaterialFile {
             surface_texture: name(material.surface_texture),
             emissive_texture: name(material.emissive_texture),
             height_texture: name(material.height_texture),
+            repeat: material.uv.truncate().truncate(),
             shader: material
                 .shader
                 .and_then(|shader| shaders.name(shader))
@@ -143,7 +151,7 @@ impl MaterialFile {
             normal_texture: image(&self.normal_texture),
             surface_texture: image(&self.surface_texture),
             emissive_texture: image(&self.emissive_texture),
-            uv: Vec4::new(1.0, 1.0, 0.0, 0.0),
+            uv: Vec4::new(self.repeat.x, self.repeat.y, 0.0, 0.0),
             uv_slant: Vec2::ZERO,
             on_top: self.on_top,
             cuts: Vec::new(),
@@ -172,7 +180,12 @@ impl MaterialFile {
     pub fn param_names(surface: Surface) -> [&'static str; 4] {
         match surface {
             Surface::Rock => ["", "Roughness", "Bumps", "Detail size"],
-            Surface::Lit | Surface::Melt => ["Metallic", "Roughness", "Bumps", "Shading"],
+            Surface::Lit | Surface::Melt => [
+                "Metallic",
+                "Roughness",
+                "Normal strength",
+                "Occlusion strength",
+            ],
             Surface::Water => ["Wave height", "Wave speed", "Wave size", "Foam"],
             Surface::SnowIce => ["Snow", "Sparkle", "Cracks", "Texture scale"],
             Surface::Grass => [
@@ -199,14 +212,14 @@ impl MaterialFile {
                 ("", 0.0),
             ],
             Surface::Lit | Surface::Rock | Surface::Melt => {
-                [("Mirror", 1.0), ("", 0.0), ("", 0.0), ("", 0.0)]
+                [("Reflection", 1.0), ("", 0.0), ("", 0.0), ("", 0.0)]
             }
             // The other two are the kinds of path edge and road, not amounts.
             Surface::Ground => [("Puddles", 1.0), ("", 0.0), ("Edge width", 1.0), ("", 0.0)],
             Surface::Water => [
                 ("Shore foam", 3.0),
-                ("Clearness", 20.0),
-                ("Light on the ground", 3.0),
+                ("Clarity", 20.0),
+                ("Caustics", 3.0),
                 ("Rings", 3.0),
             ],
             // The first three are the color of earth.

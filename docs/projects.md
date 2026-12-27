@@ -287,7 +287,7 @@ Every game type has a place of its own, with its own light, sky and weather. All
 be changed, and nothing in it is special to a new project:
 
 - In 3D, the island is [ground that can be shaped](terrain.md) from the folder `terrain`: press
-  **T** and pull up a hill. Trees, bushes, rocks and ruins are made [from numbers](objects.md),
+  **T** and pull up a hill. Trees, bushes, rocks and ruins are [built in](objects.md) and change in the Inspector,
   and paths and roads follow [points that you move](landscape.md). What only decorates lies in **Scenery** in the
   hierarchy.
 - In 2D, the ground is a [level of tiles](2d.md#levels-painted-with-tiles) that you paint on. Worlds
@@ -298,7 +298,7 @@ be changed, and nothing in it is special to a new project:
 - The player in 2D has **Sprite Moves**, which picks the pictures by how the player moves, and
   **Sprite Foot**, so that players walk in front of a tree and behind it.
 
-The figure and the crates of 3D projects are made [from numbers](objects.md), so they
+The figure and the crates of 3D projects are [built into the engine](objects.md), so they
 need no files. Select **Figure** in the hierarchy to give it other clothes, hair and
 colors. It has the animations Idle, Walk, Run, Jump, Cheer, Sit and Wave. Its
 **AnimationStates** pick one by how fast the player moves, so no script has to. To use a

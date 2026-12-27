@@ -98,6 +98,8 @@ pub enum Dialog {
     Worlds,
     /// Pictures of a model, for 2D games.
     Sprite,
+    /// The texture generator.
+    Texture,
     /// Models made by another program.
     NewModel,
     /// Takes out what is too much in a model or in objects.
@@ -232,6 +234,7 @@ pub struct Workspace {
     pub project: Project,
     pub worlds: crate::via::Worlds,
     pub sprites: crate::sprites::Sprites,
+    pub textures: crate::textures::Textures,
     pub urage: crate::urage::Urage,
     /// Bounced light that is being found out.
     pub baking: Option<crate::light::Baking>,
@@ -365,6 +368,7 @@ impl Workspace {
             project,
             worlds: Default::default(),
             sprites: Default::default(),
+            textures: Default::default(),
             updates: crate::updates::Updates::shared(true),
             new_model: Default::default(),
             baking: None,
@@ -1007,6 +1011,13 @@ impl Workspace {
                 self.go(Next::Scene(name.into()));
                 return;
             }
+            AssetKind::Texture => {
+                let material = crate::textures::material_of(name);
+                if let Some(id) = onto {
+                    self.set_name(id, "MeshRenderer", "material", &material);
+                }
+                return;
+            }
             AssetKind::Sprite => {
                 self.place_sprite(name, Some(at));
                 return;
@@ -1208,18 +1219,17 @@ impl Workspace {
     /// object, or `named`. Returns its name.
     pub fn save_model(&mut self, id: Id, named: Option<&str>) -> Result<String, String> {
         let node = self.document.get(id).ok_or("the object is gone")?;
-        let model: Box<dyn Fn(bool) -> real_engine::model::Model> = if let Some(prop) =
-            node.components.get("Prop")
-        {
-            let prop: real_props::Prop = prop.into_rust().map_err(|error| error.to_string())?;
-            Box::new(move |low| prop.model(low))
-        } else if let Some(figure) = node.components.get("Figure") {
-            let figure: real_props::Figure =
-                figure.into_rust().map_err(|error| error.to_string())?;
-            Box::new(move |low| figure.model(low))
-        } else {
-            return Err("only things and figures made from numbers can be saved as models".into());
-        };
+        let model: Box<dyn Fn(bool) -> real_engine::model::Model> =
+            if let Some(prop) = node.components.get("Prop") {
+                let prop: real_props::Prop = prop.into_rust().map_err(|error| error.to_string())?;
+                Box::new(move |low| prop.model(low))
+            } else if let Some(figure) = node.components.get("Figure") {
+                let figure: real_props::Figure =
+                    figure.into_rust().map_err(|error| error.to_string())?;
+                Box::new(move |low| figure.model(low))
+            } else {
+                return Err("only built-in things and figures can be saved as models".into());
+            };
         let base = safe_name(named.unwrap_or(&node.name), "thing");
         let name = self.free_name("models", &base, ".glb");
         let low = name.replace(".glb", "_low.glb");

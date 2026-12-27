@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Texture generator: grass, bricks, stone, snow, ice and lava – A Real Engine</title>
+<meta name="description" content="Make textures for ground, walls and floors in the editor, realistic, stylized, low poly or pixel art. A guide to A Real Engine, the free game engine for 2D and 3D.">
+<link rel="canonical" href="https://arealengine.com/docs/textures.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="A Real Engine">
+<meta property="og:title" content="Texture generator: grass, bricks, stone, snow, ice and lava – A Real Engine">
+<meta property="og:description" content="Make textures for ground, walls and floors in the editor, realistic, stylized, low poly or pixel art.">
+<meta property="og:url" content="https://arealengine.com/docs/textures.html">
+<meta property="og:image" content="https://arealengine.com/img/share/docs-textures.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Texture generator: grass, bricks, stone, snow, ice and lava, next to a picture from this guide.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Texture generator: grass, bricks, stone, snow, ice and lava – A Real Engine">
+<meta name="twitter:description" content="Make textures for ground, walls and floors in the editor, realistic, stylized, low poly or pixel art.">
+<meta name="twitter:image" content="https://arealengine.com/img/share/docs-textures.jpg">
+<link rel="alternate" type="text/markdown" title="For AI agents: start here" href="https://arealengine.com/agents.md">
+<link rel="alternate" type="text/markdown" title="Overview with links to all guides" href="https://arealengine.com/llms.md">
+<link rel="alternate" type="text/markdown" title="What is new in each version" href="https://arealengine.com/changelog.md">
+<link rel="alternate" type="text/markdown" href="textures.md">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"A Real Engine","item":"https://arealengine.com/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://arealengine.com/docs/"},{"@type":"ListItem","position":3,"name":"Textures","item":"https://arealengine.com/docs/textures.html"}]},{"@type":"TechArticle","headline":"Texture generator: grass, bricks, stone, snow, ice and lava","description":"Make textures for ground, walls and floors in the editor, realistic, stylized, low poly or pixel art.","url":"https://arealengine.com/docs/textures.html","inLanguage":"en","dateModified":"2026-12-27","image":["https://arealengine.com/img/docs/texture-kinds.webp","https://arealengine.com/img/docs/texture-window.webp","https://arealengine.com/img/docs/texture-looks.webp","https://arealengine.com/img/docs/texture-scene.webp"],"author":{"@type":"Organization","@id":"https://arealengine.com/#maker","name":"URage","url":"https://urage.net/","logo":"https://arealengine.com/img/urage.webp"},"publisher":{"@type":"Organization","@id":"https://arealengine.com/#maker","name":"URage","url":"https://urage.net/","logo":"https://arealengine.com/img/urage.webp"},"about":{"@type":"SoftwareApplication","@id":"https://arealengine.com/#engine","name":"A Real Engine"}}]}</script>
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" href="../img/favicon.svg" sizes="any" type="image/svg+xml">
+<link rel="icon" href="../img/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="../img/icon-180.png">
+<link rel="stylesheet" href="../css/site.css">
+<script src="../js/site.js" defer></script>
+<script src="../js/motion.js" defer></script>
+</head>
+<body class="docs-page">
+<!-- Made by tools/update.mjs. Change the file in docs/ instead. -->
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <a class="name" href="../"><svg class="gem" aria-hidden="true" viewBox="0 0 64 64" width="32" height="32"><g fill="none" stroke-width="0.8"><path d="M42.93,16.89 46.05,9.55" style="stroke:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><path d="M13.38,14.73 16.28,21.05" style="stroke:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><path d="M15.71,20.65 29.96,22.01" style="stroke:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><path d="M29.19,22.12 43.46,16.37" style="stroke:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><path d="M42.82,16.22 54.3,28.92" style="stroke:hsl(calc(var(--gem-hue, 44) - 7) 85% 50%)"/><path d="M9.08,35.9 16.28,20.33" style="stroke:hsl(calc(var(--gem-hue, 44) - 0) 94% 85%)"/><path d="M9.77,37.1 32.17,39.23" style="stroke:hsl(calc(var(--gem-hue, 44) - 2) 89% 67%)"/><path d="M31.82,39.59 29.51,21.57" style="stroke:hsl(calc(var(--gem-hue, 44) - 2) 89% 67%)"/><path d="M31.4,39.34 53.99,30.26" style="stroke:hsl(calc(var(--gem-hue, 44) - 4) 87% 59%)"/><path d="M39.27,59.05 31.63,38.82" style="stroke:hsl(calc(var(--gem-hue, 44) - 9) 82% 41%)"/></g><polygon points="43.09,16.52 46.52,8.45 37.26,3.83 22.28,6.14 12.88,13.64 16.11,20.69 29.56,21.97" style="fill:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><polygon points="43.09,16.52 55.1,29.81 61,15.89 46.52,8.45" style="fill:hsl(calc(var(--gem-hue, 44) - 7) 85% 50%)"/><polygon points="12.88,13.64 3,24.84 8.58,36.99 16.11,20.69" style="fill:hsl(calc(var(--gem-hue, 44) - 0) 94% 85%)"/><polygon points="16.11,20.69 8.58,36.99 31.77,39.19 29.56,21.97" style="fill:hsl(calc(var(--gem-hue, 44) - 2) 89% 67%)"/><polygon points="29.56,21.97 31.77,39.19 55.1,29.81 43.09,16.52" style="fill:hsl(calc(var(--gem-hue, 44) - 4) 87% 59%)"/><polygon points="8.58,36.99 39.69,60.17 31.77,39.19" style="fill:hsl(calc(var(--gem-hue, 44) - 9) 82% 41%)"/><polygon points="31.77,39.19 39.69,60.17 55.1,29.81" style="fill:hsl(calc(var(--gem-hue, 44) - 12) 80% 32%)"/></svg>A Real Engine</a>
+  <nav aria-label="Main">
+    <a href="../#scripts">Scripts</a>
+    <a href="../#editor">Editor</a>
+    <a href="../#platforms">Platforms</a>
+    <a href="../#start">Get started</a>
+    <a href="../library/">Library</a>
+    <a href="./">Docs</a>
+    <a class="get" data-setup href="https://github.com/sysoutch/A-Real-Engine/releases/download/v0.5.0/a-real-engine-0.5.0-setup.exe" title="The newest version, for Windows"><span class="icon download" aria-hidden="true"></span>Download</a>
+  </nav>
+</header>
+<div class="wide docs">
+<aside aria-label="Guides">
+  <a href="projects.html">Starting a project</a>
+  <a href="assistant.html">Working with an assistant</a>
+  <a href="assistant-tools.html">The assistant's tools</a>
+  <a href="visual-scripting.html">Scripts without code</a>
+  <a href="scripting.html">Scripting in Lua</a>
+  <a href="javascript.html">Scripting in JavaScript and TypeScript</a>
+  <a href="threejs.html">Games written for three.js</a>
+  <a href="csharp.html">Scripting in C#</a>
+  <a href="rust.html">Games in Rust</a>
+  <a href="script-api.html">Script functions</a>
+  <a href="models.html">3D models</a>
+  <a href="library.html">The library</a>
+  <a href="objects.html">Things and figures</a>
+  <a href="2d.html">2D games</a>
+  <a href="animation.html">Animation</a>
+  <a href="landscape.html">Landscapes</a>
+  <a href="realistic-light.html">Realistic light</a>
+  <a href="textures.html" aria-current="page">Textures</a>
+  <a href="terrain.html">Ground to dig in</a>
+  <a href="melting.html">Rock that melts</a>
+  <a href="cameras.html">Cameras for screens and maps</a>
+  <a href="walking.html">Figures that find their way</a>
+  <a href="shaders.html">Shaders</a>
+  <a href="worlds.html">Worlds from text</a>
+  <a href="interface.html">User interfaces</a>
+  <a href="questions.html">Common questions</a>
+</aside>
+<main id="main"><article>
+<h1 id="textures">Textures</h1>
+<p>The texture generator draws textures for ground, walls and floors: grass, dirt, sand, snow, ice, lava, bricks, stone, planks, tiles and more. You pick a kind, change it until it fits your game, and save it. No other program is needed, and the images are yours to use in any game.</p>
+<figure style="max-width:960px"><a class="zoom" href="../img/docs/texture-kinds.webp"><img src="../img/docs/texture-kinds.webp" srcset="../img/docs/texture-kinds-small.webp 1000w, ../img/docs/texture-kinds.webp 1800w" sizes="(min-width: 1320px) 960px, (min-width: 1024px) 70vw, 94vw" width="1800" height="1200" loading="lazy" alt="Balls with grass, dirt, bricks, ice, lava, planks and other textures"></a><figcaption>Built-in kinds in the realistic look.</figcaption></figure>
+<h2 id="make-a-texture">Make a texture</h2>
+<ol><li>In the <strong>Assets</strong> tab, choose <strong>Add &gt; New texture…</strong>. You can also select a material and press <strong>Texture generator…</strong> in the Inspector.</li><li>Pick a kind on the left and a look on the right.</li><li>Change the settings below it. The preview follows while you drag.</li><li>Give it a name and press <strong>Save</strong>. If an object is selected, <strong>Put on</strong> saves it and puts it on that object.</li></ol>
+<figure style="max-width:960px"><a class="zoom" href="../img/docs/texture-window.webp"><img src="../img/docs/texture-window.webp" srcset="../img/docs/texture-window-small.webp 1000w, ../img/docs/texture-window.webp 1600w" sizes="(min-width: 1320px) 960px, (min-width: 1024px) 70vw, 94vw" width="1600" height="900" loading="lazy" alt="The texture generator with mossy stone blocks on a ball"></a><figcaption>Stone blocks with moss in the gaps.</figcaption></figure>
+<p>The preview shows the texture on a ball, repeated side by side (<strong>Tiled</strong>), or as separate images (<strong>Maps</strong>). Drag over the ball to turn the light, which shows how deep the bumps are. Every texture repeats without a visible seam.</p>
+<p>Below the preview are <strong>Variations</strong>: the same settings with another random start (seed). Click one that you like better.</p>
+<h2 id="looks">Looks</h2>
+<figure style="max-width:960px"><a class="zoom" href="../img/docs/texture-looks.webp"><img src="../img/docs/texture-looks.webp" srcset="../img/docs/texture-looks-small.webp 1000w, ../img/docs/texture-looks.webp 1624w" sizes="(min-width: 1320px) 960px, (min-width: 1024px) 70vw, 94vw" width="1624" height="400" loading="lazy" alt="The same bricks in every look"></a><figcaption>One kind in every look.</figcaption></figure>
+<ul><li><strong>Realistic</strong>: fine detail, as in a photo.</li><li><strong>Stylized</strong>: painted, with larger shapes.</li><li><strong>Low poly</strong>: flat faces and few colors.</li><li><strong>Pixel art</strong>: a small image with hard pixels.</li></ul>
+<h2 id="settings">Settings</h2>
+<ul><li><strong>Density</strong> is how many bricks, stones or planks lie side by side in the image.</li><li><strong>Gaps</strong> makes the joints between them wider.</li><li><strong>Relief</strong> makes bumps higher, and <strong>Wear</strong> adds cracks, chips and stains.</li><li><strong>Gloss</strong> goes from dry to polished or wet.</li><li><strong>Emission</strong> is how bright lava shines.</li><li>Under <strong>Colors</strong>, each kind has three colors with names, such as bricks, other bricks and mortar. <strong>Variation</strong> is how much the color differs from part to part.</li><li><strong>Cover</strong> puts moss, snow, dirt, sand, water or plaster on top. Moss grows in the gaps first, snow lies on what is high, water fills what is low, and plaster has fallen off in places.</li><li><strong>Resolution</strong> is the size of the images in pixels. <strong>Real width</strong> is how many meters of ground or wall one image covers.</li></ul>
+<figure style="max-width:960px"><a class="zoom" href="../img/docs/texture-scene.webp"><img src="../img/docs/texture-scene.webp" srcset="../img/docs/texture-scene-small.webp 1000w, ../img/docs/texture-scene.webp 1600w" sizes="(min-width: 1320px) 960px, (min-width: 1024px) 70vw, 94vw" width="1600" height="900" loading="lazy" alt="A cobbled floor, a brick wall, a wooden box, a ball of lava and a block of ice"></a><figcaption>Put on objects, each repeated to its real size.</figcaption></figure>
+<p><strong>Put on</strong> repeats the texture so that bricks keep their real size on a large wall. You can change that yourself with <strong>Repeat</strong> in the material.</p>
+<h2 id="what-is-saved">What is saved</h2>
+<div class="table" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th scope="col">File</th><th scope="col">What it is</th></tr></thead><tbody><tr><td><code>textures/Bricks.texture.ron</code></td><td>The settings (recipe), to change it later</td></tr><tr><td><code>images/Bricks.png</code></td><td>The color, without light or shadows in it</td></tr><tr><td><code>images/Bricks_normal.png</code></td><td>The normal map: which way each bump faces</td></tr><tr><td><code>images/Bricks_surface.png</code></td><td>Ambient occlusion in red, roughness in green, metallic in blue</td></tr><tr><td><code>images/Bricks_height.png</code></td><td>The height map, for depth close up (parallax). Not for pixel art</td></tr><tr><td><code>images/Lava_glow.png</code></td><td>The emission map. Only for lava</td></tr><tr><td><code>materials/Bricks.material.ron</code></td><td>A material that uses all of them</td></tr></tbody></table></div>
+<p>To change a texture, double-click it in the <strong>Assets</strong> tab. All objects with its material follow when you save. If you painted over an image in another program, the editor asks before it replaces that. Exported games contain the images and the material, not the settings.</p>
+<h2 id="with-an-assistant">With an assistant</h2>
+<p>An assistant uses <code>texture_get</code> to list all kinds and <code>texture_set</code> to make or change a texture and put it on objects. It gets a picture of the result. Ask for &quot;an old brick wall with moss, in pixel art&quot;, for example.</p>
+</article></main>
+</div>
+<div class="edge gems" aria-hidden="true"></div>
+<footer>
+  <div class="layer upper">
+    <div class="wide">
+      <div class="pocket" data-gems="../">
+        <p class="pocket-text" role="status">A Real Engine. As opposed to the other kind.</p>
+      </div>
+      <div class="about">
+        <p class="name"><svg class="gem" aria-hidden="true" viewBox="0 0 64 64" width="32" height="32"><g fill="none" stroke-width="0.8"><path d="M42.93,16.89 46.05,9.55" style="stroke:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><path d="M13.38,14.73 16.28,21.05" style="stroke:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><path d="M15.71,20.65 29.96,22.01" style="stroke:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><path d="M29.19,22.12 43.46,16.37" style="stroke:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><path d="M42.82,16.22 54.3,28.92" style="stroke:hsl(calc(var(--gem-hue, 44) - 7) 85% 50%)"/><path d="M9.08,35.9 16.28,20.33" style="stroke:hsl(calc(var(--gem-hue, 44) - 0) 94% 85%)"/><path d="M9.77,37.1 32.17,39.23" style="stroke:hsl(calc(var(--gem-hue, 44) - 2) 89% 67%)"/><path d="M31.82,39.59 29.51,21.57" style="stroke:hsl(calc(var(--gem-hue, 44) - 2) 89% 67%)"/><path d="M31.4,39.34 53.99,30.26" style="stroke:hsl(calc(var(--gem-hue, 44) - 4) 87% 59%)"/><path d="M39.27,59.05 31.63,38.82" style="stroke:hsl(calc(var(--gem-hue, 44) - 9) 82% 41%)"/></g><polygon points="43.09,16.52 46.52,8.45 37.26,3.83 22.28,6.14 12.88,13.64 16.11,20.69 29.56,21.97" style="fill:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><polygon points="43.09,16.52 55.1,29.81 61,15.89 46.52,8.45" style="fill:hsl(calc(var(--gem-hue, 44) - 7) 85% 50%)"/><polygon points="12.88,13.64 3,24.84 8.58,36.99 16.11,20.69" style="fill:hsl(calc(var(--gem-hue, 44) - 0) 94% 85%)"/><polygon points="16.11,20.69 8.58,36.99 31.77,39.19 29.56,21.97" style="fill:hsl(calc(var(--gem-hue, 44) - 2) 89% 67%)"/><polygon points="29.56,21.97 31.77,39.19 55.1,29.81 43.09,16.52" style="fill:hsl(calc(var(--gem-hue, 44) - 4) 87% 59%)"/><polygon points="8.58,36.99 39.69,60.17 31.77,39.19" style="fill:hsl(calc(var(--gem-hue, 44) - 9) 82% 41%)"/><polygon points="31.77,39.19 39.69,60.17 55.1,29.81" style="fill:hsl(calc(var(--gem-hue, 44) - 12) 80% 32%)"/></svg>A Real Engine</p>
+        <p>Open source under the <a href="../license.txt">MIT license</a>. Use it for anything, also for games you sell.</p>
+        <p class="actions"><a class="button" href="../#start"><span class="icon download" aria-hidden="true"></span>Get the engine</a> <a class="button second" href="https://github.com/sysoutch/A-Real-Engine"><span class="icon github" aria-hidden="true"></span>GitHub</a> <a class="button second" href="https://urage.net/discord/"><span class="icon discord" aria-hidden="true"></span>Discord</a></p>
+      </div>
+    </div>
+  </div>
+  <div class="layer middle">
+    <div class="wide">
+      <nav class="veins" aria-label="Everything on this website">
+        <div class="vein">
+          <p class="label"><span class="icon cube" aria-hidden="true"></span>Engine</p>
+          <ul>
+            <li><a href="../#start">Download</a></li>
+            <li><a href="../#editor">Editor</a></li>
+            <li><a href="../#platforms">Platforms</a></li>
+            <li><a href="../changelog/">What is new</a></li>
+            <li><a href="../docs/questions.html">Common questions</a></li>
+          </ul>
+        </div>
+        <div class="vein">
+          <p class="label"><span class="icon map-pin" aria-hidden="true"></span>Guides</p>
+          <ul>
+            <li><a href="../docs/projects.html">Start a project</a></li>
+            <li><a href="../docs/assistant.html">Work with an assistant</a></li>
+            <li><a href="../docs/2d.html">2D games</a></li>
+            <li><a href="../docs/landscape.html">Landscapes</a></li>
+            <li><a href="../docs/models.html">3D models</a></li>
+            <li><a href="../docs/animation.html">Animation</a></li>
+            <li><a href="../docs/interface.html">User interfaces</a></li>
+            <li><a href="../docs/shaders.html">Shaders</a></li>
+            <li><a href="../docs/">All guides</a></li>
+          </ul>
+        </div>
+        <div class="vein">
+          <p class="label"><span class="icon code" aria-hidden="true"></span>Scripting</p>
+          <ul>
+            <li><a href="../docs/scripting.html">Lua</a></li>
+            <li><a href="../docs/javascript.html">JavaScript</a></li>
+            <li><a href="../docs/csharp.html">C#</a></li>
+            <li><a href="../docs/rust.html">Rust</a></li>
+            <li><a href="../docs/visual-scripting.html">Nodes, without code</a></li>
+            <li><a href="../docs/threejs.html">Games for three.js</a></li>
+            <li><a href="../docs/script-api.html">All functions</a></li>
+          </ul>
+        </div>
+        <div class="vein">
+          <p class="label"><span class="icon storefront" aria-hidden="true"></span>Library</p>
+          <ul>
+            <li><a href="../library/?kind=play">Ready to play</a></li>
+            <li><a href="../library/?kind=systems">Systems</a></li>
+            <li><a href="../library/?kind=models">Models</a></li>
+            <li><a href="../library/?kind=effects">Effects</a></li>
+            <li><a href="../library/?kind=materials">Materials</a></li>
+            <li><a href="../library/?kind=sounds">Sounds</a></li>
+            <li><a href="../library/?kind=music">Music</a></li>
+          </ul>
+        </div>
+        <div class="vein">
+          <p class="label"><span class="icon pad" aria-hidden="true"></span>Demo games</p>
+          <ul>
+            <li><a href="../play/coin_rush/">Coin rush</a></li>
+            <li><a href="../play/platformer/">Platformer</a></li>
+            <li><a href="../play/glyph_mine/">Glyph Mine</a></li>
+            <li><a href="../play/hybrid/">Hybrid</a></li>
+            <li><a href="../play/meltdown/">Meltdown</a></li>
+            <li><a href="../play/gem_digger/">Gem digger</a></li>
+            <li><a href="../play/car_maker/">Car maker</a></li>
+            <li><a href="../play/ship_maker/">Ship maker</a></li>
+            <li><a href="../play/landscape/">Landscape</a></li>
+          </ul>
+        </div>
+      </nav>
+    </div>
+  </div>
+  <div class="layer deep">
+    <div class="wide">
+      <a class="maker" href="https://urage.net/">
+        <img src="../img/urage-small.webp" width="72" height="72" alt="">
+        <span><span class="label">Made by URage</span>We got angry at other engines, so we built one.</span>
+      </a>
+      <div class="agents">
+        <p class="label"><span class="icon robot" aria-hidden="true"></span>For AI agents</p>
+        <p><a href="../agents/">Start here</a>, then see <a href="../changelog/">what is new</a>. The same as Markdown: <a href="../agents.md">agents.md</a>, <a href="../changelog.md">changelog.md</a> and <a href="../llms.md">llms.md</a>, which links every guide.</p>
+      </div>
+      <p class="small">All pictures and clips on this page come from the engine. Text in Ubuntu (<a href="../fonts/Ubuntu-license.txt">license</a>) and Hack (<a href="../fonts/Hack-Regular-license.txt">license</a>), headings in Bricolage Grotesque (<a href="../fonts/BricolageGrotesque-license.txt">license</a>), icons from Phosphor (<a href="../icons/Phosphor-license.txt">license</a>). No gems were harmed in the making of this website.</p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

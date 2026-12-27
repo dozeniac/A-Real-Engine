@@ -7,6 +7,13 @@
 param([string[]]$Example = 'shaders', [string]$Package = 'real_engine', [int]$Jobs = 8, [switch]$Player)
 $root = Split-Path $PSScriptRoot
 $target = Join-Path $root 'target\web'
+# Players download this, so it should be small. What takes no noticeable time while a
+# game runs is built for size, and the rest for speed. Link-time optimization saves
+# a little more, but takes minutes longer.
+$slim = 'real_nav', 'real_paths', 'real_plants', 'real_props', 'real_runtime', 'real_scene', 'real_script', 'real_tiles',
+    'real_ui', 'real_vehicles', 'cosmic-text', 'harfrust', 'naga', 'read-fonts', 'ron', 'serde_json', 'skrifa'
+$small = @('--config', 'profile.release.codegen-units=1')
+foreach ($name in $slim) { $small += '--config', "profile.release.package.$name.opt-level='s'" }
 Push-Location $root
 if ($Player) {
     try {
@@ -15,7 +22,7 @@ if ($Player) {
         $out = Join-Path $root 'dist\web_player'
         $env:RUSTFLAGS = "--remap-path-prefix=$env:USERPROFILE=home --remap-path-prefix=$root=engine"
         try {
-            cargo build --release -j $Jobs -p real_runtime --bin real_player --target wasm32-unknown-unknown --target-dir $target
+            cargo build --release @small -j $Jobs -p real_runtime --bin real_player --target wasm32-unknown-unknown --target-dir $target
             if ($LASTEXITCODE) { throw 'the build failed' }
         } finally { Remove-Item Env:RUSTFLAGS }
         New-Item -ItemType Directory -Force $out | Out-Null
@@ -51,7 +58,7 @@ if ($Player) {
 }
 try {
     $examples = $Example | ForEach-Object { '--example', $_ }
-    cargo build --release -j $Jobs -p $Package @examples --target wasm32-unknown-unknown --target-dir $target
+    cargo build --release @small -j $Jobs -p $Package @examples --target wasm32-unknown-unknown --target-dir $target
     if ($LASTEXITCODE) { throw 'the build failed' }
     foreach ($name in $Example) {
         $out = Join-Path $root "dist\web\$name"

@@ -101,6 +101,7 @@ After that, when a game needs it: impostors and baked light (REND-24), phones.
 - [x] REND-48 The Melt Gun is a system of the asset library, not part of the engine (Taskitty 296)
 - [x] REND-49 Games with their own shaders run with WebGL again: at most 16 textures in one program, and the renderer counts them (Taskitty 301)
 - [x] REND-50 The clean-up of models as its own crate, `real_clean` (Taskitty 297)
+- [x] REND-51 Smaller games for browsers: built for size where speed does not matter (Taskitty 298)
   - [x] REND-34 Many lamps: 256 in one picture instead of 8, sorted into slices of the space around the camera
   - [ ] REND-35 Culling on the graphics card with indirect draws (not in WebGL2)
   - [x] REND-37 A quick first start with WebGL: smaller programs for the ground and the water (Taskitty 154)

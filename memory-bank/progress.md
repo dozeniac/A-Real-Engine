@@ -3,6 +3,16 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-27: Smaller games for browsers
+
+- `web/build.ps1` builds what takes no noticeable time in a game for size, and each crate in one piece (Taskitty 298, REND-51). The player for exports: 26.0 MB instead of 30.3, and 8.5 MB
+  instead of 9.6 as browsers load it (gzip). The games of the website shrink by the same amount when they are built anew.
+- Measured and left out: full link-time optimization (23.2 MB, 8.2 with gzip, but minutes longer in every build and release), thin link-time optimization (larger than before). Leaving out parts of the
+  engine: props, vehicles, 2D physics, paths, tiles, terrain, melting, plants and ways to walk are about a quarter of the program together. That would save at most about 2 MB as loaded, and every
+  mix needs a player of its own in the installer. Not worth it now.
+- Checked: time of the processor for a picture in Meltdown, Coin rush and Gem digger, the same as before; three games exported from the editor, Meltdown and Hybrid in Chrome, with WebGPU and WebGL
+  between them. Not checked: phones, a game with C#.
+
 ## 2026-12-27: The clean-up of models is a crate of its own
 
 - `real_engine::clean` is now the crate `real_clean` (Taskitty 297, REND-50). Nothing else changed. Crates and vehicles use it in games too, so this tidies the engine but does not make games smaller.

@@ -1,14 +1,14 @@
 {
-  "version": "0.5.0",
-  "bytes": 40916452,
-  "sha256": "967eb5d2829db7d26f180ecf74ebabfece7637884c3e00a050b571168b0ab18a",
-  "linux": false,
+  "version": "0.6.0",
+  "bytes": 59283814,
+  "sha256": "80afbde23c6e1ee5db51e09f8994e84d899e6ac4550b13e91e2d799e9b1aa6c6",
+  "linux": true,
   "news": [
-    "Scripts without code: connect nodes with the mouse. An AI can write them as Markdown, and the editor makes the nodes",
-    "Tilemaps: paint 2D levels with tiles that choose their own edges. Colliders and light come with them",
-    "Pathfinding: characters find their way around walls, over links and past each other, in 2D and 3D",
-    "Cars and airplanes have physics of their own, made to be fun to drive and fly",
-    "New tools for tilemaps, pathfinding, nodes, models from parts, sprites, clean-up, speed and quality",
-    "The example games and presets no longer contain 3D models made by an AI model. Theirs are built by code, under the MIT license like the engine"
+    "Games over the network: one player is the host, and friends join from Windows, Linux or a browser",
+    "In the same house they join with the address of the host. For the internet and for browsers, you run a small lobby program on a server",
+    "Input actions: games ask for \"Jump\" instead of a key. Players can change keys, and gamepads and touch work by themselves",
+    "Realistic light: light that bounces off walls, beams in the air, and a camera with depth of field",
+    "The editor runs on Linux, and exports games for Linux, Windows and browsers",
+    "C# scripts use the names of A Real Engine only"
   ]
 }

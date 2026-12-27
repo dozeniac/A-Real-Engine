@@ -23,62 +23,10 @@ env:
 
 jobs:
   test:
-    name: Tests of ${{ matrix.part }}
-    runs-on: windows-latest
-    strategy:
-      matrix:
-        include:
-          - part: the editor
-            id: editor
-            packages: -p real_editor
-          - part: the games
-            id: games
-            packages: -p real_demos
-          - part: everything else
-            id: rest
-            packages: --workspace --exclude real_editor --exclude real_demos
-    env:
-      # Nobody looks into these programs with a debugger, and without what it
-      # needs they are built faster and their cache is much smaller.
-      CARGO_PROFILE_DEV_DEBUG: 0
-    steps:
-      - uses: actions/checkout@v4
-      # For the tests of C# scripts. Without it they are skipped.
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: "10.0.x"
-      - name: Rust
-        id: rust
-        shell: pwsh
-        run: |
-          rustup toolchain install stable --profile minimal --component rustfmt
-          "version=$((rustc +stable --version).Split(' ')[1])" >> $env:GITHUB_OUTPUT
-      - name: Format
-        if: matrix.id == 'rest'
-        run: cargo fmt --check
-      - uses: actions/cache/restore@v4
-        id: cache
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target/debug
-          key: tests-${{ matrix.id }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: tests-${{ matrix.id }}-${{ steps.rust.outputs.version }}-
-      - name: Tests
-        run: cargo test ${{ matrix.packages }}
-      # Our own crates are built anew each time, so only the libraries are kept.
-      - name: Keep only the libraries
-        if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
-        run: cargo clean --workspace
-      - uses: actions/cache/save@v4
-        if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target/debug
-          key: ${{ steps.cache.outputs.cache-primary-key }}
+    name: Windows
+    uses: ./.github/workflows/tests.yml
+    with:
+      system: windows-latest
 
   programs:
     name: Programs for Windows

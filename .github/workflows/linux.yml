@@ -7,10 +7,10 @@ name: Linux
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["crates/**", "games/**", "docs/**", "installer/players.sh", "Cargo.*", ".github/workflows/linux.yml"]
+    paths: ["crates/**", "games/**", "docs/**", "installer/players.sh", "Cargo.*", ".github/workflows/linux.yml", ".github/workflows/tests.yml"]
   push:
     branches: [main]
-    paths: ["crates/**", "games/**", "docs/**", "installer/players.sh", "Cargo.*", ".github/workflows/linux.yml"]
+    paths: ["crates/**", "games/**", "docs/**", "installer/players.sh", "Cargo.*", ".github/workflows/linux.yml", ".github/workflows/tests.yml"]
 
 permissions:
   contents: read
@@ -28,60 +28,121 @@ env:
 
 jobs:
   test:
-    name: Tests of ${{ matrix.part }}
+    name: Linux
+    uses: ./.github/workflows/tests.yml
+    with:
+      system: ubuntu-latest
+
+  # What exporting a game needs, each on a computer of its own.
+  parts:
+    name: Build ${{ matrix.part }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
-          - part: the editor
-            packages: -p real_editor
-          - part: the games
-            packages: -p real_demos
-          - part: everything else
-            packages: --workspace --exclude real_editor --exclude real_demos
-    steps:
-      - uses: actions/checkout@v4
-      # For sound and gamepads.
-      - name: Libraries
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes libasound2-dev libdbus-1-dev libudev-dev pkg-config
-      # For the tests of C# scripts. Without it they are skipped.
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: "10.0.x"
-      - name: Rust
-        run: rustup toolchain install stable --profile minimal
-      - name: Tests
-        run: cargo test --locked ${{ matrix.packages }}
-
-  export:
-    name: Export for Linux, Windows and browsers
-    runs-on: ubuntu-latest
+          - id: editor
+            part: the editor
+            files: target/debug/real_editor target/debug/real_player
+          - id: web
+            part: the player for browsers
+            target: wasm32-unknown-unknown
+            files: dist/web_player
+          - id: windows
+            part: the player for Windows
+            target: x86_64-pc-windows-gnu
+            libraries: gcc-mingw-w64-x86-64
+            files: dist/windows_player
+          - id: linux
+            part: the player for Linux
+            target: x86_64-unknown-linux-gnu
+            files: dist/linux_player
     steps:
       - uses: actions/checkout@v4
       - name: Libraries
         run: |
           sudo apt-get update
-          sudo apt-get install --yes libasound2-dev libdbus-1-dev libudev-dev pkg-config gcc-mingw-w64-x86-64
+          sudo apt-get install --yes --no-install-recommends \
+            libasound2-dev libdbus-1-dev libudev-dev pkg-config ${{ matrix.libraries }}
       - name: Rust
-        run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown,x86_64-pc-windows-gnu
+        id: rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          [ -z "${{ matrix.target }}" ] || rustup target add ${{ matrix.target }}
+          echo "version=$(rustc +stable --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
       # Fetches .NET for browsers, for games with C# scripts.
       - uses: actions/setup-dotnet@v4
+        if: matrix.id == 'web'
         with:
           dotnet-version: "10.0.x"
       # It has to be the version in Cargo.lock.
       - name: wasm-bindgen
+        if: matrix.id == 'web'
         run: |
           version=$(sed -n '/^name = "wasm-bindgen"$/{n;s/version = "\(.*\)"/\1/p;}' Cargo.lock)
           name=wasm-bindgen-$version-x86_64-unknown-linux-musl
           curl -sSfL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$version/$name.tar.gz" | tar xz
           echo "$PWD/$name" >> "$GITHUB_PATH"
-      - name: Players
-        run: installer/players.sh
-      - name: Editor
-        run: cargo build --locked -p real_editor -p real_runtime
+      - uses: actions/cache/restore@v4
+        id: cache
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: export-${{ matrix.id }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock', 'web/small.toml', 'installer/players.sh') }}
+          restore-keys: export-${{ matrix.id }}-${{ steps.rust.outputs.version }}-
+      - name: Build
+        run: |
+          if [ "${{ matrix.id }}" = editor ]; then
+            cargo build --locked -p real_editor -p real_runtime
+          else
+            installer/players.sh ${{ matrix.id }}
+          fi
+      # In an archive, because GitHub forgets which files are programs.
+      - name: Pack
+        run: tar czf part-${{ matrix.id }}.tar.gz ${{ matrix.files }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.id }}
+          path: part-${{ matrix.id }}.tar.gz
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      # Our own crates are built anew each time, so only the libraries are kept.
+      - name: Keep only the libraries
+        if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+        run: |
+          if [ "${{ matrix.id }}" = editor ]; then
+            cargo clean --workspace
+          else
+            cargo clean --workspace --release --target ${{ matrix.target }} --target-dir target/players
+          fi
+      - uses: actions/cache/save@v4
+        if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+  export:
+    name: Export for Linux, Windows and browsers
+    needs: parts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          merge-multiple: true
+      - name: Unpack
+        run: for part in part-*.tar.gz; do tar xzf "$part"; done
+      - name: Libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libasound2t64 libdbus-1-3 libudev1
       - name: Export Coin rush
         run: |
           for target in linux windows web; do

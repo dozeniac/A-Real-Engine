@@ -3641,6 +3641,7 @@ dependencies = [
  "bevy_ecs",
  "cosmic-text",
  "js-sys",
+ "libc",
  "libloading",
  "log",
  "omnilua",

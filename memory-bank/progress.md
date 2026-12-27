@@ -3,6 +3,16 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-27: Tests on Linux, and faster builds on GitHub
+
+- The first run on GitHub's Linux computers found a mistake in the engine (Taskitty 282): a script in C# that used something that is `null` could end the whole game. .NET notices `null` with a signal, which ran on the 8 KB that Rust gives
+  each thread for that. Processors with AVX-512 or AMX save more there, so it overflowed. Threads that run C# get 128 KB now (`real_script/src/dotnet/signals.rs`).
+- Two tests of the editor need a graphics card. GitHub's Linux computers get Mesa's driver that draws in software.
+- Builds on GitHub (Taskitty 239): a release takes the installer that the push of the same commit to `main` made, instead of testing and building everything again. The tests are in five parts instead of three (`tests.yml`, for both systems), and
+  each part says everything that fails. Linux keeps its libraries between runs too, and builds the editor and the three players for exports at the same time.
+- Checked in Ubuntu on this computer: all tests of all crates except the games, with the software driver. The crash happens every time with 1 KB less room, and no longer with 6 KB less. The new commands of `linux.yml` for the editor, the player for Linux and the export for
+  Linux. Not checked: the new workflows on GitHub, which run with the next push, how long they take, and a processor with AVX-512.
+
 ## 2026-12-27: The longest files of the editor in smaller ones
 
 - Taskitty 299. The assistant's tools, the panels, the open project, the Inspector, the canvas of nodes, the window for sprites and the pictures of the editor are each split by topic. The functions `material` and `environment` of the

@@ -127,8 +127,8 @@ its own program, to bring its own components, names that program there.
 
 Tools are plain functions. All are listed in `TOOLS` in
 `crates/real_editor/src/assistant/tools/list.rs`, and most of them are in the files next to it. Those
-for prefabs, the interface, particles and animations have files of their own
-next to it. Write the function, add it to `TOOLS`, and run
+for prefabs, the interface, particles, animations and more have files of their own
+one folder up. Write the function, add it to `TOOLS`, and run
 
 ```
 cargo run -p real_editor -- --tools docs/assistant-tools.md

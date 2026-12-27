@@ -71,6 +71,7 @@ kira = "0.12.6"
 # The decoders that kira uses, for music in browsers. The same version and features.
 symphonia = { version = "0.6", default-features = false, features = ["flac", "mp3", "ogg", "pcm", "vorbis", "wav"] }
 # Loads .NET, for C# scripts.
+libc = "0.2"
 libloading = "0.8"
 log = "0.4"
 # Lua in plain Rust. It is young, so the version is fixed and raised by hand.

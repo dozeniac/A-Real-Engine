@@ -1,0 +1,96 @@
+# All tests on one system, in parts that run at the same time on computers of
+# their own. build.yml uses it for Windows, and linux.yml for Linux.
+#
+# A new crate is tested without a change here: it belongs to "everything else".
+name: Tests
+
+on:
+  workflow_call:
+    inputs:
+      system:
+        description: The computer of GitHub, such as windows-latest.
+        type: string
+        required: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  # Nobody looks into these programs with a debugger, and without what it
+  # needs they are built faster and their cache is much smaller.
+  CARGO_PROFILE_DEV_DEBUG: 0
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: Tests of ${{ matrix.part }}
+    runs-on: ${{ inputs.system }}
+    strategy:
+      # Every part says what is wrong, also when another one failed before.
+      fail-fast: false
+      matrix:
+        include:
+          # What one of the two leaves out, the other one runs.
+          - part: the editor
+            cache: editor
+            run: -p real_editor -- --skip templates::tests::csharp --skip templates::tests::lua
+          - part: the presets in C# and Lua
+            cache: editor
+            run: -p real_editor -- templates::tests::csharp templates::tests::lua
+          - part: the games
+            cache: games
+            run: -p real_demos
+          - part: the engine
+            cache: engine
+            run: -p real_engine -p real_sprites
+          - part: everything else
+            cache: rest
+            run: --workspace --exclude real_editor --exclude real_demos --exclude real_engine --exclude real_sprites
+    steps:
+      - uses: actions/checkout@v4
+      # For sound and gamepads. The last one draws without a graphics card, which
+      # these computers do not have. Windows brings one of its own.
+      - name: Libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            libasound2-dev libdbus-1-dev libudev-dev pkg-config mesa-vulkan-drivers
+      # For the tests of C# scripts. Without it they are skipped.
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Rust
+        id: rust
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt
+          echo "version=$(rustc +stable --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
+      - name: Format
+        if: runner.os == 'Windows' && matrix.cache == 'rest'
+        run: cargo fmt --check
+      - uses: actions/cache/restore@v4
+        id: cache
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target/debug
+          key: tests-${{ runner.os }}-${{ matrix.cache }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: tests-${{ runner.os }}-${{ matrix.cache }}-${{ steps.rust.outputs.version }}-
+      - name: Tests
+        run: cargo test --locked --no-fail-fast ${{ matrix.run }}
+      # Our own crates are built anew each time, so only the libraries are kept.
+      - name: Keep only the libraries
+        if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+        run: cargo clean --workspace
+      # Both parts of the editor have the same. The second one to come notices it.
+      - uses: actions/cache/save@v4
+        if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target/debug
+          key: ${{ steps.cache.outputs.cache-primary-key }}

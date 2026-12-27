@@ -22,6 +22,10 @@ zeno.workspace = true
 [target.'cfg(any(windows, target_os = "linux", target_os = "macos"))'.dependencies]
 libloading.workspace = true
 
+# For the stack on which signals run, which .NET needs.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc.workspace = true
+
 # In browsers, the browser runs JavaScript.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 js-sys.workspace = true

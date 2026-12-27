@@ -169,6 +169,8 @@ impl Wire {
     }
 
     pub fn enter(&self, number: i64, op: Op, args: Vec<Data>) -> Result<Data, String> {
+        #[cfg(target_os = "linux")]
+        dotnet::make_room();
         let (_held, mut args) = Held::hold(args);
         if let (Op::New, Some(first)) = (op, args.first_mut()) {
             *first = Raw {

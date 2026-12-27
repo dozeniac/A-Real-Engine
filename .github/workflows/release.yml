@@ -5,6 +5,10 @@
 #   git push origin v0.4.0
 # Started by hand instead (Actions, Release, Run workflow), it makes a draft
 # that only the owner sees, to look at before anything is public.
+#
+# Pushing main has already tested and built the same commit (build.yml). If that
+# run is finished and went well, its installer is taken, and the release is there
+# after a few minutes. Otherwise everything is tested and built here.
 name: Release
 
 on:
@@ -22,8 +26,13 @@ jobs:
   version:
     name: Version
     runs-on: windows-latest
+    permissions:
+      contents: read
+      # To find the finished run.
+      actions: read
     outputs:
       version: ${{ steps.version.outputs.version }}
+      run: ${{ steps.finished.outputs.run }}
     steps:
       - uses: actions/checkout@v4
       - name: Version
@@ -35,26 +44,50 @@ jobs:
             throw "The tag $env:GITHUB_REF_NAME does not fit version $version in Cargo.toml."
           }
           "version=$version" >> $env:GITHUB_OUTPUT
+      # GitHub deletes installers of old runs after some months.
+      - name: Look for a finished build of this commit
+        id: finished
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list --workflow build.yml --branch main --event push --commit "$GITHUB_SHA" \
+            --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty') || run=
+          if [ -n "$run" ]; then
+            kept=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" \
+              --jq '[.artifacts[] | select(.name == "installer" and (.expired | not))] | length') || kept=0
+            [ "$kept" = 1 ] || run=
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Finished build: ${run:-none, so everything is built now}"
 
   build:
     name: Build
     needs: version
+    if: needs.version.outputs.run == ''
     uses: ./.github/workflows/build.yml
 
   release:
     name: Release
-    # Only when all tests passed and the installer is there.
+    # Only when all tests passed and the installer is there, from here or before.
     needs: [version, build]
+    if: >-
+      !cancelled() && needs.version.result == 'success' &&
+      (needs.build.result == 'success' || (needs.build.result == 'skipped' && needs.version.outputs.run != ''))
     runs-on: windows-latest
     permissions:
       # To make the release and attach the installer.
       contents: write
+      # To take the installer of another run.
+      actions: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: installer
           path: dist/installer
+          run-id: ${{ needs.version.outputs.run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Release
         shell: pwsh
         env:

@@ -14,6 +14,11 @@ use std::sync::{Arc, Condvar, LazyLock, Mutex, OnceLock};
 
 use crate::csharp::Enter;
 
+#[cfg(target_os = "linux")]
+mod signals;
+#[cfg(target_os = "linux")]
+pub(crate) use signals::make_room;
+
 /// The oldest .NET that knows everything the engine's C# files use.
 const OLDEST: u32 = 10;
 const MISSING: &str = "C# scripts need the .NET SDK 10 or newer, from https://dotnet.microsoft.com/download. Install it and start again";

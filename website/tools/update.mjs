@@ -206,10 +206,30 @@ const smaller = (path) => {
 
 const media = /^(\[)?!\[([^\]]+)\]\(\.\.\/website\/([\w/-]+\.webp) "([^"]+)"\)(?:\]\(\.\.\/website\/([\w/-]+\.mp4)\))?$/;
 
+// Two pictures of the same view in one line lie on top of each other, with a line
+// between them to drag (js/pictures.js): `![left](picture) ![right](picture "caption")`.
+const pair = /^!\[([^\]]+)\]\(\.\.\/website\/([\w/-]+\.webp)\) !\[([^\]]+)\]\(\.\.\/website\/([\w/-]+\.webp) "([^"]+)"\)$/;
+
+const picturesIn = (markdown) => markdown.split(/\r?\n/).flatMap((line) => {
+  const two = pair.exec(line);
+  return two ? [two[2], two[4]] : [media.exec(line)?.[3] ?? []].flat();
+});
+
+const sizesOf = (picture, width) => {
+  const small = smaller(picture);
+  return small ? ` srcset="../${small} 1000w, ../${picture} ${width}w" sizes="(min-width: 1320px) 960px, (min-width: 1024px) 70vw, 94vw"` : "";
+};
+
+function comparison([, left, first, right, second, caption]) {
+  const [width, height] = sizeOf(join(site, first));
+  if (sizeOf(join(site, second)).join() !== `${width},${height}`) throw new Error(`${first} and ${second} differ in size`);
+  const half = (picture, label, kind = "") => `<div class="half${kind}"><img src="../${picture}"${sizesOf(picture, width)} width="${width}" height="${height}" loading="lazy" alt="${escape(label)}"><span aria-hidden="true">${escape(label)}</span></div>`;
+  return `<figure style="max-width:960px"><div class="compare" style="--shape:${width}/${height}">${half(first, left)}${half(second, right, " later")}<i class="line" aria-hidden="true"><b class="icon both-ways"></b></i><input type="range" value="50" aria-label="Move the line: ${escape(left)} on the left, ${escape(right)} on the right"></div><figcaption>${inline(caption)}</figcaption></figure>`;
+}
+
 function figure([, , shows, picture, caption, film]) {
   const [width, height] = sizeOf(join(site, picture));
-  const small = smaller(picture);
-  const sizes = small ? ` srcset="../${small} 1000w, ../${picture} ${width}w" sizes="(min-width: 1320px) 960px, (min-width: 1024px) 70vw, 94vw"` : "";
+  const sizes = sizesOf(picture, width);
   const image = `<img src="../${picture}"${sizes} width="${width}" height="${height}" loading="lazy" alt="${film ? "" : escape(shows)}">`;
   // Small windows are shown as large as they are in the editor, at most.
   const most = height > width * 0.8 ? 600 : Math.min(960, Math.round(width / 1.25));
@@ -232,11 +252,17 @@ function convert(markdown) {
     const line = lines[at];
     const heading = /^(#{1,3}) (.+)/.exec(line);
     const shown = media.exec(line);
+    const compared = pair.exec(line);
     if (!line.trim()) {
       at++;
     } else if (shown) {
       out.push(figure(shown));
       at++;
+    } else if (compared) {
+      out.push(comparison(compared));
+      at++;
+    } else if (/^\[?!\[/.test(line)) {
+      throw new Error(`this picture is written in a way that is not known here: ${line}`);
     } else if (heading) {
       const level = heading[1].length;
       out.push(`<h${level} id="${slug(heading[2])}">${inline(heading[2])}</h${level}>`);
@@ -432,7 +458,7 @@ function guideData(id, title) {
   }];
   if (!id) return data(...things);
   const markdown = read(repository, "docs", `${id}.md`);
-  const pictures = markdown.split("\n").map((line) => media.exec(line)).filter(Boolean);
+  const pictures = picturesIn(markdown);
   if (id === "questions") {
     const parts = markdown.split(/^## /m).slice(1);
     things.push({
@@ -451,7 +477,7 @@ function guideData(id, title) {
       url: path,
       inLanguage: "en",
       dateModified: changed(`docs/${id}.md`),
-      image: pictures.length ? pictures.map(([, , , picture]) => `${home}${picture}`) : shared({ file: `share/docs-${id}` }),
+      image: pictures.length ? pictures.map((picture) => `${home}${picture}`) : shared({ file: `share/docs-${id}` }),
       author: maker,
       publisher: maker,
       about: { "@type": "SoftwareApplication", ...engine, name: "A Real Engine" },
@@ -555,6 +581,7 @@ ${guideData(id, title)}
 ${pageIcons("../")}
 <link rel="stylesheet" href="../css/site.css">
 <script src="../js/site.js" defer></script>
+<script src="../js/pictures.js" defer></script>
 <script src="../js/motion.js" defer></script>
 </head>
 <body class="docs-page${id ? "" : " all-guides"}">
@@ -957,8 +984,7 @@ const picturesOf = (path) => {
   if (path.endsWith("/") || path === "") {
     return path ? [] : [...new Set([...read(first).matchAll(/<img[^>]* src="(img\/[\w-]+\.webp)"/g)].map(([, picture]) => picture))].filter((picture) => !/urage|bar/.test(picture));
   }
-  return read(repository, "docs", path.slice(5).replace(".html", ".md")).split("\n")
-    .map((line) => media.exec(line)).filter(Boolean).map(([, , , picture]) => picture);
+  return picturesIn(read(repository, "docs", path.slice(5).replace(".html", ".md")));
 };
 writeFileSync(join(site, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">

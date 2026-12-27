@@ -5,6 +5,7 @@ Needs ffmpeg and Pillow. What is in them is set up in
 crates/real_editor/src/pictures/docs.rs. Afterwards, run
 node website/tools/update.mjs."""
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -222,15 +223,13 @@ def take(guide):
             save(Image.open(Path(folder) / "all-1600.png"), "parts")
         if guide == "2d":
             save(Image.open(taken / "maps.png"), "maps-2d")
-            grid("looks-2d", 2, [(label, taken / f"{file}.png") for label, file in [("Stylized", "stylized"), ("Pixel art", "pixels")]], (960, 540))
+            pair("looks-2d", [("stylized", taken / "stylized.png"), ("pixels", taken / "pixels.png")])
         if guide == "models":
             grid("quality", 2, [(name.title(), taken / f"quality-{name}.png") for name in ["low", "medium", "high", "ultra"]], (800, 450))
-            small = root / "website/img"
-            grid("styles", 2, [("Stylized", small / "coin-rush.webp"), ("Low poly", small / "coin-rush-low-poly.webp")], (800, 500))
         if guide == "landscape":
             grid("looks", 3, [(name, taken / f"look-{name}.png") for name in LOOKS])
             grid("skies", 3, [(name, taken / f"sky-{name}.png") for name in SKIES])
-            grid("shade", 2, [("Without shadows and ambient occlusion", taken / "shade-without.png"), ("With both", taken / "shade-with.png")], (800, 450))
+            pair("shade", [(word, taken / f"shade-{word}.png") for word in ("without", "with")])
     return guide
 
 
@@ -290,6 +289,35 @@ def textures():
     return "textures"
 
 
+def pair(name, parts, size=(1600, 900), part=None):
+    """Two pictures of the same view. The website lays them on top of each other,
+    with a line between them to drag. In the guide they stand in one line."""
+    for word, path in parts:
+        picture = Image.open(path).convert("RGB")
+        if part:
+            picture = picture.crop(part)
+        save(picture.resize(size, Image.LANCZOS), f"{name}-{word}")
+
+
+def room():
+    """The quiet room with and without its bounced light."""
+    subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_demos", "--example", "three_play"], cwd=root, check=True)
+    with tempfile.TemporaryDirectory() as folder:
+        without = Path(folder) / "project"
+        shutil.copytree(root / "games/quiet_room", without)
+        scene = without / "scenes/main.scene.ron"
+        text = scene.read_text(encoding="utf8")
+        changed = re.sub(r'\n\s*"BouncedLight": \(.*\),(?=\n)', "", text)
+        if changed == text:
+            sys.exit("the room has no line with BouncedLight")
+        scene.write_text(changed, encoding="utf8")
+        for project, word in ((without, "without"), (root / "games/quiet_room", "with")):
+            run = [target / "release/examples/three_play", project, Path(folder) / word, "3:shot=room 3.2:end", "1920x1080"]
+            subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        pair("bounced-light", [(word, Path(folder) / word / "room.png") for word in ("without", "with")], (1920, 1080))
+    return "room"
+
+
 def demos():
     """Pictures from demos, and the editor's brushes for ground."""
     # Example: {name of its picture: name on the website}
@@ -332,14 +360,14 @@ def views():
     with tempfile.TemporaryDirectory() as folder:
         run = [target / "release/examples/paths", "--shot", folder, "1600x900"]
         subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        grid("paths", 2, [("Stylized", Path(folder) / "all.png"), ("Low poly", Path(folder) / "all_low_poly.png")], (960, 540))
+        pair("paths", [("stylized", Path(folder) / "all.png"), ("low-poly", Path(folder) / "all_low_poly.png")])
     subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_vehicles", "--example", "vehicles"], cwd=root, check=True)
     with tempfile.TemporaryDirectory() as folder:
         run = [target / "release/examples/vehicles", "--shot", folder, ",".join(["all", *(view.split("_")[0] for _, view in PLANES)])]
         subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         # For the front page.
         save(Image.open(Path(folder) / "all.png").convert("RGB").crop((150, 60, 1430, 860)), "garage")
-        grid("vehicles", 2, [("Stylized", Path(folder) / "all.png"), ("Low poly", Path(folder) / "all_low_poly.png")], (960, 540))
+        pair("vehicles", [("stylized", Path(folder) / "all.png"), ("low-poly", Path(folder) / "all_low_poly.png")])
         grid("airplanes", 2, [(label, Path(folder) / f"{view}.png") for label, view in PLANES], (960, 540))
     subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_demos", "--example", "plants"], cwd=root, check=True)
     with tempfile.TemporaryDirectory() as folder:
@@ -351,6 +379,10 @@ def views():
         run = [target / "release/examples/footsteps", "--shot", folder]
         subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         save(Image.open(Path(folder) / "walking.png"), "footsteps")
+    subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_engine", "--example", "lamps"], cwd=root, check=True)
+    with tempfile.TemporaryDirectory() as folder:
+        subprocess.run([target / "release/examples/lamps", "--shot", folder], cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        pair("lamps", [("stylized", Path(folder) / "many.png"), ("low-poly", Path(folder) / "low_poly.png")], (1600, 700), (0, 240, 1920, 1080))
     return "views"
 
 
@@ -358,13 +390,13 @@ images.mkdir(parents=True, exist_ok=True)
 clips.mkdir(parents=True, exist_ok=True)
 if not shutil.which("ffmpeg"):
     sys.exit("ffmpeg is missing")
-wanted = sys.argv[1:] or [*PICTURES, "views", "demos", "melting", "digging", "textures"]
-if not {"melting", "digging"}.issuperset(wanted):
+wanted = sys.argv[1:] or [*PICTURES, "views", "demos", "room", "melting", "digging", "textures"]
+if not {"room", "melting", "digging"}.issuperset(wanted):
     subprocess.run(["cargo", "build", "--release", "-q", "-p", "real_editor"], cwd=root, check=True)
 if "rust" in wanted:
     games = ["-p", "lighthouse", "--example", "editor", "-p", "real_demos", "--example", "guide_pictures"]
     subprocess.run(["cargo", "build", "--release", "-q", *games], cwd=root, check=True)
 # One game at a time, so that the computer stays usable.
-apart = {"views": views, "demos": demos, "melting": melting, "digging": digging, "textures": textures}
+apart = {"views": views, "demos": demos, "room": room, "melting": melting, "digging": digging, "textures": textures}
 for name in wanted:
     print("done:", apart[name]() if name in apart else take(name), flush=True)

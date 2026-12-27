@@ -35,6 +35,7 @@
 <link rel="preload" href="fonts/BricolageGrotesque-web.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css">
 <script src="js/site.js" defer></script>
+<script src="js/pictures.js" defer></script>
 <script src="js/motion.js" defer></script>
 </head>
 <body class="front">
@@ -112,7 +113,7 @@
         <p>Footprints, a ploughed path, ski lines or tire treads. Fresh snow can fill them again.</p>
       </li>
       <li class="roads">
-        <img src="img/roads.webp" srcset="img/roads-tiny.webp 400w, img/roads-small.webp 1000w, img/roads.webp 1280w" sizes="(min-width: 1024px) 28vw, 94vw" width="1280" height="720" loading="lazy" alt="Pieces of road next to each other: concrete with edges of dirt, earth between banks of snow, cobblestones in grass, and sand between stones.">
+        <a class="zoom" href="img/roads.webp"><img src="img/roads.webp" srcset="img/roads-tiny.webp 400w, img/roads-small.webp 1000w, img/roads.webp 1280w" sizes="(min-width: 1024px) 28vw, 94vw" width="1280" height="720" loading="lazy" alt="Pieces of road next to each other: concrete with edges of dirt, earth between banks of snow, cobblestones in grass, and sand between stones."></a>
         <h3>Any road, any edge</h3>
         <p>Concrete between dirt, cobblestones in grass, a track through snow, or rails on gravel. The ground looks deep up close.</p>
       </li>
@@ -144,8 +145,18 @@
         <h3>Ready-made skies</h3>
         <p>Drifting clouds, a low sun, stars or northern lights. A sky brings its own sunlight and fog, so the whole scene changes with it. You can try them in the games on this page, under Settings.</p>
       </li>
+      <li class="skies room">
+        <div class="compare" style="--shape:1920/1080">
+          <div class="half"><img src="img/docs/bounced-light-without.webp" srcset="img/docs/bounced-light-without-small.webp 1000w, img/docs/bounced-light-without.webp 1920w" sizes="(min-width: 1440px) 1300px, 94vw" width="1920" height="1080" loading="lazy" alt="A room with brick walls in even light"><span>Light from the sky alone</span></div>
+          <div class="half later"><img src="img/docs/bounced-light-with.webp" srcset="img/docs/bounced-light-with-small.webp 1000w, img/docs/bounced-light-with.webp 1920w" sizes="(min-width: 1440px) 1300px, 94vw" width="1920" height="1080" loading="lazy" alt="The same room in warm light: the sun falls on the floor, and the walls glow from it"><span>With bounced light</span></div>
+          <i class="line" aria-hidden="true"><b class="icon both-ways"></b></i>
+          <input type="range" value="50" aria-label="Move the line: Light from the sky alone on the left, with bounced light on the right">
+        </div>
+        <h3>Light that bounces</h3>
+        <p>Sunlight falls on the floor, and the floor lights the walls. The engine finds out this global illumination once, in the editor, so it costs a game very little. Drag the line to compare. <a href="docs/realistic-light.html">How it works</a></p>
+      </li>
       <li class="skies textures">
-        <img src="img/textures.webp" srcset="img/textures-tiny.webp 400w, img/textures-small.webp 1000w, img/textures.webp 1920w" sizes="(min-width: 1440px) 1300px, 94vw" width="1920" height="680" loading="lazy" alt="Balls covered with textures: grass, clover, leaves, dirt, cracked earth, sand, gravel, snow, ice, lava, bricks and stone blocks.">
+        <a class="zoom" href="img/textures.webp"><img src="img/textures.webp" srcset="img/textures-tiny.webp 400w, img/textures-small.webp 1000w, img/textures.webp 1920w" sizes="(min-width: 1440px) 1300px, 94vw" width="1920" height="680" loading="lazy" alt="Balls covered with textures: grass, clover, leaves, dirt, cracked earth, sand, gravel, snow, ice, lava, bricks and stone blocks."></a>
         <h3>A texture generator</h3>
         <p>Make bricks, grass, dirt, snow, ice, lava, planks and more in the editor: realistic, stylized, low poly or pixel art. Change colors, gaps and wear, add moss or snow, and save it with its normal map as a material. <a href="docs/textures.html">How it works</a></p>
       </li>
@@ -196,11 +207,11 @@
   </div>
   </div>
   <ol class="wide levels">
-    <li><img src="img/level-meadow.webp" srcset="img/level-meadow-tiny.webp 400w, img/level-meadow.webp 640w" sizes="(min-width: 1024px) 18vw, (min-width: 768px) 30vw, 94vw" width="640" height="360" loading="lazy" alt="A green island with trees, stone blocks and coins."><h3>Meadow</h3><p>Coins to collect, and a spiky ball that is after you.</p></li>
-    <li><img src="img/level-stepping-stones.webp" srcset="img/level-stepping-stones-tiny.webp 400w, img/level-stepping-stones.webp 640w" sizes="(min-width: 1024px) 18vw, (min-width: 768px) 30vw, 94vw" width="640" height="360" loading="lazy" alt="Sandy islets in the evening light, with flat stones in the water between them."><h3>Stepping stones</h3><p>The stones in the water sink when you stand on them.</p></li>
-    <li><img src="img/level-thin-ice.webp" srcset="img/level-thin-ice-tiny.webp 400w, img/level-thin-ice.webp 640w" sizes="(min-width: 1024px) 18vw, (min-width: 768px) 30vw, 94vw" width="640" height="360" loading="lazy" alt="Snowy islands and ice floes in a gray sea."><h3>Thin ice</h3><p>Slippery ground, holes, and balls that roll across.</p></li>
-    <li><img src="img/level-night-watch.webp" srcset="img/level-night-watch-tiny.webp 400w, img/level-night-watch.webp 640w" sizes="(min-width: 1024px) 18vw, (min-width: 768px) 30vw, 94vw" width="640" height="360" loading="lazy" alt="An island at night with walls, and torches that light the grass."><h3>Night watch</h3><p>The balls are asleep until you come too close.</p></li>
-    <li><img src="img/level-volcano.webp" srcset="img/level-volcano-tiny.webp 400w, img/level-volcano.webp 640w" sizes="(min-width: 1024px) 18vw, (min-width: 768px) 30vw, 94vw" width="640" height="360" loading="lazy" alt="Dark columns of rock that stand in glowing lava."><h3>Volcano</h3><p>Where smoke rises, fire follows.</p></li>
+    <li><a class="zoom" href="img/level-meadow.webp"><img src="img/level-meadow.webp" srcset="img/level-meadow-tiny.webp 400w, img/level-meadow.webp 640w" sizes="(min-width: 1024px) 18vw, (min-width: 768px) 30vw, 94vw" width="640" height="360" loading="lazy" alt="A green island with trees, stone blocks and coins."></a><h3>Meadow</h3><p>Coins to collect, and a spiky ball that is after you.</p></li>
+    <li><a class="zoom" href="img/level-stepping-stones.webp"><img src="img/level-stepping-stones.webp" srcset="img/level-stepping-stones-tiny.webp 400w, img/level-stepping-stones.webp 640w" sizes="(min-width: 1024px) 18vw, (min-width: 768px) 30vw, 94vw" width="640" height="360" loading="lazy" alt="Sandy islets in the evening light, with flat stones in the water between them."></a><h3>Stepping stones</h3><p>The stones in the water sink when you stand on them.</p></li>
+    <li><a class="zoom" href="img/level-thin-ice.webp"><img src="img/level-thin-ice.webp" srcset="img/level-thin-ice-tiny.webp 400w, img/level-thin-ice.webp 640w" sizes="(min-width: 1024px) 18vw, (min-width: 768px) 30vw, 94vw" width="640" height="360" loading="lazy" alt="Snowy islands and ice floes in a gray sea."></a><h3>Thin ice</h3><p>Slippery ground, holes, and balls that roll across.</p></li>
+    <li><a class="zoom" href="img/level-night-watch.webp"><img src="img/level-night-watch.webp" srcset="img/level-night-watch-tiny.webp 400w, img/level-night-watch.webp 640w" sizes="(min-width: 1024px) 18vw, (min-width: 768px) 30vw, 94vw" width="640" height="360" loading="lazy" alt="An island at night with walls, and torches that light the grass."></a><h3>Night watch</h3><p>The balls are asleep until you come too close.</p></li>
+    <li><a class="zoom" href="img/level-volcano.webp"><img src="img/level-volcano.webp" srcset="img/level-volcano-tiny.webp 400w, img/level-volcano.webp 640w" sizes="(min-width: 1024px) 18vw, (min-width: 768px) 30vw, 94vw" width="640" height="360" loading="lazy" alt="Dark columns of rock that stand in glowing lava."></a><h3>Volcano</h3><p>Where smoke rises, fire follows.</p></li>
   </ol>
 </section>
 
@@ -230,7 +241,7 @@
       <p>It counts the coin, turns it, and waits for the player to touch it. Then it plays a sound, lets the hero cheer and throws sparks. Nothing is left out.</p>
       <p>Save the file and the running game changes at once. A mistake shows up in the console with its line, and only that script stops.</p>
       <figure>
-        <img src="img/inspector.webp" width="493" height="478" loading="lazy" alt="The inspector shows the place of the player, and its script with fields for speed, jump and deepest.">
+        <a class="zoom" href="img/inspector.webp"><img src="img/inspector.webp" width="493" height="478" loading="lazy" alt="The inspector shows the place of the player, and its script with fields for speed, jump and deepest."></a>
         <figcaption>Values at the top of a script become fields in the editor.</figcaption>
       </figure>
       <p>Lua, JavaScript and TypeScript run in games for Windows and in browsers. C# does too, with the same functions. Making a game with it needs the .NET SDK 10, playing one in a browser needs nothing.</p>
@@ -583,7 +594,7 @@
     </div>
   </div>
   <figure class="effects">
-    <img src="img/particles.webp" srcset="img/particles-small.webp 1000w, img/particles.webp 1920w" sizes="100vw" width="1920" height="1080" loading="lazy" alt="Pedestals at night with fire, smoke, sparks, a large explosion, magic, glitter, confetti and dust, while snow and rain fall behind them.">
+    <a class="zoom" href="img/particles.webp" data-caption="Effects to start with: fire, smoke, sparks, an explosion, magic, glitter, confetti and dust, and behind them snow and rain."><img src="img/particles.webp" srcset="img/particles-small.webp 1000w, img/particles.webp 1920w" sizes="100vw" width="1920" height="1080" loading="lazy" alt="Pedestals at night with fire, smoke, sparks, a large explosion, magic, glitter, confetti and dust, while snow and rain fall behind them."></a>
     <figcaption>
       <span>fire</span><span>smoke</span><span>sparks</span><span>explosion</span><span>magic</span><span>glitter</span><span>confetti</span><span>dust</span>
       <span>and behind them snow and rain</span>
@@ -599,7 +610,7 @@
       <p>Bodies, joints, sensors and walking characters come with the engine, in 2D and 3D. A script can ask what is in front of something, or what is near it.</p>
       <p>Sounds come from a place in the world and get quieter with distance. Music fades from one piece to the next.</p>
     </div>
-    <img src="img/knockdown.webp" srcset="img/knockdown-small.webp 1000w, img/knockdown.webp 1920w" sizes="(min-width: 1024px) 50vw, 94vw" width="1920" height="1080" loading="lazy" alt="A wall of treasure chests and a stack of crates collapse next to an explosion in a paved yard. Dominoes have fallen over on the right, between torches.">
+    <a class="zoom" href="img/knockdown.webp"><img src="img/knockdown.webp" srcset="img/knockdown-small.webp 1000w, img/knockdown.webp 1920w" sizes="(min-width: 1024px) 50vw, 94vw" width="1920" height="1080" loading="lazy" alt="A wall of treasure chests and a stack of crates collapse next to an explosion in a paved yard. Dominoes have fallen over on the right, between torches."></a>
   </div>
   <div class="wide split ways" data-clips>
     <div class="text">
@@ -632,14 +643,19 @@
     </div>
     <div class="made">
       <figure>
-        <img src="img/models-to-pictures.webp" width="1600" height="900" loading="lazy" alt="A hut, a chest, a tree, a crab and a palm. The left half of each is smooth, the right half is pixel art.">
+        <div class="compare" style="--shape:1600/900">
+          <div class="half"><img src="img/models-smooth.webp" srcset="img/models-smooth-small.webp 1000w, img/models-smooth.webp 1600w" sizes="(min-width: 768px) 47vw, 94vw" width="1600" height="900" loading="lazy" alt="A hut, a chest, a tree, a crab and a palm"><span>Smooth</span></div>
+          <div class="half later"><img src="img/models-pixels.webp" srcset="img/models-pixels-small.webp 1000w, img/models-pixels.webp 1600w" sizes="(min-width: 768px) 47vw, 94vw" width="1600" height="900" loading="lazy" alt="The same things as pixel art"><span>Pixel art</span></div>
+          <i class="line" aria-hidden="true"><b class="icon both-ways"></b></i>
+          <input type="range" value="50" aria-label="Move the line: Smooth on the left, pixel art on the right">
+        </div>
         <figcaption>
           <h3>One model, smooth or as pixel art</h3>
           <p>Chests, crabs and doors are built in, and you change them in the Inspector. The 2D level shows pictures of them. <a href="docs/objects.html">About things and figures</a></p>
         </figcaption>
       </figure>
       <figure>
-        <img src="img/models-to-letters.webp" width="1600" height="900" loading="lazy" alt="The hero, a red crab and a crate as models, and below each of them the same thing made of colored letters.">
+        <a class="zoom" href="img/models-to-letters.webp"><img src="img/models-to-letters.webp" width="1600" height="900" loading="lazy" alt="The hero, a red crab and a crate as models, and below each of them the same thing made of colored letters."></a>
         <figcaption>
           <h3>Models as letters</h3>
           <p>The same hero, crabs and crates became the letters that walk through Glyph Mine. For your own pictures, Image To Ascii does it in the browser. <a href="https://urage.net/tools/art/image-to-ascii/">Try Image To Ascii</a></p>

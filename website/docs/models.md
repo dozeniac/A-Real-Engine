@@ -303,7 +303,7 @@ A game can be drawn in two styles, and change between them while it runs:
   from everywhere, blades of grass become tufts, and water gets large facets.
   Patterns of stylized materials and moving leaves are left out.
 
-![Coin rush in the stylized and in the low poly style](../img/docs/styles.webp "The same game in both styles.")
+![Stylized](../img/coin-rush.webp) ![Low poly](../img/coin-rush-low-poly.webp "The same game in both styles.")
 
 `style.set_ascii(true)` draws the finished picture with colored letters, in each style and in 2D too, and leaves
 the interface as it is.

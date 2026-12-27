@@ -41,7 +41,7 @@ with grains, cracks and pebbles.
 white lines and a pavement. Each is one object with the component `Pathway`, and
 lies on whatever ground is below it: hills, shaped ground, a flat plane.
 
-![The same paths on hills, once stylized and once in low poly, with stones, grass, snow and ice along their sides](../website/img/docs/paths.webp "Every surface in both looks. In low poly the stones and slabs are real shapes in plain colors.")
+![Stylized](../website/img/docs/paths-stylized.webp) ![Low poly](../website/img/docs/paths-low-poly.webp "Every surface in both looks. In low poly the stones and slabs are real shapes in plain colors.")
 
 Select a path to change it in the scene view:
 
@@ -241,7 +241,7 @@ an **Off-roader**, a **Pickup**, a **Van**, an **Airplane**, a **Stunt plane**, 
 a **Jet**, a **Pirate ship**, a **Sailing ship**
 and a **Sloop**.
 
-![Cars and a pirate ship, in both looks](../website/img/docs/vehicles.webp "Every car and ship is built in, here in both looks. Its shape is set in the Inspector")
+![Stylized](../website/img/docs/vehicles-stylized.webp) ![Low poly](../website/img/docs/vehicles-low-poly.webp "Every car and ship is built in, here in both looks. Its shape is set in the Inspector.")
 
 A car is an object with the component `Car`:
 
@@ -363,7 +363,7 @@ nights. Up to 256 of them shine in one picture, and a level can have many more:
 those out of sight do not count. A lamp costs time only where its light
 falls, so give it a **Range** no larger than you need. Lamps cast no shadows.
 
-[![A square at night with colored lamps](../website/img/docs/lamps.webp "A square full of lamps, in both looks.")](../website/img/docs/lamps.webp)
+![Stylized](../website/img/docs/lamps-stylized.webp) ![Low poly](../website/img/docs/lamps-low-poly.webp "A square full of lamps, in both looks.")
 
 ## Flying
 
@@ -670,7 +670,7 @@ In the scene's environment:
   gets in. **Occlusion radius** is how far away something can be and still darken a place. Zero strength turns it off and saves the work. Grass
   takes part: it gets darker next to a wall or a crate.
 
-![The same scene without and with shadows and ambient occlusion](../website/img/docs/shade.webp "Shadows and ambient occlusion hold things to the ground.")
+![Without shadows and ambient occlusion](../website/img/docs/shade-without.webp) ![With both](../website/img/docs/shade-with.webp "Shadows and ambient occlusion hold things to the ground.")
 
 Shadows of things that stand still are kept and not drawn anew for every
 picture. They cost next to nothing until the camera has walked on a bit. What

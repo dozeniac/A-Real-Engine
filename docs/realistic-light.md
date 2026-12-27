@@ -22,7 +22,7 @@ folder `light`, which belongs to the project.
 
 ![The editor with the room open and the object Bounced light selected](../website/img/docs/bounced-light-editor.webp "The object Bounced light, its settings, and the button that bakes the light.")
 
-![The same room twice: with light from the sky alone, and with light that bounces](../website/img/docs/bounced-light.webp "Left without bounced light, right with it.")
+![Light from the sky alone](../website/img/docs/bounced-light-without.webp) ![With bounced light](../website/img/docs/bounced-light-with.webp "The same room. With bounced light, the sun on the floor also lights the walls.")
 
 - **Quick** gives a rough first look in a moment.
 - **Spacing** is how far apart the places are at which light is known. Less shows finer

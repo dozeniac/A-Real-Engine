@@ -4101,7 +4101,7 @@ A game can be drawn in two styles, and change between them while it runs:
   from everywhere, blades of grass become tufts, and water gets large facets.
   Patterns of stylized materials and moving leaves are left out.
 
-![Coin rush in the stylized and in the low poly style](https://arealengine.com/img/docs/styles.webp "The same game in both styles.")
+![Stylized](https://arealengine.com/img/coin-rush.webp) ![Low poly](https://arealengine.com/img/coin-rush-low-poly.webp "The same game in both styles.")
 
 `style.set_ascii(true)` draws the finished picture with colored letters, in each style and in 2D too, and leaves
 the interface as it is.
@@ -4636,7 +4636,7 @@ style.set("pixel art")
 style.set("stylized")
 ```
 
-![The same scene in both looks](https://arealengine.com/img/docs/looks-2d.webp "Stylized and pixel art. Lights and shadows follow the size of the pixels.")
+![Stylized](https://arealengine.com/img/docs/looks-2d-stylized.webp) ![Pixel art](https://arealengine.com/img/docs/looks-2d-pixels.webp "The same scene in both looks. Lights and shadows follow the size of the pixels.")
 
 Images without a `_pixel` version stay as they are. On a web page the look is
 also the attribute `data-style` of the `<html>` element.
@@ -5135,7 +5135,7 @@ with grains, cracks and pebbles.
 white lines and a pavement. Each is one object with the component `Pathway`, and
 lies on whatever ground is below it: hills, shaped ground, a flat plane.
 
-![The same paths on hills, once stylized and once in low poly, with stones, grass, snow and ice along their sides](https://arealengine.com/img/docs/paths.webp "Every surface in both looks. In low poly the stones and slabs are real shapes in plain colors.")
+![Stylized](https://arealengine.com/img/docs/paths-stylized.webp) ![Low poly](https://arealengine.com/img/docs/paths-low-poly.webp "Every surface in both looks. In low poly the stones and slabs are real shapes in plain colors.")
 
 Select a path to change it in the scene view:
 
@@ -5335,7 +5335,7 @@ an **Off-roader**, a **Pickup**, a **Van**, an **Airplane**, a **Stunt plane**, 
 a **Jet**, a **Pirate ship**, a **Sailing ship**
 and a **Sloop**.
 
-![Cars and a pirate ship, in both looks](https://arealengine.com/img/docs/vehicles.webp "Every car and ship is built in, here in both looks. Its shape is set in the Inspector")
+![Stylized](https://arealengine.com/img/docs/vehicles-stylized.webp) ![Low poly](https://arealengine.com/img/docs/vehicles-low-poly.webp "Every car and ship is built in, here in both looks. Its shape is set in the Inspector.")
 
 A car is an object with the component `Car`:
 
@@ -5457,7 +5457,7 @@ nights. Up to 256 of them shine in one picture, and a level can have many more:
 those out of sight do not count. A lamp costs time only where its light
 falls, so give it a **Range** no larger than you need. Lamps cast no shadows.
 
-[![A square at night with colored lamps](https://arealengine.com/img/docs/lamps.webp "A square full of lamps, in both looks.")](https://arealengine.com/img/docs/lamps.webp)
+![Stylized](https://arealengine.com/img/docs/lamps-stylized.webp) ![Low poly](https://arealengine.com/img/docs/lamps-low-poly.webp "A square full of lamps, in both looks.")
 
 ## Flying
 
@@ -5764,7 +5764,7 @@ In the scene's environment:
   gets in. **Occlusion radius** is how far away something can be and still darken a place. Zero strength turns it off and saves the work. Grass
   takes part: it gets darker next to a wall or a crate.
 
-![The same scene without and with shadows and ambient occlusion](https://arealengine.com/img/docs/shade.webp "Shadows and ambient occlusion hold things to the ground.")
+![Without shadows and ambient occlusion](https://arealengine.com/img/docs/shade-without.webp) ![With both](https://arealengine.com/img/docs/shade-with.webp "Shadows and ambient occlusion hold things to the ground.")
 
 Shadows of things that stand still are kept and not drawn anew for every
 picture. They cost next to nothing until the camera has walked on a bit. What
@@ -5800,7 +5800,7 @@ folder `light`, which belongs to the project.
 
 ![The editor with the room open and the object Bounced light selected](https://arealengine.com/img/docs/bounced-light-editor.webp "The object Bounced light, its settings, and the button that bakes the light.")
 
-![The same room twice: with light from the sky alone, and with light that bounces](https://arealengine.com/img/docs/bounced-light.webp "Left without bounced light, right with it.")
+![Light from the sky alone](https://arealengine.com/img/docs/bounced-light-without.webp) ![With bounced light](https://arealengine.com/img/docs/bounced-light-with.webp "The same room. With bounced light, the sun on the floor also lights the walls.")
 
 - **Quick** gives a rough first look in a moment.
 - **Spacing** is how far apart the places are at which light is known. Less shows finer

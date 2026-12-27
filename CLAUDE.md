@@ -189,7 +189,10 @@ cargo fmt --check
   `python website/tools/small.py` for the smaller sizes, then `update.mjs`.
 - A guide's pictures are plain Markdown with a caption:
   `![what it shows](../website/img/docs/x.webp "caption")`. For a clip, link its
-  picture to the `.mp4`. New guides need a title, a line about them and a
+  picture to the `.mp4`. Two pictures of the same view that are compared stand in one line,
+  `![left](a.webp) ![right](b.webp "caption")`: the website lays them on top of each other with a line to drag
+  (`js/pictures.js`, which also opens pictures in a window). Never draw two versions side by side into one picture. `docs_pictures.py room` takes
+  those of bounced light. New guides need a title, a line about them and a
   thumbnail (`update.mjs`, `small.py`).
 - The pictures that show where a link is shared: `python website/tools/share.py` makes
   one for the first page, each game and each guide. A new game or guide needs a line

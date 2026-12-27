@@ -3,6 +3,14 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-27: Pictures of the website to compare and to look at closely
+
+- Taskitty 307. Two pictures of the same view lie on top of each other, with a line to drag by mouse, finger or arrow keys: bounced light (also on the front page), 2D looks, paths, vehicles, lamps, shadows, both styles of Coin rush, and models
+  smooth or as pixel art. In a guide they are two pictures in one line. `docs_pictures.py` and `made.py` save them as pairs.
+- A click on a picture of the front page, a guide, or any other page of the website opens it in a window: its caption, the pictures before and after it, full size, swiping, Escape and the Back button of a phone. Without JavaScript the links still lead to the files (`website/js/pictures.js`).
+- `update.mjs` stops when a guide has a picture that it cannot read.
+- Checked in Chrome like a visitor at 390, 768, 1280, 1920 and 2560 pixels and on a phone on its side: dragging, scrolling over a comparison, keys, next, swiping, full size, closing in every way. Not checked: a real phone, Firefox, Safari.
+
 ## 2026-12-27: A start screen for games, "Made with A Real Engine"
 
 - Taskitty 305. Exported games show it before their first scene, which is loaded meanwhile. Any key, click or touch ends it early. Text, picture, color and time are in the settings of the project, with a small picture of it, and it can be turned off

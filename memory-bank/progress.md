@@ -11,7 +11,9 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 - Events call functions of scripts in any language, and what the engine does itself with an object: names with `object.` in front, such as `object.visible`.
 - A field keeps the name of an object (`Door`, `House/Door`, `Coin#2`), and the nearest one counts, so copies of a prefab find their own parts. When an object gets another name or moves, the editor changes the fields that lead to it.
 - The Inspector: a list of all objects with a search, drag and drop from the Hierarchy, functions with their explanations, and red marks for what is missing. Tools `script_describe` and `script_set`, the skill, and the guides.
-- Checked: tests in all four languages, `--shot <folder> fields` does everything with the mouse and plays it, in four window sizes. Not checked: a C# script with an event in a browser.
+- Checked: tests in all four languages, `--shot <folder> fields` does everything with the mouse and plays it, in four window sizes. In a browser: see the next lines.
+- Checked in Chrome on this computer, with WebGPU and WebGL (Taskitty 302): an exported game with a script each in Lua, JavaScript, TypeScript, C# and nodes. Every script holds an object and fires an event that calls the script of
+  the next language, and a button with the component Events calls all of them. Not checked: Firefox, Safari, phones.
 
 ## 2026-12-27: Smaller games for browsers
 

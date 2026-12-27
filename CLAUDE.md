@@ -113,6 +113,8 @@ cargo fmt --check
   games/tools/glyph_mine/sheet.py <photos>`, then `build.py`. Both are also in two pictures of the front page:
   `python website/tools/made.py <photos>`.
 - Fields of scripts, for objects and events, set with the mouse and played: `cargo run -p real_editor -- --shot <folder> fields`.
+  `"fields web"` exports a small game with a script in every language for browsers, and `node web/fields.mjs <folder>/web <pictures>` plays it in Chrome.
+  An editor takes the player `web_player` that lies next to it, else the first `dist/web_player` in the folders above it. With a shared `target` folder that can be an older one of another checkout.
 - Scripts made of nodes: `cargo run -p real_editor -- --shot <folder> nodes` shows the Nodes tab in all
   states and sizes, `nodes game` makes a small game with the mouse only and plays it, and `nodes export`
   exports it and two presets for Windows and browsers (needs `web\build.ps1 -Player`). How an AI

@@ -312,7 +312,7 @@ tool.
 - [ ] SHIP-8 Automated builds and tests
 - [x] SHIP-9 Ship one complete small game: Coin rush with five levels, menus, settings and saved progress (online with the next deploy)
 - [ ] SHIP-10 Android build
-- [ ] SHIP-11 Linux build (builds from source and exports games, all tests pass; no setup, updates or licenses file yet)
+- [x] SHIP-11 Linux build: from source, and as a package in each release from 0.6.0 on (`installer/linux.sh`). It does not update itself: the editor says how
 - [ ] SHIP-12 macOS and iOS builds (need a Mac)
 - [x] SHIP-13 Website online at arealengine.com
 - [x] SHIP-13b The first page shows working with an assistant: a request, the steps, a real picture of the editor

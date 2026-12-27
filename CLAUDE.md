@@ -213,6 +213,9 @@ cargo fmt --check
   `winget install JRSoftware.InnoSetup`). It stops if a program contains the
   Windows user name, or if a library has a license that is not on the list in
   `installer/licenses.mjs`. Look at the terms before adding one there.
+- Package for Linux: `installer/linux.sh` on Linux builds the editor and packs it with all players into `dist/installer`
+  (`--pack` only packs). `build.yml` does it on an old Ubuntu, and a release takes it along. The files in it that are only for Linux are
+  in `installer/linux`. The website shows "Download for Linux" by itself once the newest release has the file (`update.mjs`).
 - Updates from within the editor: after changes to `crates/real_editor/src/updates` or `[Code]` in
   `installer/real-engine.iss`, run `installer\test-update.ps1 <folder>` and `python installer/test_update.py <folder>
   [good|forged|breaks|slow|missing|full]`. They update a pretended old version beside the installed one. Pictures of

@@ -36,7 +36,7 @@ pub fn tour(robot: &mut Robot, folder: &Path) -> Result<(), String> {
     robot.editor.begin(&known, None);
     look(robot, &folder, "no picture")?;
     // One with many files.
-    let game = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../games/coin_rush");
+    let game = Path::new("games/coin_rush");
     robot.editor.begin(&game, None);
     look(robot, &folder, "large")
 }

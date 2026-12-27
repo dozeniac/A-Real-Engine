@@ -3,6 +3,17 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-27: A package for Linux in each release
+
+- Taskitty 312, SHIP-11. `installer/linux.sh` packs the editor, the players for Linux, Windows and browsers, the licenses, a README and `menu.sh`,
+  which puts the editor into the menu of the desktop. `build.yml` builds it on Ubuntu 22.04, so it runs on systems from about 2022 on,
+  exports a game with it, and `release.yml` attaches it. A problem on Linux does not hold up a release for Windows.
+- The website changes to "Download for Linux" by itself when the newest release has the file. The editor on Linux says how to get a new version.
+- Checked in Ubuntu 24.04 (WSL): built, packed, unpacked into a folder with spaces and signs, the menu entry, exported Coin rush for all three
+  systems, started the packed editor and the exported game in a window. The website with a pretended release at 430 and 1280.
+- Not checked: the workflow on GitHub (needs a push), a computer with a real desktop and graphics card, other kinds of Linux.
+- Networking is planned in `networking.md` and waits for an OK to use a library for WebRTC.
+
 ## 2026-12-27: Bottlefield starts faster, and large scripts always start
 
 - Taskitty 256. The Yard begins after 9 to 13 s instead of 34. Its repository paints the textures in Chrome when the project is built

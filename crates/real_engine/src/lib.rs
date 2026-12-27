@@ -39,12 +39,12 @@ pub mod prelude {
     pub use crate::pace::FrameRate;
     pub use crate::render::{
         srgb, AllTriangles, AlwaysDrawn, ArtStyle, Ascii, Billboard, Billboards, Camera, Culling,
-        Detail, DirectionalLight, DrawOrder, Drawing, EdgeBlend, Environment, FineGround, FogShape,
-        FrameStats, FullShadow, Image, ImageCompression, Layers, Light2d, Light2dKind, Line, Lines,
-        Look, LookPreset, LowPoly, Material, Mesh, MeshRenderer, MirroredColors, NoShadow,
-        NormalImages, OnlyShadow, Overlay, OverlayQuad, OwnLight, PathEdge, PathPlaces, PathShape,
-        PictureCamera, PixelImages, PlainLight, PointLight, Presence, Projection, Quality,
-        QualityLevel, QualityPart, Road, ShadePattern, Shader, ShaderField, ShaderKind,
+        Detail, DirectionalLight, DrawOrder, DrawTurn, Drawing, EdgeBlend, Environment, FineGround,
+        FogShape, FrameStats, FullShadow, Image, ImageCompression, Layers, Light2d, Light2dKind,
+        Line, Lines, Look, LookPreset, LowPoly, Material, Mesh, MeshRenderer, MirroredColors,
+        NoShadow, NormalImages, OnlyShadow, Overlay, OverlayQuad, OwnLight, PathEdge, PathPlaces,
+        PathShape, PictureCamera, PixelImages, PlainLight, PointLight, Presence, Projection,
+        Quality, QualityLevel, QualityPart, Road, ShadePattern, Shader, ShaderField, ShaderKind,
         ShaderProgram, ShaderValue, ShaderValues, Shades2d, Shadow2d, SimpleMeshes, SkyPreset,
         Skybox, SnowTrail, SnowTrails, SpareMaterials, SpotCone, Sprite, SpriteFoot, Standing,
         Surface, TextureSize, TileBlock, Tint, TrailKind, Transparency, Uploads, ViewMode,

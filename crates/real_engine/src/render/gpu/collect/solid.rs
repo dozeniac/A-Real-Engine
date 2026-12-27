@@ -295,7 +295,7 @@ impl Shared<'_> {
                 scale,
                 shades,
                 solid_shadow,
-                order: model_order,
+                order: (order, turn),
             } = candidate;
             let matrix = &instance.model;
             let shape = gpu.meshes.get(&mesh);
@@ -343,8 +343,9 @@ impl Shared<'_> {
                 let center = gpu.meshes.get(&mesh).map(|mesh| mesh.center);
                 let center = matrix.transform_point3(center.unwrap_or_default());
                 blended.push(Blended {
-                    order: (look.on_top, model_order),
+                    order: (look.on_top, order),
                     depth: sight.depth(center),
+                    turn,
                     pipeline: Pipeline::Mesh(look),
                     binding: Binding::Material(material_index, variant),
                     mesh: Some(mesh),

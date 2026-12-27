@@ -304,6 +304,25 @@ function copyOf(texture) {
   texture.addEventListener("dispose", () => target.dispose());
   return target;
 }
+/** A camera as it is now, for what is drawn after the page moved it on. Functions of the page may read all of it. */
+function asItIs(camera) {
+  const { position, quaternion, scale, matrix, matrixWorld, matrixWorldInverse, projectionMatrix, layers, zoom } = camera;
+  const own = { zoom, _shown: { ...camera._shown }, parent: null, matrixAutoUpdate: false, matrixWorldAutoUpdate: false };
+  for (const [name, value] of Object.entries({ position, quaternion, scale, matrix, matrixWorld, matrixWorldInverse, projectionMatrix })) own[name] = value.clone();
+  own.layers = Object.assign(Object.create(Object.getPrototypeOf(layers)), layers);
+  // Some of these cannot be written in cameras, but another object can have its own.
+  return Object.create(camera, Object.fromEntries(Object.entries(own).map(([name, value]) => [name, { value, writable: true }])));
+}
+
+/** A function of the page that is called while something is drawn. If it fails, the rest is still drawn. */
+function tellObject(object, name, geometry, view) {
+  try {
+    object[name](view.renderer, view.scene, view.camera, geometry, object.material, null);
+  } catch (problem) {
+    hint(`\`${name}\` of an object failed: ${problem?.message ?? problem}`);
+  }
+}
+
 /** A camera that sees a part of what another one sees, in pixels from the lower left. */
 function partOf(camera, whole, { x, y, width, height }) {
   if (width === whole.x && height === whole.y) return camera;
@@ -748,7 +767,7 @@ function showObject(object, view) {
     known.set(object, record);
   }
   if (hasOwnHook(object, "onBeforeRender")) {
-    object.onBeforeRender(view.renderer, view.scene, view.camera, geometry, object.material, null);
+    tellObject(object, "onBeforeRender", geometry, view);
   }
   mark(record, view);
   const bones = object.isSkinnedMesh ? bonesOf(object, record) : null;
@@ -802,7 +821,7 @@ function showObject(object, view) {
         color: isLine ? flat(color) : vec(1, 1, 1), opacity: isLine && material.transparent ? material.opacity : 1,
         size: material.size, shrinks: material.sizeAttenuation !== false, shades: casts !== false, unseen: casts === ONLY_SHADOW,
         always: spread || object.frustumCulled === false,
-        order: object.renderOrder,
+        order: object.renderOrder, turn: object.id,
       });
       part.poses = undefined;
     }
@@ -826,7 +845,7 @@ function showObject(object, view) {
     record.quick = plain ? { id: part.id, geometry, material, entry, mesh, ways: entry.ways, shades: casts, order: object.renderOrder, culled: object.frustumCulled, triangles } : null;
   });
   if (hasOwnHook(object, "onAfterRender")) {
-    object.onAfterRender(view.renderer, view.scene, view.camera, geometry, object.material, null);
+    tellObject(object, "onAfterRender", geometry, view);
   }
 }
 
@@ -1318,17 +1337,12 @@ export class WebGLRenderer {
       return;
     }
     const { background, environment, fog, environmentIntensity, backgroundIntensity } = scene;
-    const { isOrthographicCamera, isPerspectiveCamera, zoom } = camera;
     shots.set(target, {
       objects, renderer: this, shadows: this.shadowMap.enabled, back: this._clear.clone(),
       film: isScreen && this.toneMapping !== NoToneMapping, alpha: screenAlpha ?? this._alpha,
       over: scene.overrideMaterial, sent: false,
       scene: { background: background?.isColor ? background.clone() : background, environment, fog, environmentIntensity, backgroundIntensity },
-      camera: {
-        isOrthographicCamera, isPerspectiveCamera, zoom, _shown: { ...camera._shown }, matrixWorld: camera.matrixWorld.clone(),
-        matrixWorldInverse: camera.matrixWorldInverse.clone(), layers: camera.layers,
-        projectionMatrix: camera.projectionMatrix.clone(), coordinateSystem: camera.coordinateSystem,
-      },
+      camera: asItIs(camera),
     });
   }
   async renderAsync(scene, camera) { this.render(scene, camera); }

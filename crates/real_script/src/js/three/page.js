@@ -387,7 +387,10 @@ const buttons = new Set();
 // Time stands still within a frame, so that a game does the same each time. Only
 // what takes long sees it pass: some pages work until a few milliseconds are over.
 const SHORT = 4;
-let latest = 0;
+// After a picture that took as long as this, such as one that built a level, the page's time goes on from there as in
+// browsers. The engine's own does not jump, and the page's would stand still until that has caught up.
+const HANG = 250;
+let latest = 0, ahead = 0;
 const clock = () => (latest = Math.max(latest, now.time + Math.max(0, Date.now() - now.began - SHORT)));
 
 const performance = { now: clock, timeOrigin: 0, mark() {}, measure() {} };
@@ -405,23 +408,24 @@ const texts = () => {
   }
   return (kept.all = { ...saved });
 };
-const storage = new Proxy({
-  getItem: (name) => texts()[name] ?? null,
+/** What pages keep texts in. `all` gives the texts, and `changed` hears that one was changed. */
+const storage = (all, changed) => new Proxy({
+  getItem: (name) => all()[name] ?? null,
   setItem(name, value) {
-    texts()[name] = String(value);
-    kept.changed = true;
+    all()[name] = String(value);
+    changed();
   },
   removeItem(name) {
-    delete texts()[name];
-    kept.changed = true;
+    delete all()[name];
+    changed();
   },
   clear() {
-    Object.keys(texts()).forEach((name) => delete texts()[name]);
-    kept.changed = true;
+    Object.keys(all()).forEach((name) => delete all()[name]);
+    changed();
   },
-  key: (at) => Object.keys(texts())[at] ?? null,
+  key: (at) => Object.keys(all())[at] ?? null,
 }, {
-  get: (own, name) => (name === "length" ? Object.keys(texts()).length : own[name] ?? texts()[name]),
+  get: (own, name) => (name === "length" ? Object.keys(all()).length : own[name] ?? all()[name]),
   set(own, name, value) {
     own.setItem(name, value);
     return true;
@@ -431,6 +435,8 @@ const storage = new Proxy({
     return true;
   },
 });
+// Two windows of one game are two players, so what belongs to a session is never saved.
+const session = {};
 
 class Document extends Target {
   // There is no page with elements, so what a script expects is made for it.
@@ -541,12 +547,19 @@ const names = {
   self: window,
   document,
   performance,
-  localStorage: storage,
-  sessionStorage: storage,
+  localStorage: storage(texts, () => (kept.changed = true)),
+  sessionStorage: storage(() => session, () => {}),
   navigator: {
     userAgent: "A Real Engine", platform: "A Real Engine", language: "en", languages: ["en"], onLine: true,
     get hardwareConcurrency() { return now.cores; }, getGamepads: () => [], vibrate: () => false,
     get maxTouchPoints() { return now.touch ? 5 : 0; },
+  },
+  // There is only one page, so nothing leads back.
+  history: {
+    state: null, length: 1,
+    replaceState(state) { this.state = state; },
+    pushState(state) { this.state = state; },
+    back() {}, forward() {}, go() {},
   },
   location: { href: "", search: "", hash: "", pathname: "/", host: "", hostname: "", origin: "", protocol: "", reload() {} },
   requestAnimationFrame(listener) {
@@ -742,9 +755,11 @@ function fingers(all) {
 function look() {
   const info = $engine.command("window");
   const changed = info.width !== now.width || info.height !== now.height;
+  const late = latest - (info.time * 1000 + ahead);
+  if (late > HANG) ahead += late;
   Object.assign(now, {
     began: Date.now(), cores: info.cores,
-    time: info.time * 1000, scale: info.scale, touch: info.touch, locked: info.locked,
+    time: info.time * 1000 + ahead, scale: info.scale, touch: info.touch, locked: info.locked,
     // A window that is not open yet has no size.
     width: info.width || now.width, height: info.height || now.height,
   });
@@ -836,6 +851,7 @@ export const page = {
       kept.changed = false;
       $engine.api.save.write("local_storage", kept.all);
     }
+    clock();
     return loads.length > 0;
   },
   /** Forgets everything of a script. */

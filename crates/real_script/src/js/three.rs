@@ -145,6 +145,8 @@ struct Thing {
     layers: u32,
     /// See [`DrawOrder`].
     order: i32,
+    /// Later things lie on top of those that are as far away.
+    turn: u32,
     bones: Vec<Entity>,
     /// Casts a shadow.
     shades: bool,
@@ -553,25 +555,30 @@ fn place(world: &mut World, id: u32, matrix: Mat4) {
 }
 
 fn instances(world: &mut World, id: u32, places: &[f32], colors: &[f32]) {
-    let Some((holder, (renderer, shades, unseen, always, layers, order), whole, mut entities)) =
-        shown(world).things.get_mut(&id).map(|thing| {
-            let renderer = thing.renderer.filter(|_| thing.layers != 0);
-            thing.places = matrices(places).collect();
-            let entities = std::mem::take(&mut thing.instances);
+    let Some((
+        holder,
+        (renderer, shades, unseen, always, layers, order, turn),
+        whole,
+        mut entities,
+    )) = shown(world).things.get_mut(&id).map(|thing| {
+        let renderer = thing.renderer.filter(|_| thing.layers != 0);
+        thing.places = matrices(places).collect();
+        let entities = std::mem::take(&mut thing.instances);
+        (
+            thing.holder,
             (
-                thing.holder,
-                (
-                    renderer,
-                    thing.shades,
-                    thing.unseen,
-                    thing.always,
-                    Layers(thing.layers),
-                    thing.order,
-                ),
-                thing.matrix,
-                entities,
-            )
-        })
+                renderer,
+                thing.shades,
+                thing.unseen,
+                thing.always,
+                Layers(thing.layers),
+                thing.order,
+                thing.turn,
+            ),
+            thing.matrix,
+            entities,
+        )
+    })
     else {
         return;
     };
@@ -596,6 +603,7 @@ fn instances(world: &mut World, id: u32, places: &[f32], colors: &[f32]) {
                     FullShadow,
                     FixedMatrix(matrix),
                     tint,
+                    DrawTurn(turn),
                 );
                 let mut made = world.spawn((part, ChildOf(holder)));
                 if let Some(renderer) = renderer {
@@ -891,13 +899,14 @@ fn make_thing(world: &mut World, fields: &Fields) -> Result<(), String> {
     let bones = fields.id("bones").unwrap_or(0) as usize;
     let instanced = fields.flag("instanced");
     let order = fields.number("order", 0.0) as i32;
+    let turn = fields.id("turn").unwrap_or(0);
     let mut layers = Layers::FIRST;
     if let Some(thing) = shown(world).things.get_mut(&id) {
         thing.renderer = renderer;
         thing.shades = fields.flag("shades");
         thing.unseen = fields.flag("unseen");
         thing.always = fields.flag("always");
-        thing.order = order;
+        (thing.order, thing.turn) = (order, turn);
         layers = thing.layers;
         let same = thing.bones.len() == bones;
         apply_renderer(world, id);
@@ -935,6 +944,7 @@ fn make_thing(world: &mut World, fields: &Fields) -> Result<(), String> {
         renderer,
         layers,
         order,
+        turn,
         shades: fields.flag("shades"),
         unseen: fields.flag("unseen"),
         always: fields.flag("always"),
@@ -955,7 +965,8 @@ fn apply_renderer(world: &mut World, id: u32) {
         return;
     };
     let renderer = thing.renderer.filter(|_| thing.layers != 0);
-    let (shades, layers, order) = (thing.shades, Layers(thing.layers), thing.order);
+    let (shades, layers) = (thing.shades, Layers(thing.layers));
+    let (order, turn) = (thing.order, thing.turn);
     let (unseen, always) = (thing.unseen, thing.always);
     let mut entities = thing.instances.clone();
     if !thing.instanced {
@@ -989,6 +1000,7 @@ fn apply_renderer(world: &mut World, id: u32) {
             0 => entity.remove::<DrawOrder>(),
             _ => entity.insert(DrawOrder(order)),
         };
+        entity.insert(DrawTurn(turn));
     }
 }
 

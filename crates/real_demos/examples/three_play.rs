@@ -7,7 +7,10 @@
 //! begins when the page draws its first picture, because some load for long:
 //! `1:+KeyW 2:-KeyW 2:+Left 2.5:-Left 3:look=200,-20 3.5:shot=after 4:end`.
 //! `look` moves the mouse by so many pixels, a bit in each picture until the next
-//! action. `shot` saves a picture under that name.
+//! action. `shot` saves a picture under that name. `at=640,360` puts the mouse there.
+//!
+//! Two players of a game over the network fit into one program, which plays them in
+//! turn: behind the size follow a second project and what to do in it.
 
 #[cfg(target_arch = "wasm32")]
 fn main() {}
@@ -26,7 +29,7 @@ fn main() {
 #[cfg(not(target_arch = "wasm32"))]
 mod native {
     use std::path::Path;
-    use std::time::Instant;
+    use std::time::{Duration, Instant};
 
     use real_engine::prelude::*;
     use real_engine::render::Renderer;
@@ -39,29 +42,20 @@ mod native {
         Key(KeyCode, bool),
         Mouse(MouseButton, bool),
         Look(Vec2),
+        At(Vec2),
         Shot(String),
         End,
     }
 
     fn key(name: &str) -> Option<KeyCode> {
-        Some(match name {
-            "KeyW" => KeyCode::KeyW,
-            "KeyA" => KeyCode::KeyA,
-            "KeyS" => KeyCode::KeyS,
-            "KeyD" => KeyCode::KeyD,
-            "KeyR" => KeyCode::KeyR,
-            "KeyV" => KeyCode::KeyV,
-            "KeyF" => KeyCode::KeyF,
-            "KeyG" => KeyCode::KeyG,
-            "KeyC" => KeyCode::KeyC,
-            "KeyX" => KeyCode::KeyX,
-            "KeyH" => KeyCode::KeyH,
-            "KeyP" => KeyCode::KeyP,
-            "Space" => KeyCode::Space,
-            "Enter" => KeyCode::Enter,
-            "ShiftLeft" => KeyCode::ShiftLeft,
-            _ => return None,
-        })
+        use KeyCode::*;
+        const KEYS: [KeyCode; 46] = [
+            KeyA, KeyB, KeyC, KeyD, KeyE, KeyF, KeyG, KeyH, KeyI, KeyJ, KeyK, KeyL, KeyM, KeyN,
+            KeyO, KeyP, KeyQ, KeyR, KeyS, KeyT, KeyU, KeyV, KeyW, KeyX, KeyY, KeyZ, Digit0, Digit1,
+            Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8, Digit9, Space, Enter,
+            ShiftLeft, Escape, Backspace, Tab, ArrowUp, ArrowDown, ArrowLeft, ArrowRight,
+        ];
+        KEYS.into_iter().find(|key| format!("{key:?}") == name)
     }
 
     fn action(text: &str) -> Option<Action> {
@@ -73,6 +67,9 @@ mod native {
         }
         if let Some((x, y)) = text.strip_prefix("look=").and_then(|by| by.split_once(',')) {
             return Some(Action::Look(Vec2::new(x.parse().ok()?, y.parse().ok()?)));
+        }
+        if let Some((x, y)) = text.strip_prefix("at=").and_then(|to| to.split_once(',')) {
+            return Some(Action::At(Vec2::new(x.parse().ok()?, y.parse().ok()?)));
         }
         let (name, down) = match text.strip_prefix('+') {
             Some(name) => (name, true),
@@ -126,6 +123,110 @@ mod native {
         println!("saved {}", path.display());
     }
 
+    /// One player with a program of its own to play.
+    struct Player {
+        app: App,
+        renderer: Renderer,
+        size: (u32, u32),
+        plays: Vec<(f32, Action)>,
+        next: usize,
+        time: f32,
+        look: Vec2,
+        took: Vec<f32>,
+    }
+
+    impl Player {
+        fn new(project: &str, plays: &str, size: (u32, u32)) -> Self {
+            let mut app = App::new();
+            app.insert_resource(real_audio::Audio::silent());
+            let mut files = Vec::new();
+            collect(Path::new(project), "", &mut files);
+            real_runtime::add_files(&mut app, files).expect("the files belong together");
+            let renderer =
+                pollster::block_on(Renderer::headless(false)).expect("no graphics card available");
+            let mut window = app.world.resource_mut::<WindowState>();
+            (window.width, window.height) = size;
+            app.world.resource_mut::<Quality>().level = QualityLevel::High;
+            Self {
+                app,
+                renderer,
+                size,
+                plays: actions(plays),
+                next: 0,
+                time: 0.0,
+                look: Vec2::ZERO,
+                took: Vec::new(),
+            }
+        }
+
+        fn load(&mut self) {
+            let begin = Instant::now();
+            for at in 0..LOADING_STEPS {
+                let one = Instant::now();
+                step(&mut self.app);
+                if one.elapsed().as_secs_f32() > 0.5 {
+                    println!("step {at} took {:.1} s", one.elapsed().as_secs_f32());
+                }
+                let mut meshes = self.app.world.query::<&MeshRenderer>();
+                if meshes.iter(&self.app.world).next().is_some() {
+                    break;
+                }
+            }
+            println!("began after {:.1} s", begin.elapsed().as_secs_f32());
+        }
+
+        /// Does what is due and then one step. False at the end.
+        fn play(&mut self, pictures: &Path) -> bool {
+            while let Some((at, action)) = self.plays.get(self.next) {
+                if self.time < *at {
+                    break;
+                }
+                self.next += 1;
+                self.look = Vec2::ZERO;
+                let mut input = self.app.world.resource_mut::<Input>();
+                match action {
+                    Action::Key(key, down) => input.set_key(*key, *down),
+                    Action::Mouse(button, down) => input.set_mouse(*button, *down),
+                    Action::At(place) => input.cursor = *place,
+                    Action::Look(by) => {
+                        let until = self.plays.get(self.next).map_or(*at, |next| next.0);
+                        self.look = *by / ((until - at) / STEP).max(1.0);
+                    }
+                    Action::Shot(name) => {
+                        let path = pictures.join(format!("{name}.png"));
+                        shoot(&mut self.app, &mut self.renderer, self.size, &path);
+                    }
+                    Action::End => return false,
+                }
+            }
+            if self.next == self.plays.len() {
+                return false;
+            }
+            self.app.world.resource_mut::<Input>().mouse_delta += self.look;
+            let begin = Instant::now();
+            step(&mut self.app);
+            self.took.push(begin.elapsed().as_secs_f32() * 1e3);
+            self.time += STEP;
+            true
+        }
+
+        fn tell(&mut self) {
+            let took = &mut self.took;
+            if took.is_empty() {
+                return;
+            }
+            took.sort_by(f32::total_cmp);
+            let one = |share: f32| took[((took.len() - 1) as f32 * share) as usize];
+            println!(
+                "{} steps, half of them within {:.1} ms, most within {:.1} ms, slowest {:.0} ms",
+                took.len(),
+                one(0.5),
+                one(0.95),
+                one(1.0)
+            );
+        }
+    }
+
     pub fn run() {
         real_engine::show_log();
         let arguments: Vec<String> = std::env::args().skip(1).collect();
@@ -135,73 +236,29 @@ mod native {
         let size = rest.first().and_then(|size| size.split_once('x'));
         let size = size.and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)));
         let size = size.unwrap_or((1280, 720));
-        let plays = actions(plays);
         std::fs::create_dir_all(pictures).expect("could not make the folder");
 
-        let mut app = App::new();
-        app.insert_resource(real_audio::Audio::silent());
-        let mut files = Vec::new();
-        collect(Path::new(project), "", &mut files);
-        real_runtime::add_files(&mut app, files).expect("the files belong together");
-        let mut renderer =
-            pollster::block_on(Renderer::headless(false)).expect("no graphics card available");
-        let mut window = app.world.resource_mut::<WindowState>();
-        (window.width, window.height) = size;
-        app.world.resource_mut::<Quality>().level = QualityLevel::High;
-
-        let begin = Instant::now();
-        let drawn = |app: &mut App| {
-            let mut meshes = app.world.query::<&MeshRenderer>();
-            meshes.iter(&app.world).next().is_some()
-        };
-        for at in 0..LOADING_STEPS {
-            let one = Instant::now();
-            step(&mut app);
-            if one.elapsed().as_secs_f32() > 0.5 {
-                println!("step {at} took {:.1} s", one.elapsed().as_secs_f32());
+        let mut players = vec![Player::new(project, plays, size)];
+        if let Some([project, plays]) = rest.get(1..3) {
+            players.push(Player::new(project, plays, size));
+        }
+        players.iter_mut().for_each(Player::load);
+        // Others are on the network with them, so time passes as fast as outside.
+        let together = players.len() > 1;
+        loop {
+            let begin = Instant::now();
+            let mut go_on = false;
+            for player in &mut players {
+                go_on |= player.play(Path::new(pictures));
             }
-            if drawn(&mut app) {
+            if !go_on {
                 break;
             }
-        }
-        println!("began after {:.1} s", begin.elapsed().as_secs_f32());
-
-        let (mut time, mut took) = (0.0, Vec::new());
-        let mut look = Vec2::ZERO;
-        for (index, (at, action)) in plays.iter().enumerate() {
-            while time < *at {
-                app.world.resource_mut::<Input>().mouse_delta += look;
-                let begin = Instant::now();
-                step(&mut app);
-                took.push(begin.elapsed().as_secs_f32() * 1e3);
-                time += STEP;
-            }
-            look = Vec2::ZERO;
-            let mut input = app.world.resource_mut::<Input>();
-            match action {
-                Action::Key(key, down) => input.set_key(*key, *down),
-                Action::Mouse(button, down) => input.set_mouse(*button, *down),
-                Action::Look(by) => {
-                    let until = plays.get(index + 1).map_or(*at, |next| next.0);
-                    look = *by / ((until - at) / STEP).max(1.0);
-                }
-                Action::Shot(name) => {
-                    let path = Path::new(pictures).join(format!("{name}.png"));
-                    shoot(&mut app, &mut renderer, size, &path);
-                }
-                Action::End => break,
+            if together {
+                let rest = Duration::from_secs_f32(STEP).saturating_sub(begin.elapsed());
+                std::thread::sleep(rest);
             }
         }
-        took.sort_by(f32::total_cmp);
-        let one = |share: f32| took[((took.len() - 1) as f32 * share) as usize];
-        if !took.is_empty() {
-            println!(
-                "{} steps, half of them within {:.1} ms, most within {:.1} ms, slowest {:.0} ms",
-                took.len(),
-                one(0.5),
-                one(0.95),
-                one(1.0)
-            );
-        }
+        players.iter_mut().for_each(Player::tell);
     }
 }

@@ -104,7 +104,8 @@ impl Sight<'_> {
 
     /// How far ahead a place is.
     fn depth(&self, place: Vec3) -> f32 {
-        (place - self.position).dot(self.forward)
+        // Adding zero makes one of its two zeros out of both, which are sorted apart.
+        (place - self.position).dot(self.forward) + 0.0
     }
 }
 

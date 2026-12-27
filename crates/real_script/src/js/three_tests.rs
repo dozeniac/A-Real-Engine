@@ -482,6 +482,53 @@ fn pages_find_what_they_ask_the_browser_for() {
 }
 
 #[test]
+fn time_goes_on_after_a_picture_that_took_long() {
+    let page = r#"
+        import * as THREE from "three";
+        const pictures = [];
+        function draw() {
+            const now = performance.now();
+            pictures.push(now);
+            if (pictures.length === 1) while (performance.now() - now < 400) {}
+            if (pictures.length === 4) {
+                const steps = pictures.slice(1).map((time, i) => time - pictures[i]);
+                note(steps.map((step) => (step > 390 ? "long" : step > 5 ? "short" : "none")).join());
+            }
+            requestAnimationFrame(draw);
+        }
+        requestAnimationFrame(draw);
+        sessionStorage.setItem("key", "a");
+        note([sessionStorage.getItem("key"), localStorage.getItem("key"), sessionStorage.length].join());
+    "#;
+    let (_, all) = run(page, 6);
+    assert_eq!(all, ["a,,1", "long,short,short"]);
+}
+
+#[test]
+fn functions_called_while_drawing_know_the_camera_and_may_fail() {
+    let page = r#"
+        import * as THREE from "three";
+        const renderer = new THREE.WebGLRenderer();
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera();
+        const box = () => new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+        const [first, second] = [box(), box()];
+        scene.add(first, second);
+        first.onBeforeRender = (_, __, seen) => {
+            note([seen.position.z, seen.isPerspectiveCamera, seen.fov].join());
+            throw new Error("oh");
+        };
+        second.onBeforeRender = () => note("second");
+        camera.position.z = 5;
+        renderer.setRenderTarget(new THREE.WebGLRenderTarget(32, 16));
+        renderer.render(scene, camera);
+        camera.position.z = 9;
+    "#;
+    let (_, all) = run(page, 1);
+    assert_eq!(all, ["5,true,50", "second"]);
+}
+
+#[test]
 fn what_a_page_shows_only_to_the_sun_is_a_shadow() {
     let page = r#"
         import * as THREE from "three";

@@ -18,6 +18,7 @@ impl Shared<'_> {
             blended.push(Blended {
                 order: (false, 0),
                 depth: sight.depth(model.w_axis.truncate()) + back,
+                turn: 0,
                 pipeline: Pipeline::Sprite,
                 binding: Binding::Image(sprite.image.map(|image| image.index)),
                 mesh: None,
@@ -47,6 +48,7 @@ impl Shared<'_> {
             blended.push(Blended {
                 order: (false, 0),
                 depth: sight.depth(matrix.w_axis.truncate()),
+                turn: 0,
                 pipeline: Pipeline::Tiles,
                 binding: Binding::Tiles(block.pictures.index, block.cells.index),
                 mesh: Some(block.layer),
@@ -103,6 +105,7 @@ impl Shared<'_> {
             blended.push(Blended {
                 order: (false, 0),
                 depth,
+                turn: 0,
                 pipeline: Pipeline::Billboard {
                     additive: billboard.additive,
                 },
@@ -147,6 +150,7 @@ pub(super) fn merge(mut blended: Vec<Blended>, instances: &mut Vec<Instance>) ->
         a.order
             .cmp(&b.order)
             .then_with(|| b.depth.total_cmp(&a.depth))
+            .then_with(|| a.turn.cmp(&b.turn))
             .then_with(|| alike(a).cmp(&alike(b)))
     });
     let mut draws: Vec<Draw> = Vec::new();

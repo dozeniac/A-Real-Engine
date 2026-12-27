@@ -336,15 +336,11 @@ fn find_file(files: &ScriptFiles, wanted: &str, user: &str) -> Option<String> {
 
 /// Much longer than a frame should take.
 const MAX_TIME: Duration = Duration::from_secs(1);
-/// For a picture of a page. Browsers let them take as long as they want, and
-/// some break a model or make an image in the middle of a game.
-const MAX_TIME_OF_PAGE: Duration = Duration::from_secs(10);
 /// For reading files and what they do on their own. Large ones take seconds.
 const MAX_TIME_OF_READING: Duration = Duration::from_secs(10);
-/// For what makes a whole world at once.
+/// For what makes a whole world at once. Pages can do that in any picture, such
+/// as after a click in their menu, and browsers let them take as long as they want.
 const MAX_TIME_OF_START: Duration = Duration::from_secs(60);
-/// Pictures of a page that may take as long as its start.
-const FIRST_PICTURES: u32 = 10;
 
 /// The JavaScript scripts of one world.
 struct Runtime {
@@ -360,9 +356,6 @@ struct Runtime {
     /// Files for a three.js page are on their way, and making something of them
     /// can take longer than a frame.
     is_loading: bool,
-    /// How many pictures pages drew since files changed. The first ones make
-    /// much that the later ones only use.
-    pictures: u32,
     studio: Rc<RefCell<canvas::Studio>>,
     wires: wires::Own,
     /// How many of the [`PageFonts`] pages know already.
@@ -381,7 +374,6 @@ impl Runtime {
             version: world.resource::<ScriptFiles>().version,
             settings: BTreeMap::new(),
             is_loading: false,
-            pictures: 0,
             studio: Rc::default(),
             wires: wires::Own::default(),
             fonts: 0,
@@ -408,14 +400,11 @@ impl Runtime {
         let _before = Before(LENT.replace((&raw mut lent).cast()));
         let starts = matches!(data.first(), Some(Data::Text(method)) if method == "start");
         let reads = matches!(name, "create" | "reload" | "properties");
-        let begins = name == "page" && self.pictures < FIRST_PICTURES;
-        self.host
-            .wait_for(match (starts || begins || self.is_loading, name) {
-                (true, _) => MAX_TIME_OF_START,
-                (_, "page") => MAX_TIME_OF_PAGE,
-                _ if reads => MAX_TIME_OF_READING,
-                _ => MAX_TIME,
-            });
+        self.host.wait_for(match (starts || self.is_loading, name) {
+            (true, _) | (_, "page") => MAX_TIME_OF_START,
+            _ if reads => MAX_TIME_OF_READING,
+            _ => MAX_TIME,
+        });
         self.host.call(name, data)
     }
 
@@ -452,7 +441,6 @@ impl Runtime {
         if files.version == self.version {
             return Ok(());
         }
-        self.pictures = 0;
         let version = self.version;
         let changed: Vec<Data> = files
             .files
@@ -522,7 +510,6 @@ impl Runtime {
         // Only if some script uses three.js.
         if method == "update" && world.contains_resource::<Shown>() {
             let answer = self.enter(world, "page", &[]);
-            self.pictures += 1;
             match answer {
                 Ok(loads) => self.is_loading = matches!(loads, Data::Bool(true)),
                 Err(problem) => {

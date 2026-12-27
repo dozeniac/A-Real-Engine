@@ -64,7 +64,7 @@ fn read_models(world: &mut World, seen_layers: u32) -> (Vec<Model>, Skinned) {
             Has<Whole>,
         ),
         Option<&'a Layers>,
-        Option<&'a DrawOrder>,
+        (Option<&'a DrawOrder>, Option<&'a DrawTurn>),
     );
     for (
         entity,
@@ -76,7 +76,7 @@ fn read_models(world: &mut World, seen_layers: u32) -> (Vec<Model>, Skinned) {
         tint,
         (no_shadow, only_shadow, full_shadow, exact, always, joined),
         layers,
-        order,
+        (order, turn),
     ) in world.query_filtered::<Shown, Without<Joined>>().iter(world)
     {
         if layers_of(layers) & seen_layers == 0 {
@@ -100,7 +100,10 @@ fn read_models(world: &mut World, seen_layers: u32) -> (Vec<Model>, Skinned) {
             joined,
             bones: None,
             layers: layers_of(layers),
-            order: order.map_or(0, |order| order.0),
+            order: (
+                order.map_or(0, |order| order.0),
+                turn.map_or(0, |turn| turn.0),
+            ),
             object: object_of(world, entity, bones.is_some()),
         });
     }
@@ -145,7 +148,7 @@ fn add_standing(
             joined: false,
             bones: None,
             layers: layers_of(layers),
-            order: 0,
+            order: (0, 0),
             object: object_of(world, entity, false),
         });
     }

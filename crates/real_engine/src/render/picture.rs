@@ -31,6 +31,12 @@ impl Default for Layers {
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct DrawOrder(pub i32);
 
+/// Which of the see-through things that are exactly as far away comes last, and
+/// so lies on top: the one with the highest number. Without it, it is 0, and
+/// those that look alike are drawn together.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct DrawTurn(pub u32);
+
 /// When a [`PictureCamera`] draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Drawing {

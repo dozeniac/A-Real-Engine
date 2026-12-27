@@ -1082,6 +1082,40 @@ fn on_top(renderer: &mut Renderer, look: Look) {
     assert!(green[1] > 250 && green[0] < 5, "{green:?}");
 }
 
+#[test]
+fn turns_decide_between_things_equally_far_away() {
+    let Some(mut renderer) = renderer(false) else {
+        return;
+    };
+    let mut app = world(Look::default());
+    // Exactly where the camera is, as in interfaces of pages.
+    let mut cameras = app.world.query::<(&mut Camera, &mut Transform)>();
+    for (mut camera, mut place) in cameras.iter_mut(&mut app.world) {
+        *place = Transform::default();
+        camera.projection = Projection::Orthographic {
+            height: 4.0,
+            near: -10.0,
+            far: 10.0,
+        };
+    }
+    let mut on_top = |color, y| {
+        let on_top = Material {
+            on_top: true,
+            ..plain(color)
+        };
+        let on_top = material(&mut app, on_top);
+        spawn_square(&mut app, 3.0, on_top, Vec3::new(0.0, y, 0.0))
+    };
+    let squares = [on_top(Vec3::X, 1.0), on_top(Vec3::Y, -1.0)];
+    for last in 0..2 {
+        app.world.entity_mut(squares[last]).insert(DrawTurn(2));
+        app.world.entity_mut(squares[1 - last]).insert(DrawTurn(1));
+        let shown = picture(&mut renderer, &mut app);
+        let color = pixel(&shown, SIZE / 2, SIZE / 2);
+        assert!(color[last] > 250 && color[1 - last] < 5, "{color:?}");
+    }
+}
+
 /// Red in the middle and blue behind it, with a change to the red material.
 fn red_before_blue(renderer: &mut Renderer, red: Material, camera: Option<Vec4>) -> Image {
     let mut app = world(Look::default());

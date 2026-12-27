@@ -27,6 +27,8 @@ pub(super) struct Blended {
     /// Comes before the distance: on top of everything, and [`DrawOrder`].
     pub(super) order: (bool, i32),
     pub(super) depth: f32,
+    /// See [`DrawTurn`].
+    pub(super) turn: u32,
     pub(super) pipeline: Pipeline,
     pub(super) binding: Binding,
     pub(super) mesh: Option<u32>,
@@ -83,7 +85,7 @@ pub(super) struct ShadowPass {
 
 /// A model with everything that decides whether and how a camera draws it.
 pub(super) struct Candidate {
-    pub(super) order: i32,
+    pub(super) order: (i32, u32),
     pub(super) look: Look,
     pub(super) material: u32,
     pub(super) variant: u32,
@@ -156,8 +158,8 @@ pub(super) struct Model {
     /// Where its bones start.
     pub(super) bones: Option<u32>,
     pub(super) layers: u32,
-    /// See [`DrawOrder`].
-    pub(super) order: i32,
+    /// See [`DrawOrder`] and [`DrawTurn`].
+    pub(super) order: (i32, u32),
     /// The number of the thing it is a part of, and how much that blends.
     pub(super) object: Vec3,
 }

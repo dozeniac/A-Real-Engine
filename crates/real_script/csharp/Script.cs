@@ -50,6 +50,13 @@ public abstract class Script
     public virtual void OnClose(Entity window) { }
     /// <summary>An animation that does not repeat is over.</summary>
     public virtual void OnAnimationEnd(string name) { }
+    /// <summary>
+    /// Something happened to a game over the network, for objects with Networked: "hosting" with the code as text,
+    /// "joined", "player joined" with the name, "player left" and "ended" with the reason.
+    /// </summary>
+    public virtual void OnNet(string what, int player, string text) { }
+    /// <summary>The same object on the computer of another player sent this with <see cref="Entity.NetSend"/>.</summary>
+    public virtual void OnNetMessage(string name, Data value, int player) { }
     /// <summary>The script was changed while the game runs. Its timers have ended, so start them again here.</summary>
     public virtual void Reloaded() { }
 

@@ -20,6 +20,7 @@ real_engine.workspace = true
 real_input.workspace = true
 real_melt.workspace = true
 real_nav.workspace = true
+real_net.workspace = true
 real_particles.workspace = true
 real_physics.workspace = true
 real_paths.workspace = true
@@ -33,6 +34,7 @@ real_props.workspace = true
 real_vehicles.workspace = true
 ron.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 web-time.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]

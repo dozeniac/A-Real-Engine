@@ -113,6 +113,10 @@ pub struct ProjectSettings {
     /// such as Move, Look and Jump.
     #[serde(default)]
     pub input: String,
+    /// The server where players of the game find each other, such as
+    /// `wss://lobby.example.com`. Empty for a lobby on the computer of the host.
+    #[serde(default)]
+    pub lobby: String,
     /// The colors, corners and fonts of all ready-made parts of the interface.
     pub theme: ThemeFile,
 }
@@ -144,6 +148,7 @@ impl Default for ProjectSettings {
             made_with: MadeWith::default(),
             platforms: vec![Platform::Desktop],
             input: String::new(),
+            lobby: String::new(),
             theme: ThemeFile::default(),
         }
     }
@@ -660,6 +665,10 @@ pub(crate) fn add_all(
         app.world.resource_mut::<Quality>().auto_tune = true;
     }
     app.insert_resource(Saves::new(SaveStore::of_game(&settings.name)));
+    app.insert_resource(crate::NetSettings {
+        game: settings.name.clone(),
+        lobby: settings.lobby.clone(),
+    });
     // Browsers should not prepare water and ice for a game that has none.
     let named = |material: &str| {
         let names = ['"', '\'', '`'].map(|quote| format!("{quote}{material}{quote}"));

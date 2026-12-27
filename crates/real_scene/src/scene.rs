@@ -135,6 +135,8 @@ impl Prefabs {
 pub struct Scenes {
     pub all: HashMap<String, Scene>,
     pub current: String,
+    /// What [`change`] showed last. It differs each time, also for the same scene.
+    pub shown: Option<SceneId>,
 }
 
 /// Stays when the scene is changed, with everything that belongs to it.
@@ -265,7 +267,9 @@ pub fn change(world: &mut World, name: &str) -> Result<SceneId, SceneError> {
         // It may be gone already, together with its parent.
         world.try_despawn(entity).ok();
     }
-    spawn(world, &scene)
+    let id = spawn(world, &scene)?;
+    world.resource_mut::<Scenes>().shown = Some(id);
+    Ok(id)
 }
 
 fn is_kept(world: &World, entity: Entity) -> bool {

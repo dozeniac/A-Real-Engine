@@ -1,0 +1,9 @@
+[package]
+name = "real_lobby"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The server where players of a game made with Real Engine find each other"
+
+[dependencies]
+real_net.workspace = true

@@ -16,6 +16,7 @@ mod melt;
 mod model;
 mod moves;
 mod nav;
+mod net;
 mod pack;
 mod parallax;
 mod parts;
@@ -42,6 +43,7 @@ pub use moves::{
     get_off, ride, ClimbState, Climbable, Climbing, Mount, Riding, SwimState, Swimming,
 };
 pub use nav::{look_at_scene, stand_in_scene};
+pub use net::{MovedBy, NetSettings, Networked};
 pub use pack::{
     open_pack, open_pack_bytes, pack_of_program, read_pack, write_pack, Files, COMPILED_FOLDER,
     PACK_END,
@@ -89,6 +91,7 @@ pub fn plugin(app: &mut App) {
         .add_plugin(tiles::plugin)
         .add_plugin(melt::plugin)
         .add_plugin(nav::plugin)
+        .add_plugin(net::plugin)
         .add_plugin(interface::plugin)
         .add_plugin(ui_parts::plugin)
         .add_plugin(animation::plugin)

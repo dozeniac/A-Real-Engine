@@ -83,6 +83,16 @@ pub const MOMENTS: &[Moment] = &[
         "The player ended writing with Enter",
     ),
     moment("on_close", "When closed", "The player closed a window"),
+    moment(
+        "on_net",
+        "When players come or go",
+        "Something happened to a game over the network. The object needs Networked",
+    ),
+    moment(
+        "on_net_message",
+        "When another computer sends something",
+        "The same object on another computer sent a message with net_send",
+    ),
 ];
 
 /// Calls functions when something happens to the object, by the names of

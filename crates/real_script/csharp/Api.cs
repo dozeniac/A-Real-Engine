@@ -449,6 +449,44 @@ public static class Nav
     internal static Vector[] Places(Data places) => places.List.Select(place => place.Vector).ToArray();
 }
 
+public static class Net
+{
+    /// <summary>
+    /// Opens this game for others, who join with a code. This computer is the host then and decides what happens. Once it is
+    /// open, <see cref="Script.OnNet"/> tells the code. Without a lobby here or in the project's settings, this computer is
+    /// the lobby, for players in the same network.
+    /// </summary>
+    public static void Host(string name = null, int? players = null, string lobby = null) =>
+        Internal.Host.Function("net.host", Engine.Options(("name", name), ("players", (float?)players), ("lobby", lobby)));
+    /// <summary>Joins the game of somebody else, whose scene is shown then. Without a code, it is the newest open game in the same network.</summary>
+    public static void Join(string code = null, string name = null, string lobby = null) =>
+        Internal.Host.Function("net.join", code, Engine.Options(("name", name), ("lobby", lobby)));
+    /// <summary>Ends playing together from this side. If this computer is the host, it ends for all.</summary>
+    public static void Leave() => Internal.Host.Function("net.leave");
+    /// <summary>"off", "connecting", "hosting" or "joined".</summary>
+    public static string State() => Internal.Host.Function("net.state").Text;
+    /// <summary>Whether this computer decides what happens: that of the host, and always while nobody plays together.</summary>
+    public static bool IsHost() => Internal.Host.Function("net.is_host").Bool;
+    /// <summary>The code with which others join, or empty text.</summary>
+    public static string Code() => Internal.Host.Function("net.code").Text;
+    /// <summary>The number of the player at this computer. The host is 1, also while nobody plays together.</summary>
+    public static int Player() => (int)Internal.Host.Function("net.player").Number;
+    /// <summary>All who play together.</summary>
+    public static NetPlayer[] Players() =>
+        Internal.Host.Function("net.players").List.Select(one => new NetPlayer((int)one["id"].Number, one["name"].Text, one["ping"].Number)).ToArray();
+    /// <summary>The address of this computer in its own network. Others there can join with it as lobby. Empty in browsers.</summary>
+    public static string Address() => Internal.Host.Function("net.address").Text;
+    /// <summary>Whether others can still join the game of this host.</summary>
+    public static void SetOpen(bool open) => Internal.Host.Function("net.set_open", open);
+    /// <summary>Sends a player away. Only the host can do that.</summary>
+    public static void Kick(int player, string reason = null) => Internal.Host.Function("net.kick", player, reason);
+    /// <summary>Makes the network worse, to try the game: seconds of delay, how many more by chance, and which part gets lost, from 0 to 1.</summary>
+    public static void Simulate(float delay, float jitter = 0, float loss = 0) => Internal.Host.Function("net.simulate", delay, jitter, loss);
+}
+
+/// <summary>Somebody who plays together with others. <paramref name="Ping"/> is how many seconds a message takes to the host and back.</summary>
+public sealed record NetPlayer(int Id, string Name, float Ping);
+
 public static class Terrain
 {
     /// <summary>Digs a ball out of the ground. <paramref name="rough"/>, 0 to 1, makes the walls uneven. Gives how many cubic meters went away, 0 when nothing was there.</summary>
@@ -571,6 +609,22 @@ public sealed class Entity : IEquatable<Entity>
     public Vector Forward => Get("forward").Vector;
     public Vector Right => Get("right").Vector;
     public Vector Up => Get("up").Vector;
+
+    /// <summary>The number of the player that an object with Networked belongs to, normally 1, the host. Only the host can change it.</summary>
+    public int Player { get => (int)Get("player").Number; set => Set("player", value); }
+    /// <summary>Whether this computer moves the object and decides about it. Always true while nobody plays together.</summary>
+    public bool IsMine => Get("is_mine").Bool;
+    /// <summary>
+    /// Sends a message to the same object on the other computers, whose scripts hear it in <see cref="Script.OnNetMessage"/>.
+    /// The host reaches all others, or one with <paramref name="to"/>. They reach only the host. A <paramref name="quick"/>
+    /// one may get lost, but never holds up newer ones.
+    /// </summary>
+    public void NetSend(string name, object value = null, int? to = null, bool quick = false) =>
+        Host.Call(Host.Kinds.Method, "net_send", this, name, Data.Of(value), Engine.Options(("to", (float?)to), ("quick", quick)));
+    /// <summary>Keeps a value the same for all players, also for those who join later. The host and the object's player can change it.</summary>
+    public void Share(string name, object value) => Host.Call(Host.Kinds.Method, "share", this, name, Data.Of(value));
+    /// <summary>The value that <see cref="Share"/> keeps for all players.</summary>
+    public Data Shared(string name) => Host.Call(Host.Kinds.Method, "shared", this, name);
 
     /// <summary>In meters per second.</summary>
     public Vector Velocity { get => Get("velocity").Vector; set => Set("velocity", value); }

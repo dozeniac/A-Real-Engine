@@ -1021,3 +1021,143 @@ fn deep_calls_have_the_room_that_the_thread_has() {
         "{little} calls, and {much} with more room"
     );
 }
+
+/// Two connections in one page that find each other through a WebSocket.
+const TALK: &str = r#"
+    import * as THREE from "three";
+    const socket = new WebSocket("ws://ADDRESS");
+    const got = [];
+    const [ada, bob] = [new RTCPeerConnection({ iceServers: [{ urls: ["turn:unused"] }] }), new RTCPeerConnection()];
+    ada.onicecandidate = (e) => { if (e.candidate) bob.addIceCandidate(JSON.parse(JSON.stringify(e.candidate))); };
+    bob.onicecandidate = (e) => { if (e.candidate) ada.addIceCandidate(e.candidate); };
+    const events = ada.createDataChannel("events", { ordered: true });
+    const state = ada.createDataChannel("state", { ordered: false, maxRetransmits: 0 });
+    events.onopen = () => events.send(JSON.stringify({ long: "ä".repeat(100000) }));
+    events.onmessage = (e) => say("ada", new Uint8Array(e.data).join(), ada.connectionState);
+    events.onclose = () => say("closed", events.readyState);
+    ada.onconnectionstatechange = () => { if (ada.connectionState === "failed") say("gone"); };
+    bob.ondatachannel = ({ channel }) => {
+      channel.onmessage = (e) => {
+        say("bob", channel.label, JSON.parse(e.data).long.length);
+        channel.send(new Uint8Array([9, 1, 2, 3]).subarray(1));
+        setTimeout(() => bob.close(), 300);
+      };
+    };
+    socket.binaryType = "arraybuffer";
+    socket.onopen = async () => {
+      await ada.setLocalDescription(await ada.createOffer());
+      socket.send(JSON.stringify(ada.localDescription));
+    };
+    // What the server sends back is what it got.
+    socket.onmessage = async (e) => {
+      if (typeof e.data !== "string") { say("bytes", new Uint8Array(e.data).join()); return socket.close(4001, "enough"); }
+      await bob.setRemoteDescription(JSON.parse(e.data));
+      await bob.setLocalDescription(await bob.createAnswer());
+      await ada.setRemoteDescription(bob.localDescription);
+      socket.send(new Uint8Array([7, 8]).buffer);
+    };
+    socket.onclose = (e) => say("socket", e.code, e.reason, e.wasClean);
+"#;
+
+/// Lets a page go on until it said so many things.
+fn hear(text: &str, wanted: usize) -> Vec<String> {
+    let say = r#"function say(...all) { setTimeout(() => note(all.join(" "))); }"#;
+    let (mut app, mut all) = run(&format!("{text}\n{say}"), 1);
+    let began = std::time::Instant::now();
+    while all.len() < wanted && began.elapsed().as_secs() < 20 {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        app.tick(0.005);
+        all.extend(notes(&mut app));
+    }
+    all
+}
+
+/// A server of WebSockets that sends everything back.
+fn echo() -> String {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap().to_string();
+    std::thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        let mut socket = tungstenite::accept(stream).unwrap();
+        while let Ok(message) = socket.read() {
+            if message.is_text() || message.is_binary() {
+                socket.send(message).unwrap();
+            }
+        }
+    });
+    address
+}
+
+#[test]
+fn pages_talk_to_servers_and_directly_to_each_other() {
+    let all = hear(&TALK.replace("ADDRESS", &echo()), 6);
+    for wanted in [
+        "bytes 7,8",
+        "socket 4001 enough true",
+        "bob events 100000",
+        "ada 1,2,3 connected",
+        "closed closed",
+        "gone",
+    ] {
+        assert!(all.iter().any(|one| one == wanted), "{wanted}: {all:?}");
+    }
+}
+
+#[test]
+fn pages_fetch_from_servers() {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    let asked = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut bytes = [0; 2000];
+        let length = stream.read(&mut bytes).unwrap();
+        let text = r#"{"code":"ÄB"}"#;
+        let head = "HTTP/1.1 201 Created\r\nContent-Type: application/json\r\n";
+        write!(stream, "{head}Content-Length: {}\r\n\r\n{text}", text.len()).unwrap();
+        String::from_utf8_lossy(&bytes[..length]).to_string()
+    });
+    let page = r#"
+        import * as THREE from "three";
+        const ask = async () => {
+          const answer = await fetch("http://ADDRESS/api/rooms?a=1", { method: "POST", body: JSON.stringify({ public: true }), headers: { "X-Key": "k" } });
+          say(answer.ok, answer.status, answer.headers.get("content-type"), (await answer.json()).code);
+          await fetch("lang/de.json").catch((problem) => say(problem instanceof TypeError));
+          await fetch("http://127.0.0.1:1/").catch((problem) => say(problem instanceof TypeError));
+          const stop = new AbortController();
+          const stopped = fetch("http://ADDRESS/", { signal: stop.signal }).catch((problem) => say(problem.name));
+          stop.abort();
+          await stopped;
+        };
+        ask();
+        const url = new URL("../b/./c?x=1#y", "HTTPS://me:pw@Example.com:443/a/d/e?z");
+        say(url.href, url.host, url.origin, new URL("/q", url).href, URL.canParse("no"));
+        url.searchParams.set("x", "2 3");
+        say(url.search, new URL("http://[::1]:8787").host);
+        const text = "aä€😀";
+        say(new TextDecoder().decode(new TextEncoder().encode(text)) === text, new TextEncoder().encode(text).length);
+        say(new TextDecoder().decode(new Uint8Array([65, 0xff, 0xe2, 0x82, 66])));
+        say(btoa("ab"), btoa("abc"), btoa("abcd"), atob(btoa("a\xffb")) === "a\xffb");
+        const [one, two] = [0, 0].map(() => crypto.getRandomValues(new Uint8Array(16)).join());
+        say(one !== two, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(crypto.randomUUID()));
+    "#;
+    let all = hear(&page.replace("ADDRESS", &address.to_string()), 10);
+    let asked = asked.join().unwrap();
+    assert!(asked.starts_with("POST /api/rooms?a=1 HTTP/1.1"), "{asked}");
+    assert!(asked.contains("x-key: k\r\n") && asked.ends_with(r#"{"public":true}"#));
+    assert_eq!(
+        all,
+        [
+            "https://me:pw@example.com/a/b/c?x=1#y example.com https://example.com https://me:pw@example.com/q false",
+            "?x=2%203 [::1]:8787",
+            "true 10",
+            "A\u{fffd}\u{fffd}B",
+            "YWI= YWJj YWJjZA== true",
+            "true true",
+            "true 201 application/json ÄB",
+            "true",
+            "true",
+            "AbortError",
+        ]
+    );
+}

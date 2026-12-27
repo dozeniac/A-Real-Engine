@@ -76,6 +76,7 @@ const libraries = [...used]
 // Code by others inside of a library, with its texts in places of their own.
 // Of a source file, only the comment with the license is taken.
 const inside = {
+  "aws-lc-sys": ["aws-lc/LICENSE"],
   "rquickjs-sys": ["quickjs/LICENSE", "quickjs/libunicode-table.h"],
 };
 const comment = (source) => /\/\*((?:(?!\*\/)[^])*LICENSE[^]*?)\*\//.exec(source)?.[1];
@@ -91,9 +92,10 @@ for (const library of libraries) {
     problems.push(`${label} has the license "${library.license}", which is not on the list in installer/licenses.mjs`);
   }
   const folder = dirname(library.manifest_path);
-  const files = readdirSync(folder).filter((name) => isText.test(name)).sort();
+  const entries = readdirSync(folder, { withFileTypes: true });
+  const files = entries.filter((one) => one.isFile() && isText.test(one.name)).map((one) => one.name).sort();
   // Fonts and other things inside a library come with texts next to them.
-  for (const inner of readdirSync(folder, { withFileTypes: true })) {
+  for (const inner of entries) {
     if (!inner.isDirectory() || !/^(fonts?|licen[sc]es?)$/i.test(inner.name)) continue;
     const texts = readdirSync(join(folder, inner.name)).filter((name) => /\.(txt|md)$/i.test(name) || isText.test(name));
     files.push(...texts.sort().map((name) => join(inner.name, name)));

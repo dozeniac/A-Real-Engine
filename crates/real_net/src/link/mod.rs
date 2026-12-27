@@ -22,6 +22,8 @@ use std::time::Duration;
 
 /// The largest message that all browsers take.
 pub const LARGEST_MESSAGE: usize = 64 << 10;
+/// The largest one that can be sent, to those that take it.
+pub const LARGEST_SENT: usize = 256 << 10;
 
 /// How messages of a channel travel.
 #[derive(Debug, Clone, PartialEq, Eq)]

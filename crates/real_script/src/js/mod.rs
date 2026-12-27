@@ -14,6 +14,7 @@ mod three;
 #[cfg(test)]
 mod three_tests;
 mod types;
+mod wires;
 
 #[cfg(target_arch = "wasm32")]
 #[path = "browser.rs"]
@@ -96,6 +97,7 @@ const SEND: i32 = -6;
 const THREE: i32 = -7;
 const CANVAS: i32 = -8;
 const LINK: i32 = -9;
+const WIRES: i32 = -10;
 
 /// What JavaScript is told once, before any script runs: the functions of the
 /// engine, and the numbers of the internal ones.
@@ -119,6 +121,7 @@ fn introduction(items: &[Item]) -> [Data; 2] {
         ("three", THREE),
         ("canvas", CANVAS),
         ("link", LINK),
+        ("wires", WIRES),
     ];
     [
         Data::List(items.collect()),
@@ -143,6 +146,9 @@ fn answer(op: i32, data: &[Data]) -> Result<Data, String> {
     // Drawing into memory needs no world, so promises can do it too.
     if op == CANVAS {
         return canvas::command(data);
+    }
+    if op == WIRES {
+        return wires::command(data);
     }
     let pointer = LENT.replace(null_mut());
     if pointer.is_null() {
@@ -191,12 +197,18 @@ fn pour(op: i32, lists: &[Numbers]) -> Result<Data, String> {
     if op >= canvas::FIRST_OP {
         return canvas::pour(op, lists);
     }
+    if op == wires::PARCEL {
+        return wires::pour(lists);
+    }
     with_world(|world| three::pour(world, op, lists))
 }
 
 fn pull(kind: &str, name: &str, part: usize) -> Result<Numbers, String> {
     if kind == "canvas" {
         return canvas::read(name);
+    }
+    if kind == "wires" {
+        return wires::pull(name, part);
     }
     with_world(|world| three::pull(world, kind, name, part))
 }
@@ -352,6 +364,7 @@ struct Runtime {
     /// much that the later ones only use.
     pictures: u32,
     studio: Rc<RefCell<canvas::Studio>>,
+    wires: wires::Own,
     /// How many of the [`PageFonts`] pages know already.
     fonts: usize,
 }
@@ -370,6 +383,7 @@ impl Runtime {
             is_loading: false,
             pictures: 0,
             studio: Rc::default(),
+            wires: wires::Own::default(),
             fonts: 0,
         })
     }
@@ -378,6 +392,7 @@ impl Runtime {
     /// world to JavaScript meanwhile.
     fn enter(&mut self, world: &mut World, name: &str, data: &[Data]) -> Result<Data, String> {
         canvas::enter(&self.studio);
+        wires::enter(&self.wires);
         let mut lent = Lent {
             world,
             items: &self.items,

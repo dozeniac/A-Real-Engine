@@ -39,6 +39,7 @@ pub(super) const FILES: &[(&str, &str)] = &[
     ("engine:three/addons.js", include_str!("three/addons.js")),
     ("engine:three/page.js", include_str!("three/page.js")),
     ("engine:three/canvas.js", include_str!("three/canvas.js")),
+    ("engine:three/wires.js", include_str!("three/wires.js")),
 ];
 
 pub(super) fn is_built_in(file: &str) -> bool {

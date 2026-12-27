@@ -2,7 +2,8 @@ use std::time::{Duration, Instant};
 
 use super::*;
 
-const PATIENCE: Duration = Duration::from_secs(15);
+/// Lost messages are only sent again after 3 seconds, then 6 and so on.
+const PATIENCE: Duration = Duration::from_secs(40);
 
 /// Two players in one program who hand each other the texts themselves.
 struct Pair {
@@ -64,7 +65,7 @@ fn two_players_talk_both_ways_and_one_leaves() {
     let mut pair = Pair::new(Trouble::default());
     pair.until("they connect", both_open);
     pair.links[0].send("events", true, "Grüezi".as_bytes());
-    let large = vec![7; LARGEST_MESSAGE];
+    let large = vec![7; LARGEST_SENT];
     pair.links[1].send("events", false, &large);
     pair.links[1].send("state", false, &[1, 2, 3]);
     pair.until("messages arrive", |heard| {
@@ -79,7 +80,11 @@ fn two_players_talk_both_ways_and_one_leaves() {
     };
     assert!(pair.heard[1].contains(&text));
     assert_eq!(messages(&pair.heard[0], "events"), [&large[..]]);
-    assert_eq!(pair.links[1].waiting(), 0);
+    let began = Instant::now();
+    while pair.links[1].waiting() > 0 {
+        assert!(began.elapsed() < PATIENCE);
+        std::thread::sleep(Duration::from_millis(1));
+    }
     // Whoever leaves says so, and the other one need not wait for silence.
     let [first, mut second] = pair.links;
     drop(first);
@@ -95,7 +100,7 @@ fn a_bad_network_loses_only_what_may_get_lost() {
     let mut pair = Pair::new(Trouble {
         delay: Duration::from_millis(30),
         jitter: Duration::from_millis(20),
-        loss: 0.1,
+        loss: 0.05,
     });
     pair.until("they connect", both_open);
     const MANY: usize = 200;

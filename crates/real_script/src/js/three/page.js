@@ -3,6 +3,7 @@
 // it runs a script, so whatever needs it waits for the next `frame`.
 
 import { colors, Context2D, FontFace, fonts, ImageData, Path2D, sheet } from "./canvas.js";
+import { connections } from "./wires.js";
 export { colors, ImageData };
 
 const now = { time: 0, began: Date.now(), cores: 8, width: 1280, height: 720, scale: 1, touch: false, locked: false };
@@ -533,6 +534,8 @@ class Query {
   toString() { return this.pairs.map((pair) => pair.map(encodeURIComponent).join("=")).join("&"); }
 }
 
+const wires = connections({ Target, PageEvent, Query });
+
 const names = {
   window,
   self: window,
@@ -599,9 +602,7 @@ const names = {
     addListener() {},
   }),
   alert: (text) => console.log(text),
-  fetch(address) {
-    return Promise.reject(new Error(`\`${address}\` cannot be fetched. Use the loaders of three.js, or import a .js file with the data`));
-  },
+  ...wires.names,
   addEventListener: (...values) => window.addEventListener(...values),
   removeEventListener: (...values) => window.removeEventListener(...values),
 };
@@ -816,6 +817,7 @@ export const page = {
     else if (!input.touch) mouse(input);
     followLock();
     followLoads();
+    wires.frame();
 
     for (const [id, one] of [...timers]) {
       if (one.at > now.time || !timers.has(id)) continue;
@@ -852,6 +854,7 @@ export const page = {
     document.body.replaceChildren();
     for (const name of Object.keys(window)) if (/^on[a-z]+$/.test(name)) delete window[name];
     lock.wanted = null;
+    wires.drop(owner);
     page.leave?.(owner);
   },
 };

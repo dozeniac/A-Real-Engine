@@ -14,7 +14,7 @@ use str0m::channel::{ChannelConfig, ChannelId, Reliability};
 use str0m::net::{Protocol, Receive};
 use str0m::{Candidate, Event, IceConnectionState, Input, Output, Rtc, RtcError};
 
-use super::{stun, ChannelKind, LinkEvent, Trouble};
+use super::{stun, ChannelKind, LinkEvent, Trouble, LARGEST_SENT};
 
 /// The longest sleep of the thread. Whoever wants something wakes it up.
 const LONGEST_WAIT: Duration = Duration::from_millis(100);
@@ -26,6 +26,9 @@ const ASK_AGAIN: Duration = Duration::from_millis(500);
 const MOST_QUESTIONS: u32 = 5;
 /// What waits in a sure channel, at most. Beyond it the other side is too slow.
 const MOST_WAITING: usize = 16 << 20;
+/// What the library holds itself until it arrived. A larger message would never
+/// be sent.
+const MOST_BUFFERED: usize = 2 * LARGEST_SENT;
 const MOST_GOODBYES: u32 = 20;
 const TIME_FOR_GOODBYE: Duration = Duration::from_millis(100);
 
@@ -44,12 +47,20 @@ enum Wish {
     Trouble(Trouble),
 }
 
+/// Bytes on their way, in all channels.
+#[derive(Default)]
+struct Load {
+    /// Not given to the library yet.
+    waiting: AtomicUsize,
+    /// Those that it holds, until the other side got them.
+    buffered: AtomicUsize,
+}
+
 /// A connection to one other player. Letting go of it ends it.
 pub struct Link {
     wishes: Option<Sender<Wish>>,
     events: Receiver<LinkEvent>,
-    /// Bytes that wait to be sent, in all channels.
-    waiting: Arc<AtomicUsize>,
+    load: Arc<Load>,
     /// Its own address, to wake it up.
     bell: Option<(UdpSocket, SocketAddr)>,
     is_closed: bool,
@@ -60,11 +71,11 @@ impl Link {
     pub fn new(servers: &[String]) -> Self {
         let (wishes, wished) = channel();
         let (sender, events) = channel();
-        let waiting = Arc::new(AtomicUsize::new(0));
+        let load = Arc::new(Load::default());
         let mut link = Self {
             wishes: Some(wishes),
             events,
-            waiting: waiting.clone(),
+            load: load.clone(),
             bell: None,
             is_closed: false,
         };
@@ -84,7 +95,7 @@ impl Link {
         std::thread::Builder::new()
             .name("link".into())
             .spawn(move || {
-                let mut run = Run::new(socket, port, wished, sender, waiting);
+                let mut run = Run::new(socket, port, wished, sender, load);
                 let end = run.go(&servers);
                 run.events.send(LinkEvent::Closed(end)).ok();
             })
@@ -125,7 +136,11 @@ impl Link {
     }
 
     pub fn send(&self, channel: &str, is_text: bool, data: &[u8]) {
-        self.waiting.fetch_add(data.len(), Ordering::Relaxed);
+        if data.len() > LARGEST_SENT {
+            log::error!("a message of {} bytes is too large to be sent", data.len());
+            return;
+        }
+        self.load.waiting.fetch_add(data.len(), Ordering::Relaxed);
         self.wish(Wish::Send {
             channel: channel.into(),
             is_text,
@@ -133,9 +148,10 @@ impl Link {
         });
     }
 
-    /// Bytes that were given to [`Link::send`] and have not left yet.
+    /// Bytes that were given to [`Link::send`] and have not arrived yet.
     pub fn waiting(&self) -> usize {
-        self.waiting.load(Ordering::Relaxed)
+        let Load { waiting, buffered } = &*self.load;
+        waiting.load(Ordering::Relaxed) + buffered.load(Ordering::Relaxed)
     }
 
     /// Makes the way to the other side worse, to try a game.
@@ -217,7 +233,7 @@ struct Run {
     port: u16,
     wishes: Receiver<Wish>,
     events: Sender<LinkEvent>,
-    waiting: Arc<AtomicUsize>,
+    load: Arc<Load>,
     channels: HashMap<ChannelId, Channel>,
     pending: Option<SdpPendingOffer>,
     questions: Vec<Question>,
@@ -234,16 +250,22 @@ impl Run {
         port: u16,
         wishes: Receiver<Wish>,
         events: Sender<LinkEvent>,
-        waiting: Arc<AtomicUsize>,
+        load: Arc<Load>,
     ) -> Self {
         Self {
-            rtc: Rtc::builder().clear_codecs().build(Instant::now()),
+            // With SNAP the channels are agreed on within the descriptions. Browsers that
+            // do not know it do that later, as ever.
+            rtc: Rtc::builder()
+                .clear_codecs()
+                .set_snap_enabled(true)
+                .set_sctp_max_buffered_amount(MOST_BUFFERED)
+                .build(Instant::now()),
             socket,
             homes: Vec::new(),
             port,
             wishes,
             events,
-            waiting,
+            load,
             channels: HashMap::new(),
             pending: None,
             questions: Vec::new(),
@@ -463,12 +485,20 @@ impl Run {
             let fits = open.write(!is_text, data).map_err(told)?;
             if fits || channel.is_quick {
                 let (_, data) = channel.waiting.pop_front().unwrap_or_default();
-                self.waiting.fetch_sub(data.len(), Ordering::Relaxed);
+                self.load.waiting.fetch_sub(data.len(), Ordering::Relaxed);
             }
             if fits {
                 return Ok(true);
             }
         }
+        let mut buffered = 0;
+        for id in self.channels.keys() {
+            buffered += self
+                .rtc
+                .channel(*id)
+                .map_or(0, |mut open| open.buffered_amount());
+        }
+        self.load.buffered.store(buffered, Ordering::Relaxed);
         match total > MOST_WAITING {
             true => Err("the other player's connection is too slow".into()),
             false => Ok(false),
@@ -563,7 +593,7 @@ impl Run {
                 match found {
                     Some(channel) => channel.waiting.push_back((is_text, data)),
                     None => {
-                        self.waiting.fetch_sub(length, Ordering::Relaxed);
+                        self.load.waiting.fetch_sub(length, Ordering::Relaxed);
                         log::warn!("there is no channel named {channel}");
                     }
                 }

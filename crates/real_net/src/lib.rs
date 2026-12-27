@@ -5,6 +5,8 @@
 //! Nothing here waits: everything is asked for what happened, once a frame.
 //! What comes in is never trusted: it is limited in size and rate.
 
+#[cfg(not(target_arch = "wasm32"))]
+pub mod fetch;
 pub mod link;
 pub mod lobby;
 pub mod session;

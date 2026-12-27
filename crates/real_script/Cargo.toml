@@ -12,6 +12,7 @@ cosmic-text.workspace = true
 log.workspace = true
 omnilua.workspace = true
 real_engine.workspace = true
+real_net.workspace = true
 real_scene.workspace = true
 ron.workspace = true
 serde.workspace = true
@@ -36,3 +37,4 @@ rquickjs.workspace = true
 
 [dev-dependencies]
 pollster.workspace = true
+tungstenite.workspace = true

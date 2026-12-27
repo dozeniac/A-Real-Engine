@@ -6,6 +6,8 @@ mod native;
 mod web;
 #[cfg(not(target_arch = "wasm32"))]
 pub use native::Socket;
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) use native::{encryption, reach};
 #[cfg(target_arch = "wasm32")]
 pub use web::Socket;
 

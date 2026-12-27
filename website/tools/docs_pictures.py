@@ -346,7 +346,7 @@ def together():
         for run in ([target / "release/examples/coin_party", "--tour", folder, "1600x900"], [target / "release/real_editor", "--shot", folder, "company"]):
             subprocess.run(run, cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         save(Image.open(taken / "3-running-host.png"), "multiplayer-game")
-        for file, name, (left, top, right, bottom) in (("2-chosen", "multiplayer-menu", (330, 0, 1130, 450)), ("5-lobby", "multiplayer-lobby", (1280, 224, 1600, 544))):
+        for file, name, (left, top, right, bottom) in (("2-chosen", "multiplayer-menu", (330, 0, 1130, 450)), ("5-lobby", "multiplayer-lobby", (880, 224, 1600, 629))):
             picture = Image.open(taken / f"{file}.png")
             x, y = picture.width / 1600, picture.height / 900
             save(picture.crop((int(left * x), int(top * y), int(right * x), int(bottom * y))), name)

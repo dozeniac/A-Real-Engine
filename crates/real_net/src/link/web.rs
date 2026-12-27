@@ -8,12 +8,19 @@ use js_sys::{Array, ArrayBuffer, Object, Reflect, Uint8Array};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::{spawn_local, JsFuture};
 use web_sys::{
-    MessageEvent, RtcConfiguration, RtcDataChannel, RtcDataChannelEvent, RtcDataChannelInit,
-    RtcDataChannelState, RtcDataChannelType, RtcIceCandidateInit, RtcPeerConnection,
-    RtcPeerConnectionIceEvent, RtcPeerConnectionState, RtcSdpType, RtcSessionDescriptionInit,
+    EventTarget, MessageEvent, RtcConfiguration, RtcDataChannel, RtcDataChannelEvent,
+    RtcDataChannelInit, RtcDataChannelState, RtcDataChannelType, RtcIceCandidateInit,
+    RtcPeerConnection, RtcPeerConnectionIceEvent, RtcPeerConnectionState, RtcSdpType,
+    RtcSessionDescriptionInit,
 };
 
 use super::{ChannelKind, LinkEvent, Trouble};
+
+const PAGE_CLOSES: &str = "pagehide";
+
+fn page() -> EventTarget {
+    js_sys::global().unchecked_into()
+}
 
 struct Inner {
     peer: RtcPeerConnection,
@@ -22,6 +29,8 @@ struct Inner {
     /// Addresses of the other side that came before its description.
     early: RefCell<Vec<String>>,
     is_described: RefCell<bool>,
+    /// Says goodbye when the page is closed.
+    page_closes: RefCell<Option<js_sys::Function>>,
     /// They live as long as the connection.
     listeners: RefCell<Vec<Box<dyn std::any::Any>>>,
 }
@@ -185,6 +194,7 @@ impl Link {
             events: RefCell::default(),
             early: RefCell::default(),
             is_described: RefCell::default(),
+            page_closes: RefCell::default(),
             listeners: RefCell::default(),
         });
         let found = inner.listen(|inner, event: RtcPeerConnectionIceEvent| {
@@ -209,6 +219,10 @@ impl Link {
             inner.add_channel(event.channel());
         });
         inner.peer.set_ondatachannel(Some(&came));
+        // Without this, the other side waits half a minute for an answer.
+        let closes = inner.listen(|inner, _: JsValue| inner.peer.close());
+        page().add_event_listener_with_callback(PAGE_CLOSES, &closes)?;
+        *inner.page_closes.borrow_mut() = Some(closes);
         Ok(inner)
     }
 
@@ -291,6 +305,11 @@ impl Link {
 
     fn close(&mut self) {
         if let Some(inner) = self.inner.take() {
+            if let Some(closes) = inner.page_closes.take() {
+                page()
+                    .remove_event_listener_with_callback(PAGE_CLOSES, &closes)
+                    .ok();
+            }
             inner.peer.set_onicecandidate(None);
             inner.peer.set_onconnectionstatechange(None);
             inner.peer.set_ondatachannel(None);

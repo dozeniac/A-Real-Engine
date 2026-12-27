@@ -25,6 +25,7 @@ wasm-bindgen-futures.workspace = true
 web-sys = { workspace = true, features = [
     "BinaryType",
     "CloseEvent",
+    "EventTarget",
     "MessageEvent",
     "RtcConfiguration",
     "RtcDataChannel",

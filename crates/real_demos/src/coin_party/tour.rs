@@ -10,6 +10,7 @@ use crate::tour::Tour;
 use crate::{Camera, STEP};
 
 const PATIENCE: Duration = Duration::from_secs(20);
+const PATIENCE_WITH_A_BROWSER: Duration = Duration::from_secs(90);
 
 fn player(folder: &str, name: &str, size: (u32, u32)) -> Tour {
     let mut app = App::new();
@@ -124,4 +125,33 @@ pub fn pictures(folder: &str, size: (u32, u32)) {
     players[0].press("Leave");
     together(&mut players, 1.0);
     save(&mut players, "7-host-left");
+}
+
+/// Hosts a game and waits for somebody, such as a browser: `node web/party.mjs`.
+pub fn host(folder: &str, size: (u32, u32)) {
+    real_engine::show_log();
+    let mut host = player(folder, "Ada", size);
+    host.wait(0.5);
+    host.press("Host");
+    let begin = Instant::now();
+    let wait = |host: &mut Tour| {
+        host.app.tick(STEP);
+        std::thread::sleep(Duration::from_secs_f32(STEP));
+    };
+    while figures(&mut host) < 2 {
+        assert!(begin.elapsed() < PATIENCE_WITH_A_BROWSER, "nobody joined");
+        wait(&mut host);
+    }
+    println!("somebody joined");
+    // They walk around, and leave.
+    let came = Instant::now();
+    let mut is_pictured = false;
+    while figures(&mut host) > 1 && came.elapsed() < 2 * PATIENCE {
+        wait(&mut host);
+        if !is_pictured && came.elapsed().as_secs_f32() > 4.0 {
+            is_pictured = true;
+            host.save("host");
+        }
+    }
+    println!("{} there at the end", figures(&mut host));
 }

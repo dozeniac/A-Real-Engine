@@ -6,7 +6,7 @@ fn model_matrix(i: InstanceIn) -> mat4x4<f32> {
 }
 
 fn bone_row(index: u32) -> vec4<f32> {
-    return textureLoad(bone_texture, vec2<i32>(i32(index % 1024u), i32(index / 1024u)), 0);
+    return textureLoad(bone_texture, vec2<i32>(i32(index % 1024u), 64 + i32(index / 1024u)), 0);
 }
 
 // Where the bones put a vertex. The instance tells where its bones start.
@@ -46,9 +46,16 @@ fn world_normal(m: mat4x4<f32>, n: vec3<f32>) -> vec3<f32> {
         * normalize(cross(y, z) * n.x + cross(z, x) * n.y + cross(x, y) * n.z);
 }
 
+// The random number of a cell, and those of the cells right of it, below it and
+// below that one. They repeat after 256 cells and are kept four rows in one.
+fn random_cell(cell: vec2<i32>) -> vec4<f32> {
+    let at = cell & vec2<i32>(255);
+    return textureLoad(bone_texture, vec2<i32>(at.x + (at.y & 3) * 256, at.y >> 2u), 0);
+}
+
 // A random number for every whole cell, also with an offset that is not whole.
 fn hash2(p: vec2<f32>) -> f32 {
-    return textureLoad(noise_map, vec2<i32>(floor(p + 0.05)) & vec2<i32>(255), 0).x;
+    return random_cell(vec2<i32>(floor(p + 0.05))).x;
 }
 
 fn noise(p: vec2<f32>) -> f32 {
@@ -56,7 +63,7 @@ fn noise(p: vec2<f32>) -> f32 {
     let f = p - i;
     let u = f * f * (3.0 - 2.0 * f);
     // The cell itself, the one right of it, and the two below.
-    let c = textureLoad(noise_map, vec2<i32>(i) & vec2<i32>(255), 0);
+    let c = random_cell(vec2<i32>(i));
     return mix(mix(c.x, c.y, u.x), mix(c.z, c.w, u.x), u.y);
 }
 

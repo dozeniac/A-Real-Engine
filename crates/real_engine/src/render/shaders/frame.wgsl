@@ -87,7 +87,7 @@ struct Lamps {
 @group(0) @binding(0) var<uniform> globals: Globals;
 @group(0) @binding(1) var shadow_map: texture_depth_2d_array;
 @group(0) @binding(2) var shadow_sampler: sampler_comparison;
-@group(0) @binding(3) var bone_texture: texture_2d<f32>; // three texels per bone
+@group(0) @binding(3) var bone_texture: texture_2d<f32>; // random numbers, then three texels per bone
 // Solid things, drawn before the picture. Read as plain numbers through a
 // sampler that does not blend, which is the one way WebGL2 gives them out.
 @group(0) @binding(4) var scene_depth: texture_2d<f32>;
@@ -101,7 +101,6 @@ struct Lamps {
 @group(0) @binding(10) var object_map: texture_2d<f32>;
 @group(0) @binding(5) var trail_map: texture_2d<f32>;     // pressed snow in red, piled snow in green
 @group(0) @binding(6) var trail_sampler: sampler;
-@group(0) @binding(11) var noise_map: texture_2d<f32>;    // random numbers, 256 by 256
 @group(0) @binding(12) var sky_map: texture_2d<f32>;      // a picture of the whole sky
 @group(0) @binding(13) var sky_sampler: sampler;
 

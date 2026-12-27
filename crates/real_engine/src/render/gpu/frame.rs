@@ -673,23 +673,15 @@ impl Renderer {
         }
         let height = (bones.len() as u32).div_ceil(BONES_WIDTH);
         bones.resize((height * BONES_WIDTH) as usize, Vec4::ZERO);
-        if height > self.bones.height() {
-            self.bones = make_bone_texture(&self.device, height.next_power_of_two());
+        if NOISE_ROWS + height > self.bones.height() {
+            let rows = height.next_power_of_two();
+            self.bones = make_bone_texture(&self.device, &self.queue, rows);
             // They refer to the old texture.
             self.views.clear();
             self.renewed += 1;
             self.forget_around_slot();
         }
-        self.queue.write_texture(
-            self.bones.as_image_copy(),
-            bytemuck::cast_slice(&bones),
-            wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(BONES_WIDTH * size_of::<Vec4>() as u32),
-                rows_per_image: None,
-            },
-            extent((BONES_WIDTH, height)),
-        );
+        write_rows(&self.queue, &self.bones, NOISE_ROWS, &bones);
     }
 }
 

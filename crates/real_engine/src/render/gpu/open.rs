@@ -109,54 +109,6 @@ pub(super) async fn open_device(
     })
 }
 
-/// `shaders` counts on this size.
-pub(super) const NOISE_SIZE: usize = 256;
-
-/// "SplitMix64" by Sebastiano Vigna.
-pub(in crate::render) fn noise_cell(x: usize, y: usize) -> u8 {
-    let cell = (y % NOISE_SIZE) * NOISE_SIZE + x % NOISE_SIZE + 1;
-    let mut state = (cell as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15);
-    state = (state ^ (state >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-    state = (state ^ (state >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-    (state >> 56) as u8
-}
-
-/// Random numbers for the shaders, in whole cells. Each texel also has those of
-/// the cells right of it and below, so a smooth noise takes one look at it.
-/// Working them out in the shader takes some compilers minutes.
-pub(super) fn make_noise(device: &wgpu::Device, queue: &wgpu::Queue) -> wgpu::TextureView {
-    const SIZE: usize = NOISE_SIZE;
-    let random = noise_cell;
-    let mut texels = Vec::with_capacity(SIZE * SIZE * 4);
-    for y in 0..SIZE {
-        for x in 0..SIZE {
-            texels.extend([
-                random(x, y),
-                random(x + 1, y),
-                random(x, y + 1),
-                random(x + 1, y + 1),
-            ]);
-        }
-    }
-    device
-        .create_texture_with_data(
-            queue,
-            &wgpu::TextureDescriptor {
-                label: Some("noise"),
-                size: extent((SIZE as u32, SIZE as u32)),
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D2,
-                format: wgpu::TextureFormat::Rgba8Unorm,
-                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-                view_formats: &[],
-            },
-            wgpu::util::TextureDataOrder::LayerMajor,
-            &texels,
-        )
-        .create_view(&Default::default())
-}
-
 /// Tries out what happens without a graphics card: with a number in
 /// `REAL_GRAPHICS_LOSE`, it goes away each time after so many pictures.
 #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
@@ -171,6 +123,9 @@ pub(super) fn lose_on_wish(renderer: &Renderer) {
         renderer.lose();
     }
 }
+
+/// How many images WebGL2 can read in one program, corners and pixels together.
+const WEBGL_IMAGES: usize = 16;
 
 /// What the shaders read, group by group.
 pub(super) struct Layouts {
@@ -228,54 +183,46 @@ impl Layouts {
             })
         };
         let bones = wgpu::BindGroupLayoutEntry {
-            visibility: wgpu::ShaderStages::VERTEX,
+            visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
             ..texture(3, wgpu::TextureSampleType::Float { filterable: false })
         };
-        // Grass also reads it to move its blades.
-        let noise = wgpu::BindGroupLayoutEntry {
-            visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
-            ..texture(11, wgpu::TextureSampleType::Float { filterable: false })
-        };
-        let globals = layout(
-            "globals",
-            &[
-                uniform(0),
-                layers(1, wgpu::TextureSampleType::Depth),
-                sampler(2, wgpu::SamplerBindingType::Comparison),
-                bones,
-                texture(4, wgpu::TextureSampleType::Float { filterable: false }),
-                texture(5, wgpu::TextureSampleType::Float { filterable: true }),
-                sampler(6, wgpu::SamplerBindingType::Filtering),
-                sampler(7, wgpu::SamplerBindingType::NonFiltering),
-                texture(8, wgpu::TextureSampleType::Float { filterable: true }),
-                texture(9, wgpu::TextureSampleType::Float { filterable: true }),
-                texture(10, wgpu::TextureSampleType::Float { filterable: false }),
-                noise,
-                texture(12, wgpu::TextureSampleType::Float { filterable: true }),
-                sampler(13, wgpu::SamplerBindingType::Filtering),
-                texture(14, wgpu::TextureSampleType::Float { filterable: false }),
-                uniform(16),
-                wgpu::BindGroupLayoutEntry {
-                    ty: wgpu::BindingType::Texture {
-                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
-                        view_dimension: wgpu::TextureViewDimension::D3,
-                        multisampled: false,
-                    },
-                    ..texture(17, wgpu::TextureSampleType::Float { filterable: true })
+        let of_frame = [
+            uniform(0),
+            layers(1, wgpu::TextureSampleType::Depth),
+            sampler(2, wgpu::SamplerBindingType::Comparison),
+            bones,
+            texture(4, wgpu::TextureSampleType::Float { filterable: false }),
+            texture(5, wgpu::TextureSampleType::Float { filterable: true }),
+            sampler(6, wgpu::SamplerBindingType::Filtering),
+            sampler(7, wgpu::SamplerBindingType::NonFiltering),
+            texture(8, wgpu::TextureSampleType::Float { filterable: true }),
+            texture(9, wgpu::TextureSampleType::Float { filterable: true }),
+            texture(10, wgpu::TextureSampleType::Float { filterable: false }),
+            texture(12, wgpu::TextureSampleType::Float { filterable: true }),
+            sampler(13, wgpu::SamplerBindingType::Filtering),
+            texture(14, wgpu::TextureSampleType::Float { filterable: false }),
+            uniform(16),
+            wgpu::BindGroupLayoutEntry {
+                ty: wgpu::BindingType::Texture {
+                    sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                    view_dimension: wgpu::TextureViewDimension::D3,
+                    multisampled: false,
                 },
-            ],
-        );
+                ..texture(17, wgpu::TextureSampleType::Float { filterable: true })
+            },
+        ];
+        let globals = layout("globals", &of_frame);
         // For passes that only read the scene depth.
         let scene_depth = layout(
             "scene depth",
             &[
                 uniform(0),
+                bones,
                 texture(4, wgpu::TextureSampleType::Float { filterable: false }),
                 sampler(7, wgpu::SamplerBindingType::NonFiltering),
-                noise,
             ],
         );
-        let shadow = layout("shadow globals", &[uniform(0), bones, noise]);
+        let shadow = layout("shadow globals", &[uniform(0), bones]);
         let still = layout(
             "still shadows",
             &[
@@ -297,11 +244,16 @@ impl Layouts {
             picture(6),
         ];
         let material = layout("material", &of_material);
-        // With a shader file there is one more image and the values. With the
-        // images above, these are all that WebGL2 can read in one program.
+        // With a shader file there is one more image and the values.
         let mut of_own = of_material.to_vec();
         of_own.extend([picture(7), uniform(9)]);
         let own = layout("material with its own shader", &of_own);
+        // Browsers with WebGL stop the game at one more.
+        let is_image = |entry: &&wgpu::BindGroupLayoutEntry| {
+            matches!(entry.ty, wgpu::BindingType::Texture { .. })
+        };
+        let images = of_frame.iter().chain(&of_own).filter(is_image).count();
+        assert!(images <= WEBGL_IMAGES, "{images} images in one program");
         Self {
             globals,
             shadow,
@@ -439,7 +391,6 @@ impl Renderer {
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
             view_formats: &[],
         });
-        let noise = make_noise(&device, &queue);
         let can_relief = device.adapter_info().backend != wgpu::Backend::Gl;
         let samplers = Samplers::new(&device);
         let single = |rgba: [u8; 4], purpose| {
@@ -454,7 +405,7 @@ impl Renderer {
         let white = single([255; 4], Purpose::Picture);
         let even = single([128, 128, 255, 255], Purpose::Data);
         let instances = make_vertex_buffer::<Instance>(&device, 1024);
-        let bones = make_bone_texture(&device, 1);
+        let bones = make_bone_texture(&device, &queue, 1);
         let rows = (MAX_LIGHTS * LIT_VIEWS) as u32;
         let flat_rays = make_number_texture(&device, "rays of 2D lights", (RAYS as u32, rows));
         let overlay = OverlayPass::new(&device, format, &layouts.screen, &layouts.material);
@@ -492,7 +443,6 @@ impl Renderer {
             kept: Kept::default(),
             trails,
             has_trails: false,
-            noise,
             resized: 0,
             sky: SkyImage {
                 source: None,

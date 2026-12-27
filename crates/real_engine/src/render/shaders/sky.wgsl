@@ -155,7 +155,7 @@ fn northern_lights(direction: vec3<f32>, looks: f32) -> vec3<f32> {
     var color = vec3<f32>(0.0);
     let time = globals.camera.w;
     for (var i = 0.0; i < looks; i += 1.0) {
-        let h = (i + textureLoad(noise_map, vec2<i32>(direction.xz * 9000.0) & vec2<i32>(255), 0).x) / looks;
+        let h = (i + random_cell(vec2<i32>(direction.xz * 9000.0)).x) / looks;
         let p = direction.xz / (direction.y + 0.12) * (0.9 + h * 0.55);
         let wave = p + vec2<f32>(noise(p * 0.9 + time * 0.03), noise(p * 0.9 + 60.0 - time * 0.02)) * 1.7;
         // A fold is a thin line in smooth noise.
@@ -213,6 +213,6 @@ fn fs_sky(in: SkyVaryings) -> @location(0) vec4<f32> {
     // Passing the camera position means no fog.
     let color = finish(full_sky(direction), globals.camera.xyz);
     // A little noise, or dark skies would show steps from one tone to the next.
-    let grain = textureLoad(noise_map, vec2<i32>(in.clip.xy) & vec2<i32>(255), 0).x - 0.5;
+    let grain = random_cell(vec2<i32>(in.clip.xy)).x - 0.5;
     return vec4<f32>(color + grain / 255.0, 1.0);
 }

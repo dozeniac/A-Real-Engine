@@ -318,10 +318,6 @@ impl Renderer {
                     resource: wgpu::BindingResource::TextureView(&targets.objects),
                 },
                 wgpu::BindGroupEntry {
-                    binding: 11,
-                    resource: wgpu::BindingResource::TextureView(&self.noise),
-                },
-                wgpu::BindGroupEntry {
                     binding: 12,
                     resource: wgpu::BindingResource::TextureView(&self.sky.view),
                 },
@@ -351,6 +347,7 @@ impl Renderer {
         buffer: &wgpu::Buffer,
         targets: &Targets,
     ) -> wgpu::BindGroup {
+        let bones = self.bones.create_view(&Default::default());
         self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("scene depth"),
             layout: &self.layouts.scene_depth,
@@ -360,16 +357,16 @@ impl Renderer {
                     resource: buffer.as_entire_binding(),
                 },
                 wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: wgpu::BindingResource::TextureView(&bones),
+                },
+                wgpu::BindGroupEntry {
                     binding: 4,
                     resource: wgpu::BindingResource::TextureView(&targets.scene_depth),
                 },
                 wgpu::BindGroupEntry {
                     binding: 7,
                     resource: wgpu::BindingResource::Sampler(&self.samplers.depth),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 11,
-                    resource: wgpu::BindingResource::TextureView(&self.noise),
                 },
             ],
         })
@@ -404,10 +401,6 @@ impl Renderer {
                     wgpu::BindGroupEntry {
                         binding: 3,
                         resource: wgpu::BindingResource::TextureView(&bones),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 11,
-                        resource: wgpu::BindingResource::TextureView(&self.noise),
                     },
                 ],
             });

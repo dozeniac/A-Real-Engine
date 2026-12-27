@@ -54,7 +54,6 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::ops::Range;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use wgpu::util::DeviceExt;
 
 use bones::*;
 use collect::*;
@@ -73,7 +72,7 @@ use uniforms::*;
 pub use frame::Eye;
 pub use window::WindowSurface;
 pub(super) use {
-    open::noise_cell,
+    bones::noise_cell,
     targets::make_target,
     uniforms::{Instance, Lamp, LineVertex},
 };
@@ -138,7 +137,6 @@ pub struct Renderer {
     trails: wgpu::Texture,
     /// Whether it has them. Later it only gets what changes.
     has_trails: bool,
-    noise: wgpu::TextureView,
     /// Pixels of images that got another size for this picture.
     resized: u32,
     sky: SkyImage,

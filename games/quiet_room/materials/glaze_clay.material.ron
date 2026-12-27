@@ -1,0 +1,7 @@
+(
+    color: (0.52, 0.21, 0.11, 1),
+    params: (0, 2.4, 1, 1),
+    texture: Some("images/glaze.jpg"),
+    normal_texture: Some("images/glaze_n.jpg"),
+    surface_texture: Some("images/glaze_s.jpg"),
+)

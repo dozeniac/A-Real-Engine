@@ -366,6 +366,7 @@ pub const TEMPLATES: &[Template] = &[
         // Straight down.
         ("Transform", "(rotation: (-0.707, 0.0, 0.0, 0.707))"),
     ]),
+    template("Light", "Bounced light", &[("BouncedLight", "()")]),
     template("Light", "Lamp (2D)", &[("Light2d", "()")]),
     template("Light", "Sun (2D)", &[
         ("Light2d", "(kind: Sun, softness: 0.8, shadow_length: 6.0)"),

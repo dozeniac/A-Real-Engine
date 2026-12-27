@@ -12,7 +12,7 @@ use crate::theme::*;
 use crate::widgets::{self, Tool};
 use crate::workspace::{file_label, Action, Dialog, Next, Workspace};
 
-const FOLDERS: [(AssetKind, &str); 13] = [
+const FOLDERS: [(AssetKind, &str); 14] = [
     (AssetKind::Scene, "Scenes"),
     (AssetKind::Prefab, "Prefabs"),
     (AssetKind::Model, "Models"),
@@ -24,6 +24,7 @@ const FOLDERS: [(AssetKind, &str); 13] = [
     (AssetKind::Shader, "Shaders"),
     (AssetKind::Font, "Fonts"),
     (AssetKind::Terrain, "Grounds"),
+    (AssetKind::Light, "Bounced light"),
     (AssetKind::Tilemap, "Tilemaps"),
     (AssetKind::Tileset, "Tilesets"),
 ];
@@ -75,6 +76,7 @@ fn kind_name(kind: AssetKind) -> &'static str {
         AssetKind::Shader => "Shader",
         AssetKind::Font => "Font",
         AssetKind::Terrain => "Ground",
+        AssetKind::Light => "Bounced light",
         AssetKind::Tilemap => "Tilemap",
         AssetKind::Tileset => "Tileset",
         AssetKind::Sprite => "Sprite from a 3D object",

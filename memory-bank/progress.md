@@ -3,6 +3,22 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-27: Realistic light
+
+- Light bounces (Taskitty 289, REND-33). An object with `BouncedLight` keeps a grid of places in a box. For each, `render/bounce` follows rays through everything that stands
+  still, several times over, and keeps the light from six sides and how much sky is seen. The shader reads it from a 3D texture, so it also lights what moves and costs next to nothing.
+  The sun and lamps themselves stay live. Found out in the background by the button "Find out the light", by the tool `light_bake`, or by `--light <project> <scene>`.
+- Light in the air (REND-44): `air_light` in the environment. A pass of half the size walks along each view ray through the shadow map and past the first lamps; the last pass
+  smooths it between neighbors that are as far away. Needs pictures that keep true light, so the quality of Glow.
+- A camera like a real one (REND-45): `blur`, `focus` and `adaptation` in the look. A picture of one pixel (`meter`) remembers how bright and how far things are. Curtains and leaves
+  let light through (second number of `extra` of Lit).
+- The demo Quiet room (`games/quiet_room`), all of it made from numbers by `games/tools/quiet_room`. Guide: `docs/realistic-light.md`.
+- Sliders in the inspector no longer change a value outside their range just by being shown, which marked scenes as changed.
+- Known: soft spots on the wall below the windows, where the grid mixes light from above the sill into the shade below it. A smaller `spacing` makes them smaller.
+  This computer's Rust compiler crashed several times at full load, with a different error each time, and worked with fewer jobs (`-j 8`).
+- Checked: all tests, clippy, fmt; pictures of the room with and without it; the editor with its button; the room in Chrome with WebGPU and WebGL at the quality of phones and at High,
+  and the games with water, dug ground and melting rock there. Not checked: real phones, weak computers, Firefox and Safari. The room is not on the website.
+
 ## 2026-12-26: Open in A Real Engine
 
 - The page of the library has a button "Open in A Real Engine" (Taskitty 286, LIB-12). It is a link such as `arealengine://library/locked-door`, which the installer registers and

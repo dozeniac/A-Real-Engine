@@ -6,6 +6,7 @@ use egui::Pos2;
 use real_audio::AudioSource;
 use real_engine::glam::IVec2;
 use real_engine::prelude::*;
+use real_engine::render::BouncedLight;
 use real_nav::{LinkKind, NavLink, NavObstacle};
 use real_particles::ParticleEmitter;
 use real_paths::{PathPart, Pathway};
@@ -86,6 +87,8 @@ pub fn icon(world: &World, entity: Entity) -> Option<&'static str> {
         })
     } else if world.get::<PointLight>(entity).is_some() {
         Some(icons::LIGHTBULB)
+    } else if world.get::<BouncedLight>(entity).is_some() {
+        Some(icons::LIGHTBULB_FILAMENT)
     } else if world.get::<ParticleEmitter>(entity).is_some() {
         Some(icons::SPARKLE)
     } else if world.get::<AudioSource>(entity).is_some() {
@@ -428,6 +431,14 @@ pub fn selection(
                 [Vec3::X, Vec3::Y, Vec3::Z].map(|axis| axis * light.range),
                 INFO,
             );
+        }
+        if let Some(light) = world.get::<BouncedLight>(entity) {
+            // It is never turned or scaled.
+            let room = Bounds {
+                min: -light.size * 0.5,
+                max: light.size * 0.5,
+            };
+            push_box(lines, room.corners(Mat4::from_translation(place)), INFO);
         }
         match world.get::<Light2d>(entity) {
             Some(light) if light.kind == Light2dKind::Lamp => {

@@ -4,6 +4,7 @@ mod around;
 mod arrive;
 mod aside;
 mod blocks;
+mod bounce;
 mod compress;
 mod culling;
 mod decode;
@@ -39,6 +40,7 @@ mod tune;
 mod water;
 
 pub use arrive::{Preload, Upload, Uploads};
+pub use bounce::{Bake, BounceScene, BouncedLight, LightGrid, Progress};
 pub use compress::ImageCompression;
 pub use decode::ImageReader;
 pub use gpu::{Eye, Renderer, WindowSurface};

@@ -218,6 +218,6 @@ fn fs_terrain_simple(in: Varyings) -> @location(0) vec4<f32> {
     let lit = max(dot(n, globals.sun_direction.xyz), 0.0) * shadow(in.world, n);
     let color = base * mix(0.72, 1.24, tone) * mix(0.12, 1.0, max(in.uv.x, lit));
     // Caves are lit by lamps.
-    let shown = simple_light(color, n, lit) + simple_lamps(base, n, in.world);
+    let shown = simple_light(color, in.world, n, lit) + simple_lamps(base, n, in.world);
     return vec4<f32>(simple_fog(shown, in.world), 1.0);
 }

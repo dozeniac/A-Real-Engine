@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use real_audio::Sound;
 use real_engine::model::pack;
 use real_engine::prelude::*;
+use real_engine::render::LightGrid;
 use real_scene::{Prefabs, SaveStore, Scene, Scenes};
 use real_script::{Saves, ScriptFiles};
 use real_terrain::Volume;
@@ -27,6 +28,7 @@ pub const SPRITE_END: &str = ".sprite.ron";
 pub const SHADER_END: &str = ".wgsl";
 /// Ground made of volume, see `real_terrain`.
 pub const TERRAIN_END: &str = ".terrain";
+pub const LIGHT_END: &str = ".light";
 /// A level painted with tiles, see `real_tiles`.
 pub const TILEMAP_END: &str = ".tilemap.ron";
 /// What tiles there are to paint with.
@@ -148,6 +150,9 @@ pub enum AssetKind {
     Font,
     /// Ground that players can dig in.
     Terrain,
+    /// Bounced light that was found out, see
+    /// [`BouncedLight`](real_engine::render::BouncedLight).
+    Light,
     /// What tiles there are.
     Tileset,
     /// A level painted with them.
@@ -191,6 +196,8 @@ impl AssetKind {
             Some(Self::Font)
         } else if ends(&[TERRAIN_END]) {
             Some(Self::Terrain)
+        } else if ends(&[LIGHT_END]) {
+            Some(Self::Light)
         } else if ends(&[TILEMAP_END]) {
             Some(Self::Tilemap)
         } else if ends(&[TILESET_END]) {
@@ -520,6 +527,11 @@ fn load_bytes(
             let ground = Volume::from_bytes(&bytes)?;
             let mut known = world.resource_mut::<Assets<Volume>>();
             known.add_named(name, ground);
+        }
+        AssetKind::Light => {
+            let light = LightGrid::from_bytes(&bytes)?;
+            let mut known = world.resource_mut::<Assets<LightGrid>>();
+            known.add_named(name, light);
         }
         AssetKind::Tilemap => {
             let map = TileMap::from_ron(&text(bytes)?)?;

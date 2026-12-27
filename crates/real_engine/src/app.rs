@@ -86,6 +86,7 @@ impl App {
         world.init_resource::<Assets<Image>>();
         world.init_resource::<Assets<Material>>();
         world.init_resource::<Assets<Shader>>();
+        world.init_resource::<Assets<crate::render::LightGrid>>();
         world.init_resource::<Assets<AnimationClip>>();
 
         // What is made below an object that is switched off is off too.

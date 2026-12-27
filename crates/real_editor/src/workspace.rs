@@ -233,6 +233,8 @@ pub struct Workspace {
     pub worlds: crate::via::Worlds,
     pub sprites: crate::sprites::Sprites,
     pub urage: crate::urage::Urage,
+    /// Bounced light that is being found out.
+    pub baking: Option<crate::light::Baking>,
     pub new_model: crate::new_model::NewModel,
     /// New versions of the engine. The hub has the same one.
     pub updates: crate::updates::Shared,
@@ -365,6 +367,7 @@ impl Workspace {
             sprites: Default::default(),
             updates: crate::updates::Updates::shared(true),
             new_model: Default::default(),
+            baking: None,
             urage: match silent {
                 // Tests and pictures do not look for other programs.
                 true => Default::default(),
@@ -1026,6 +1029,11 @@ impl Workspace {
                     ..ground
                 }
             }
+            AssetKind::Light => component_node(
+                &registry,
+                "BouncedLight",
+                &format!("(light: Some({name:?}))"),
+            ),
             AssetKind::Tilemap => component_node(&registry, "Tilemap", &format!("(map: {name:?})")),
             AssetKind::Tileset => {
                 self.make_tilemap(None, Some(name));

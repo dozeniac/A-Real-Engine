@@ -134,6 +134,10 @@ struct Globals {
     light_above: Vec4,
     light_below: Vec4,
     fog: Vec4,
+    bounce_low: Vec4,
+    bounce_size: Vec4,
+    lens: Vec4,
+    air: Vec4,
 }
 
 #[repr(C)]
@@ -501,6 +505,26 @@ impl GpuImage {
     }
 }
 
+/// The share of light that every meter of air sends on when `air_light` is 1.
+const AIR: f32 = 0.05;
+
+/// How fast the eye gets used to another light and finds what to look at: after one by
+/// this many seconds, two thirds of it are done.
+const METER_SPEED: f32 = 2.5;
+/// After this many seconds without a picture it starts anew.
+const METER_FORGETS: f32 = 2.0;
+
+/// Bounced light of the place that the camera is at. See [`BouncedLight`].
+struct Bounce {
+    /// The grid that is on the card, and its version.
+    source: Option<(u32, u64)>,
+    view: wgpu::TextureView,
+    /// Its lowest corner, and how strong it is.
+    low: Vec4,
+    /// One by its size, and how far a surface looks into the open, in meters.
+    size: Vec4,
+}
+
 /// The picture of the sky, and the light that comes from it.
 struct SkyImage {
     /// The image and its version.
@@ -622,6 +646,12 @@ struct Targets {
     /// Lets a shader read `resolved` as if it were a material's color image,
     /// and the finished glow as its glow image.
     resolved_group: wgpu::BindGroup,
+    /// The light in the air, and one by the distance up to which it was looked for.
+    air: wgpu::TextureView,
+    /// Whether `meter` holds something already.
+    metered: Cell<bool>,
+    /// A single pixel: how bright the picture is, and how far away its middle.
+    meter: wgpu::TextureView,
     /// The same without the glow, for the step that starts drawing it.
     resolved_alone: wgpu::BindGroup,
     /// Two pictures at a quarter of the size that the glow of bright places
@@ -802,6 +832,11 @@ pub struct Renderer {
     /// Pixels of images that got another size for this picture.
     resized: u32,
     sky: SkyImage,
+    bounce: Bounce,
+    /// Light shows in the air.
+    airy: bool,
+    /// Whose picture the meter saw last, and when.
+    metered: Option<((WorldId, i32), f64)>,
     sky_sampler: wgpu::Sampler,
     /// How far the lights of flat games shine, see `light_2d.rs`.
     flat_rays: wgpu::Texture,
@@ -1092,6 +1127,14 @@ impl Renderer {
                 sampler(13, wgpu::SamplerBindingType::Filtering),
                 texture(14, wgpu::TextureSampleType::Float { filterable: false }),
                 uniform(16),
+                wgpu::BindGroupLayoutEntry {
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D3,
+                        multisampled: false,
+                    },
+                    ..texture(17, wgpu::TextureSampleType::Float { filterable: true })
+                },
             ],
         );
         // For passes that only read the scene depth.
@@ -1229,6 +1272,12 @@ impl Renderer {
         let lines = make_vertex_buffer::<LineVertex>(&device, 256);
 
         let family = Family::of(device.features());
+        let bounce = Bounce {
+            source: None,
+            view: LightGrid::default().send(&device, &queue),
+            low: Vec4::ZERO,
+            size: Vec4::ZERO,
+        };
         Self {
             device,
             lost,
@@ -1267,6 +1316,9 @@ impl Renderer {
                 above: Vec3::ZERO,
                 around: Vec3::ZERO,
             },
+            bounce,
+            airy: false,
+            metered: None,
             sky_sampler,
             flat_rays,
             shows_around: false,
@@ -1449,6 +1501,7 @@ impl Renderer {
         self.resized = 0;
         self.go_on_loading(world);
         self.prepare_sky(world);
+        self.prepare_bounce(world, eye);
         let mut instances = Vec::new();
         let mut bones = Vec::new();
         let mut views = self.collect(world, size, eye, false, &mut instances, &mut bones);
@@ -1507,7 +1560,9 @@ impl Renderer {
                 .prepare(&self.device, &self.queue, window, encode, overlay);
         }
 
-        let look = allowed(world).look;
+        let environment = allowed(world);
+        let (look, airy) = (environment.look, environment.air_light > 0.0);
+        self.airy = airy;
         let light = mode == ViewMode::Material
             && views.iter().any(|view| view.sky)
             && self.keeps_light(&views, &look, &quality);
@@ -1699,7 +1754,7 @@ impl Renderer {
                 let is_world = |camera: &Camera| {
                     camera.sky || matches!(camera.projection, Projection::Orthographic { .. })
                 };
-                let plain = look.is_plain() && !in_letters;
+                let plain = look.is_plain() && !in_letters && !airy;
                 if plain || eye.is_some_and(|eye| !is_world(&eye.camera)) {
                     return None;
                 }
@@ -1723,10 +1778,34 @@ impl Renderer {
             }
         }
         let glows = finished.is_some() && !look.is_plain() && look.bloom > 0.0;
+        let airs = airy && light && finished.is_some_and(|index| views[index].depth);
+        if let Some(index) = finished {
+            views[index].globals.air.z = airs as u32 as f32;
+        }
+        // Only pictures that keep true light tell how bright things are.
+        let meters = finished.is_some()
+            && light
+            && (look.adaptation > 0.0 || (look.blur > 0.0 && look.focus <= 0.0));
+        if let (Some(index), true) = (finished, meters) {
+            let now = world.resource::<Time>().elapsed;
+            let key = (world.id(), views[index].camera.order);
+            let before = self.metered.filter(|(known, _)| *known == key);
+            let passed = before.map_or(f32::MAX, |(_, then)| (now - then).max(0.0) as f32);
+            self.metered = Some((key, now));
+            views[index].globals.lens.w = passed;
+        } else if let Some(index) = finished {
+            // Without the meter, as if everything were as usual.
+            views[index].globals.lens.w = -1.0;
+        }
         if finished.is_some() {
             let steps =
                 [BloomStep::Bright, BloomStep::Across, BloomStep::Down].map(Pipeline::Bloom);
-            for pipeline in steps.into_iter().chain([Pipeline::Finish]) {
+            let more = [(Pipeline::Meter, meters), (Pipeline::Air, airs)];
+            let more = more
+                .into_iter()
+                .filter(|(_, used)| *used)
+                .map(|(step, _)| step);
+            for pipeline in steps.into_iter().chain([Pipeline::Finish]).chain(more) {
                 self.pipelines.prepare(&self.device, pipeline);
             }
         }
@@ -1999,6 +2078,10 @@ impl Renderer {
             // The glow: what is bright, spread sideways, then up and down. The
             // last step always runs and adds the result to the picture.
             let mut steps = vec![(Pipeline::Finish, target, &targets.resolved_group)];
+            if meters {
+                let passed = views[index].globals.lens.w;
+                self.draw_meter(&mut encoder, globals, targets, passed);
+            }
             if glows {
                 steps = vec![
                     (
@@ -2010,6 +2093,9 @@ impl Renderer {
                     (Pipeline::Bloom(BloomStep::Down), first, second_group),
                     (Pipeline::Finish, target, &targets.resolved_group),
                 ];
+            }
+            if airs {
+                steps.insert(0, (Pipeline::Air, &targets.air, &targets.resolved_alone));
             }
             for (pipeline, into, image) in steps {
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -2838,7 +2924,12 @@ impl Renderer {
     /// Whether a view with a sky would keep true light.
     fn wants_light(&self, look: &super::Look, quality: &Quality) -> bool {
         let glow = quality.part(QualityPart::Glow) != Detail::Off;
-        let needed = !look.is_plain() && (look.bloom > 0.0 || look.exposure != 1.0);
+        let needed = self.airy
+            || !look.is_plain()
+                && (look.bloom > 0.0
+                    || look.exposure != 1.0
+                    || look.blur > 0.0
+                    || look.adaptation > 0.0);
         let stays = self.light && (glow || quality.auto_tune);
         self.can_light && (stays || (glow && needed))
     }
@@ -2885,6 +2976,9 @@ impl Renderer {
         let format = if light { LIGHT } else { self.format };
         let resolved = make_target(&self.device, "resolved", size, 1, format);
         let occlusion_raw = make_target(&self.device, "occlusion", size, 1, OCCLUSION);
+        let half = ((size.0 / 2).max(1), (size.1 / 2).max(1));
+        let air = make_target(&self.device, "air", half, 1, format);
+        let meter = make_target(&self.device, "meter", (1, 1), 1, format);
         let quarter = ((size.0 / 4).max(1), (size.1 / 4).max(1));
         let bloom = [(); 2].map(|_| make_target(&self.device, "bloom", quarter, 1, format));
         Targets {
@@ -2907,9 +3001,18 @@ impl Renderer {
             objects: make_target(&self.device, "objects", size, 1, OBJECTS),
             resolved_group: self.make_group(
                 &nothing,
-                [Some(&resolved), None, None, Some(&bloom[0]), None],
+                [
+                    Some(&resolved),
+                    Some(&meter),
+                    Some(&air),
+                    Some(&bloom[0]),
+                    None,
+                ],
                 &self.smooth,
             ),
+            meter,
+            air,
+            metered: Cell::new(false),
             resolved_alone: self.make_group(
                 &nothing,
                 [Some(&resolved), None, None, None, None],
@@ -2922,6 +3025,48 @@ impl Renderer {
             }),
             resolved,
         }
+    }
+
+    /// Finds how bright the picture is, and how far away its middle.
+    fn draw_meter(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        globals: &wgpu::BindGroup,
+        targets: &Targets,
+        passed: f32,
+    ) {
+        let starts = targets.metered.replace(true);
+        let part = match starts && passed < METER_FORGETS {
+            true => 1.0 - (-passed * METER_SPEED).exp(),
+            false => 1.0,
+        };
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("meter"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: &targets.meter,
+                depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: match part < 1.0 {
+                        true => wgpu::LoadOp::Load,
+                        false => wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                    },
+                    store: wgpu::StoreOp::Store,
+                },
+            })],
+            ..Default::default()
+        });
+        pass.set_pipeline(self.pipelines.get(Pipeline::Meter));
+        let part = part as f64;
+        pass.set_blend_constant(wgpu::Color {
+            r: part,
+            g: part,
+            b: part,
+            a: part,
+        });
+        pass.set_bind_group(0, globals, &[]);
+        pass.set_bind_group(1, &targets.resolved_alone, &[]);
+        pass.draw(0..3, 0..1);
     }
 
     /// What a program reads of the material or image that something has.
@@ -4033,6 +4178,7 @@ impl Renderer {
                         || glass
                         || blending
                         || !surroundings.waters.is_empty()
+                        || ((globals.lens.x > 0.0 || globals.air.x > 0.0) && !around)
                         || (soft && quality.level > QualityLevel::Low));
                 let split = depth && (mirrors || glass);
                 // A single thing that mirrors has no other to show up in.
@@ -4313,6 +4459,25 @@ impl Renderer {
                 FogShape::Between(near, far) => Vec4::new(2.0, near, far.max(near + 0.001), 0.0),
             }
             .with_w(plain.is_some() as u32 as f32),
+            bounce_low: self.bounce.low,
+            bounce_size: self.bounce.size,
+            lens: Vec4::new(
+                environment.look.blur.clamp(0.0, 1.0),
+                environment.look.focus.max(0.0),
+                environment.look.adaptation.clamp(0.0, 1.0),
+                0.0,
+            ),
+            air: Vec4::new(
+                environment.air_light.max(0.0) * AIR,
+                match quality.level {
+                    QualityLevel::Lowest | QualityLevel::Low => 12.0,
+                    QualityLevel::Medium => 18.0,
+                    QualityLevel::High => 28.0,
+                    _ => 44.0,
+                },
+                0.0,
+                0.0,
+            ),
         }
     }
 
@@ -4756,6 +4921,45 @@ impl Renderer {
         }
         self.renew_groups();
         self.forget_around_slot();
+    }
+
+    /// Sends the bounced light around the camera, if it is another one than before.
+    fn prepare_bounce(&mut self, world: &mut World, eye: Option<&Eye>) {
+        let mut cameras = world.query::<(&Camera, &GlobalTransform)>();
+        let camera = cameras.iter(world).min_by_key(|(camera, _)| camera.order);
+        let place = match (eye, camera) {
+            (Some(eye), _) => eye.transform.w_axis.truncate(),
+            (None, Some((_, place))) => place.0.w_axis.truncate(),
+            (None, None) => Vec3::ZERO,
+        };
+        let mut all = world.query::<(&BouncedLight, &GlobalTransform)>();
+        let grids = world.resource::<Assets<LightGrid>>();
+        let nearest = all
+            .iter(world)
+            .filter(|(light, _)| light.strength > 0.0)
+            .filter_map(|(light, at)| {
+                let handle = light.grid?;
+                let (grid, version) = grids.versioned(handle.index)?;
+                let middle = at.0.w_axis.truncate();
+                let outside = ((place - middle).abs() - light.size * 0.5).max(Vec3::ZERO);
+                let rank = (outside.length(), light.size.element_product());
+                (!grid.is_empty()).then_some((rank, handle.index, version, grid, middle, light))
+            })
+            .min_by(|a, b| a.0 .0.total_cmp(&b.0 .0).then(a.0 .1.total_cmp(&b.0 .1)));
+        let Some((_, index, version, grid, middle, light)) = nearest else {
+            self.bounce.low = Vec4::ZERO;
+            return;
+        };
+        // It goes along with its object, such as a ship.
+        let low = middle - grid.size() * 0.5;
+        self.bounce.low = low.extend(light.strength);
+        self.bounce.size = grid.size().recip().extend(grid.outwards());
+        if self.bounce.source != Some((index, version)) {
+            self.bounce.source = Some((index, version));
+            self.bounce.view = grid.send(&self.device, &self.queue);
+            self.renew_groups();
+            self.forget_around_slot();
+        }
     }
 
     /// Sends an image if it is new and gives its version, or nothing while it
@@ -5367,6 +5571,10 @@ impl Renderer {
                 wgpu::BindGroupEntry {
                     binding: 16,
                     resource: lamps.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 17,
+                    resource: wgpu::BindingResource::TextureView(&self.bounce.view),
                 },
             ],
         })

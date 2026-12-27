@@ -2,6 +2,7 @@
 //! components in scene files, built-in assets, and projects.
 
 mod animation;
+pub mod bounce;
 mod components;
 pub mod footsteps;
 mod images;
@@ -78,6 +79,7 @@ pub fn plugin(app: &mut App) {
         .add_plugin(loading::plugin)
         .add_plugin(script::plugin)
         .add_plugin(terrain::plugin)
+        .add_plugin(bounce::plugin)
         .add_plugin(tiles::plugin)
         .add_plugin(melt::plugin)
         .add_plugin(nav::plugin)

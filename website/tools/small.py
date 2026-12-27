@@ -42,7 +42,7 @@ THUMBNAILS = {
     "visual-scripting": "clips/docs/nodes-by-mouse", "scripting": "img/docs/script", "csharp": "img/docs/new-csharp",
     "javascript": "img/docs/new-javascript", "threejs": "img/docs/sky-garden", "rust": "img/docs/marble", "script-api": "clips/docs/easing",
     "models": "img/docs/models", "objects": "img/docs/things", "library": "img/docs/library-camp", "animation": "clips/docs/movements", "2d": "clips/docs/lamp", "landscape": "img/landscape",
-    "terrain": "img/docs/digging", "melting": "img/docs/melt-beam", "walking": "clips/docs/crowd", "cameras": "clips/docs/race", "shaders": "img/docs/own-shaders",
+    "realistic-light": "img/docs/quiet-room", "terrain": "img/docs/digging", "melting": "img/docs/melt-beam", "walking": "clips/docs/crowd", "cameras": "clips/docs/race", "shaders": "img/docs/own-shaders",
     "worlds": "img/worlds", "interface": "clips/docs/menu", "questions": "img/share",
 }
 for guide, name in THUMBNAILS.items():

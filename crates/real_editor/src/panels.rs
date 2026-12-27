@@ -1607,6 +1607,7 @@ impl Workspace {
             "Terrain" => self.ground_links(ui, id),
             "Prop" | "Figure" => self.made_links(ui, id),
             "Tilemap" => self.tilemap_links(ui, id),
+            "BouncedLight" => self.light_links(ui),
             _ => {}
         }
     }
@@ -1657,6 +1658,7 @@ impl Workspace {
     pub fn dialogs(&mut self, context: &egui::Context) {
         self.follow_worlds();
         self.follow_sprites();
+        self.follow_light();
         self.follow_urage(Some(context));
         let Some(mut dialog) = self.dialog.take() else {
             return;

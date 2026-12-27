@@ -28,6 +28,7 @@ const own = {
   // Takes the plasma cannon, then walks and fires.
   meltdown: { play: [426, 345], stick: [66, 309], button: [765, 328] },
   // Only to watch.
+  quiet_room: { play: [400, 200], stick: [200, 200], button: [600, 200] },
   walkers: { play: [400, 200], stick: [200, 200], button: [600, 200] },
 };
 

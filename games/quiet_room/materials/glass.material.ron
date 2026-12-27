@@ -1,0 +1,5 @@
+(
+    color: (0.6, 0.75, 0.72, 0.05),
+    params: (0, 0.02, 1, 1),
+    transparency: Blend,
+)

@@ -9,6 +9,7 @@ mod files;
 mod generate;
 mod interface;
 mod library;
+mod light;
 mod melting;
 mod nodes;
 mod particles;

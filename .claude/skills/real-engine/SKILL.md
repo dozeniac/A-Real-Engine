@@ -501,6 +501,12 @@ not in the world. They have no `position` of the world.
   stars, northern lights and a panorama image.
 - `environment_get` and `environment_set` are for the sky, fog, shadows,
   ambient occlusion, reflections and the look of the finished picture.
+- For realistic rooms: an object with `BouncedLight` in the middle, `size` a little larger than the
+  room, then `light_bake` (again after moving things or lamps). `air_light` in the environment (0.2 a
+  clear morning, 1 a dusty hall) shows beams through windows. In `look`, `blur` 0.1 to 0.3 blurs like a
+  lens, `focus` 0 looks at the middle of the picture, `adaptation` 0.5 gets used to the dark. Use real
+  sizes, rounded edges, wall colors below 0.8, one strong light and few others. In the `extra` of a Lit
+  material the second number lets light through, for curtains and leaves.
 
 ## Fast on every computer
 

@@ -1034,8 +1034,13 @@ fn vertex(point: Point) -> Point {
         let (text, _) = Shader::new(&source).program(Part::Picture);
         let module = naga::front::wgsl::parse_str(&text).unwrap();
         let images = module.global_variables.iter().filter(|(_, variable)| {
-            // The kept shadows are for a pass of their own.
-            let kept = variable.name.as_deref() == Some("still_shadows");
+            // The kept shadows are for a pass of their own, and the bones for the
+            // program of the corners, which has as much room again.
+            let elsewhere = ["still_shadows", "bone_texture"];
+            let kept = variable
+                .name
+                .as_deref()
+                .is_some_and(|name| elsewhere.contains(&name));
             let kind = &module.types[variable.ty].inner;
             matches!(kind, naga::TypeInner::Image { .. }) && !kept
         });

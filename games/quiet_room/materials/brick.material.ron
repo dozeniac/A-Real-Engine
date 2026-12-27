@@ -1,0 +1,9 @@
+(
+    color: (1, 1, 1, 1),
+    params: (0, 1, 1, 1),
+    texture: Some("images/brick.jpg"),
+    normal_texture: Some("images/brick_n.jpg"),
+    surface_texture: Some("images/brick_s.jpg"),
+    height_texture: Some("images/brick_h.jpg"),
+    extra: (0, 0.012, 0, 0),
+)

@@ -24,7 +24,7 @@
 <link rel="alternate" type="text/markdown" title="Overview with links to all guides" href="https://arealengine.com/llms.md">
 <link rel="alternate" type="text/markdown" title="What is new in each version" href="https://arealengine.com/changelog.md">
 <link rel="alternate" type="text/markdown" href="assistant-tools.md">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"A Real Engine","item":"https://arealengine.com/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://arealengine.com/docs/"},{"@type":"ListItem","position":3,"name":"The assistant's tools","item":"https://arealengine.com/docs/assistant-tools.html"}]},{"@type":"TechArticle","headline":"All MCP tools of the game editor","description":"Everything an assistant can do in the editor, tool by tool.","url":"https://arealengine.com/docs/assistant-tools.html","inLanguage":"en","dateModified":"2026-12-26","image":"https://arealengine.com/img/share/docs-assistant-tools.jpg","author":{"@type":"Organization","@id":"https://arealengine.com/#maker","name":"URage","url":"https://urage.net/","logo":"https://arealengine.com/img/urage.webp"},"publisher":{"@type":"Organization","@id":"https://arealengine.com/#maker","name":"URage","url":"https://urage.net/","logo":"https://arealengine.com/img/urage.webp"},"about":{"@type":"SoftwareApplication","@id":"https://arealengine.com/#engine","name":"A Real Engine"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"A Real Engine","item":"https://arealengine.com/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://arealengine.com/docs/"},{"@type":"ListItem","position":3,"name":"The assistant's tools","item":"https://arealengine.com/docs/assistant-tools.html"}]},{"@type":"TechArticle","headline":"All MCP tools of the game editor","description":"Everything an assistant can do in the editor, tool by tool.","url":"https://arealengine.com/docs/assistant-tools.html","inLanguage":"en","dateModified":"2026-12-27","image":"https://arealengine.com/img/share/docs-assistant-tools.jpg","author":{"@type":"Organization","@id":"https://arealengine.com/#maker","name":"URage","url":"https://urage.net/","logo":"https://arealengine.com/img/urage.webp"},"publisher":{"@type":"Organization","@id":"https://arealengine.com/#maker","name":"URage","url":"https://urage.net/","logo":"https://arealengine.com/img/urage.webp"},"about":{"@type":"SoftwareApplication","@id":"https://arealengine.com/#engine","name":"A Real Engine"}}]}</script>
 <link rel="icon" href="../favicon.ico" sizes="48x48">
 <link rel="icon" href="../img/favicon.svg" sizes="any" type="image/svg+xml">
 <link rel="icon" href="../img/icon-192.png" sizes="192x192" type="image/png">
@@ -66,6 +66,7 @@
   <a href="2d.html">2D games</a>
   <a href="animation.html">Animation</a>
   <a href="landscape.html">Landscapes</a>
+  <a href="realistic-light.html">Realistic light</a>
   <a href="terrain.html">Ground to dig in</a>
   <a href="melting.html">Rock that melts</a>
   <a href="cameras.html">Cameras for screens and maps</a>
@@ -288,7 +289,10 @@
 <p>Shows the scene's sky, clouds and stars, light from the sky, fog, shadows, ambient occlusion, reflections and the look of the finished picture.</p>
 <h2 id="environment-set">environment_set</h2>
 <p>Changes the scene's sky, fog, shadows and look. Only the fields that are given change, also inside <code>look</code> and <code>skybox</code>. For a whole sky with its light, use sky_set.</p>
-<ul><li><code>change</code>, needed: As shown by environment_get, for example (fog_density: 0.01, look: (bloom: 0.4, saturation: 1.2)).</li></ul>
+<ul><li><code>change</code>, needed: As shown by environment_get, for example (fog_density: 0.01, look: (bloom: 0.4, saturation: 1.2)). air_light shows beams of the sun and lamps in the air, from 0 to 2. In look, blur is the blur of a camera lens, focus the distance in meters that is sharp (0 looks at the middle of the picture), and adaptation lets the eye get used to dark and bright places.</li></ul>
+<h2 id="light-bake">light_bake</h2>
+<p>Finds out how light bounces off everything that stands still, so that rooms are lit by the sun on their floor and shade takes on the colors around it. Needs an object with the component BouncedLight in the middle of the place, with <code>size</code> in meters a little larger than it; its <code>spacing</code> is how fine the light is. Writes light/&lt;scene&gt;.light into the project and uses it at once. Do it again after things were moved or lights changed. Works in the background: if it is not finished with the answer, ask with <code>status</code>.</p>
+<ul><li><code>quick</code>: A rough first look. False if left out.</li><li><code>status</code>: Only say how far it is.</li></ul>
 <h2 id="sky-set">sky_set</h2>
 <p>Gives the scene a ready-made sky with clouds, stars or northern lights, and the scene's sun the color, strength and height that belong to it. Adjust it with environment_set, field <code>skybox</code>, where a panorama image of the project can be set too.</p>
 <ul><li><code>sky</code>, needed: One of: Clear, Fair, Overcast, Storm, Golden hour, Sunset, Night, Aurora, Candy.</li></ul>

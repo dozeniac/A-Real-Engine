@@ -227,6 +227,6 @@ fn fs_melt_simple(in: MeltVaryings, @builtin(front_facing) front: bool) -> @loca
     base *= 1.0 - 0.75 * min(heat, 1.0);
     let lit = max(dot(n, globals.sun_direction.xyz), 0.0) * shadow(in.world, n);
     // Little light from outside finds its way into a hole.
-    let light = (simple_light(base, n, lit) + simple_lamps(base, n, in.world)) * mix(1.0, 0.5, inner);
+    let light = (simple_light(base, in.world, n, lit) + simple_lamps(base, n, in.world)) * mix(1.0, 0.5, inner);
     return vec4<f32>(simple_fog(light + glow, in.world), 1.0);
 }

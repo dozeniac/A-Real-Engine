@@ -17,6 +17,7 @@ fn endings(kind: AssetKind) -> &'static [&'static str] {
         AssetKind::Prefab => &[".prefab"],
         AssetKind::Material => &[".material"],
         AssetKind::Terrain => &[".terrain"],
+        AssetKind::Light => &[".light"],
         AssetKind::Tilemap | AssetKind::Tileset => &[".tile"],
         AssetKind::Shader => &[".wgsl"],
         _ => &[],

@@ -340,6 +340,12 @@ pub(super) enum Pipeline {
     Bloom(BloomStep),
     /// Takes over one side of what is around the camera, see `around.rs`.
     Around,
+    /// Finds the light in the air between the camera and everything, at half the
+    /// size.
+    Air,
+    /// Finds how bright the picture is and how far away its middle, in a single pixel
+    /// that changes slowly.
+    Meter,
     /// Changes the finished picture: the look of the environment, and what
     /// being under water does.
     Finish,
@@ -391,6 +397,8 @@ impl Pipeline {
             | Self::Lines
             | Self::Seams
             | Self::Around
+            | Self::Meter
+            | Self::Air
             | Self::Bloom(_) => true,
             _ => false,
         }
@@ -422,7 +430,13 @@ impl Pipeline {
     fn is_screen_pass(self) -> bool {
         matches!(
             self,
-            Self::Occlusion | Self::OcclusionBlur | Self::Bloom(_) | Self::Around | Self::Finish
+            Self::Occlusion
+                | Self::OcclusionBlur
+                | Self::Bloom(_)
+                | Self::Around
+                | Self::Meter
+                | Self::Air
+                | Self::Finish
         )
     }
 }
@@ -1182,6 +1196,8 @@ impl Pipelines {
             Pipeline::Lines => (&self.plain, Buffers::Line, "vs_line", Some("fs_line")),
             Pipeline::Around => (&self.plain, Buffers::None, "vs_sky", Some("fs_around")),
             Pipeline::Finish => (&self.main, Buffers::None, "vs_sky", Some("fs_finish")),
+            Pipeline::Air => (&self.main, Buffers::None, "vs_sky", Some("fs_air")),
+            Pipeline::Meter => (&self.main, Buffers::None, "vs_sky", Some("fs_meter")),
             Pipeline::Bloom(step) => (
                 &self.main,
                 Buffers::None,
@@ -1339,6 +1355,16 @@ impl Pipelines {
             },
             alpha: wgpu::BlendComponent::OVER,
         };
+        // The part of the new that counts is set for every picture.
+        let part = wgpu::BlendComponent {
+            src_factor: wgpu::BlendFactor::Constant,
+            dst_factor: wgpu::BlendFactor::OneMinusConstant,
+            operation: wgpu::BlendOperation::Add,
+        };
+        let slowly = wgpu::BlendState {
+            color: part,
+            alpha: part,
+        };
         let shadow = matches!(
             pipeline,
             Pipeline::Shadow { .. } | Pipeline::OwnDepth { shadow: true, .. }
@@ -1373,6 +1399,7 @@ impl Pipelines {
             Pipeline::Mesh(look) if look.blend == Blend::Alpha => Some(alpha),
             Pipeline::Mesh(look) if look.blend == Blend::Add => Some(additive),
             Pipeline::Billboard { additive: true } => Some(additive),
+            Pipeline::Meter => Some(slowly),
             Pipeline::Sprite
             | Pipeline::Tiles
             | Pipeline::Billboard { .. }

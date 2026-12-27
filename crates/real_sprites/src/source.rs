@@ -291,6 +291,7 @@ fn files_of(project: &Project, prefab: &str) -> Result<Vec<File>, String> {
                     | AssetKind::Model
                     | AssetKind::Shader
                     | AssetKind::Terrain
+                    | AssetKind::Light
                     | AssetKind::Tilemap
                     | AssetKind::Tileset
             );

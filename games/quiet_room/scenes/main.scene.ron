@@ -1,0 +1,795 @@
+(
+    version: 1,
+    environment: Some((
+        sky: (0.55, 0.95, 1.9, 1),
+        horizon: (2.6, 2.75, 2.9, 1),
+        skybox: (clouds: 0.35, cloud_softness: 0.8, cloud_size: 1.4),
+        ambient: 1.5,
+        fog_density: 0.0012,
+        air_light: 0.95,
+        shadow_distance: 14,
+        shadow_resolution: 4096,
+        shadow_softness: 1.5,
+        ambient_occlusion: 0.75,
+        ambient_occlusion_radius: 0.35,
+        edge_blend: 0,
+        look: (exposure: 1.3, contrast: 1.12, saturation: 0.95, temperature: 0.0, blur: 0.16, adaptation: 0.6, bloom: 0.35, bloom_threshold: 1, vignette: 0.22, grain: 0.02),
+    )),
+    entities: [
+        (
+            name: Some("Sun"),
+            components: {
+                "Transform": (rotation: (-0.2219, -0.5484, 0.1538, 0.7914)),
+                "DirectionalLight": (color: (1, 0.86, 0.68), intensity: 9),
+            },
+        ),
+        (
+            name: Some("Bounced light"),
+            components: {
+                "Transform": (translation: (0, 1.5, 0)),
+                "BouncedLight": (size: (7.3, 3.1, 5.5), spacing: 0.17, light: Some("light/main.light")),
+            },
+        ),
+        (
+            name: Some("Room"),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+            },
+        ),
+        (
+            name: Some("Plaster"),
+            parent: Some(2),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/room.glb#plaster", material: "materials/plaster.material.ron"),
+            },
+        ),
+        (
+            name: Some("Brick"),
+            parent: Some(2),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/room.glb#brick", material: "materials/brick.material.ron"),
+            },
+        ),
+        (
+            name: Some("Floor"),
+            parent: Some(2),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/room.glb#floor", material: "materials/floor.material.ron"),
+            },
+        ),
+        (
+            name: Some("Beams"),
+            parent: Some(2),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/room.glb#beams", material: "materials/beams.material.ron"),
+            },
+        ),
+        (
+            name: Some("Skirting"),
+            parent: Some(2),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/room.glb#skirting", material: "materials/paint.material.ron"),
+            },
+        ),
+        (
+            name: Some("Sill"),
+            parent: Some(2),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/room.glb#sill", material: "materials/marble.material.ron"),
+            },
+        ),
+        (
+            name: Some("Window"),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+            },
+        ),
+        (
+            name: Some("Frame"),
+            parent: Some(9),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/window.glb#frame", material: "materials/steel.material.ron"),
+            },
+        ),
+        (
+            name: Some("Handle"),
+            parent: Some(9),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/window.glb#handle", material: "materials/brass.material.ron"),
+            },
+        ),
+        (
+            name: Some("Glass"),
+            parent: Some(9),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/window.glb#glass", material: "materials/glass.material.ron"),
+            },
+        ),
+        (
+            name: Some("Floor (solid)"),
+            parent: Some(2),
+            components: {
+                "Transform": (translation: (0, -0.5, 0)),
+                "Collider": (shape: Box(size: (8, 1, 8))),
+            },
+        ),
+        (
+            name: Some("Left wall (solid)"),
+            parent: Some(2),
+            components: {
+                "Transform": (translation: (-3.5, 1.5, 0)),
+                "Collider": (shape: Box(size: (0.4, 3, 8))),
+            },
+        ),
+        (
+            name: Some("Right wall (solid)"),
+            parent: Some(2),
+            components: {
+                "Transform": (translation: (3.5, 1.5, 0)),
+                "Collider": (shape: Box(size: (0.4, 3, 8))),
+            },
+        ),
+        (
+            name: Some("Back wall (solid)"),
+            parent: Some(2),
+            components: {
+                "Transform": (translation: (0, 1.5, -2.9)),
+                "Collider": (shape: Box(size: (8, 3, 0.4))),
+            },
+        ),
+        (
+            name: Some("Front wall (solid)"),
+            parent: Some(2),
+            components: {
+                "Transform": (translation: (0, 1.5, 2.9)),
+                "Collider": (shape: Box(size: (8, 3, 0.4))),
+            },
+        ),
+        (
+            name: Some("Sofa (solid)"),
+            parent: Some(2),
+            components: {
+                "Transform": (translation: (-0.55, 0.5, -1.95)),
+                "Collider": (shape: Box(size: (2.3, 1, 0.95))),
+            },
+        ),
+        (
+            name: Some("Table (solid)"),
+            parent: Some(2),
+            components: {
+                "Transform": (translation: (-0.45, 0.25, -0.5)),
+                "Collider": (shape: Box(size: (0.9, 0.5, 0.9))),
+            },
+        ),
+        (
+            name: Some("Shelf (solid)"),
+            parent: Some(2),
+            components: {
+                "Transform": (translation: (3.12, 1.1, -0.9)),
+                "Collider": (shape: Box(size: (0.35, 2.2, 1.5))),
+            },
+        ),
+        (
+            name: Some("Curtains"),
+            components: {
+                "Transform": (translation: (-3.19, 2.74, -0.2), rotation: (0, 0.7071, 0, 0.7071)),
+            },
+        ),
+        (
+            name: Some("Curtain left"),
+            parent: Some(21),
+            components: {
+                "Transform": (translation: (1.86, 0, 0)),
+                "MeshRenderer": (mesh: "models/curtains.glb#left", material: "materials/curtain.material.ron"),
+            },
+        ),
+        (
+            name: Some("Curtain right"),
+            parent: Some(21),
+            components: {
+                "Transform": (translation: (-1.8, 0, 0)),
+                "MeshRenderer": (mesh: "models/curtains.glb#right", material: "materials/curtain.material.ron"),
+            },
+        ),
+        (
+            name: Some("Curtain rod"),
+            parent: Some(21),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/curtains.glb#rod", material: "materials/brass.material.ron"),
+            },
+        ),
+        (
+            name: Some("Rug"),
+            components: {
+                "Transform": (translation: (-0.45, 0.001, -0.45), rotation: (0, 0.01745, 0, 0.9998)),
+            },
+        ),
+        (
+            name: Some("Top"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/rug.glb#top", material: "materials/rug.material.ron"),
+            },
+        ),
+        (
+            name: Some("Fringe"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/rug.glb#fringe", material: "materials/fringe.material.ron"),
+            },
+        ),
+        (
+            name: Some("Sofa"),
+            components: {
+                "Transform": (translation: (-0.55, 0, -2.08)),
+            },
+        ),
+        (
+            name: Some("Leather"),
+            parent: Some(28),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/sofa.glb#leather", material: "materials/leather.material.ron"),
+            },
+        ),
+        (
+            name: Some("Legs"),
+            parent: Some(28),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/sofa.glb#legs", material: "materials/brass.material.ron"),
+            },
+        ),
+        (
+            name: Some("Green pillow"),
+            parent: Some(28),
+            components: {
+                "Transform": (translation: (-0.7, 0.71, -0.02), rotation: (-0.1832, 0.1756, 0.03438, 0.9667)),
+                "MeshRenderer": (mesh: "models/pillows.glb#square", material: "materials/pillow_green.material.ron"),
+            },
+        ),
+        (
+            name: Some("Cream pillow"),
+            parent: Some(28),
+            components: {
+                "Transform": (translation: (-0.47, 0.635, 0.13), rotation: (-0.1851, 0.1108, -0.06251, 0.9745)),
+                "MeshRenderer": (mesh: "models/pillows.glb#long", material: "materials/pillow_cream.material.ron"),
+            },
+        ),
+        (
+            name: Some("Pillow"),
+            parent: Some(28),
+            components: {
+                "Transform": (translation: (0.68, 0.71, -0.02), rotation: (-0.1806, -0.1433, -0.03227, 0.9725)),
+                "MeshRenderer": (mesh: "models/pillows.glb#square", material: "materials/pillow_cream.material.ron"),
+            },
+        ),
+        (
+            name: Some("Blanket"),
+            parent: Some(28),
+            components: {
+                "Transform": (translation: (1.02, 0, 0.12)),
+            },
+        ),
+        (
+            name: Some("Cloth"),
+            parent: Some(34),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/blanket.glb#cloth", material: "materials/blanket.material.ron"),
+            },
+        ),
+        (
+            name: Some("Fringe"),
+            parent: Some(34),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/blanket.glb#fringe", material: "materials/blanket.material.ron"),
+            },
+        ),
+        (
+            name: Some("Table"),
+            components: {
+                "Transform": (translation: (-0.45, 0.012, -0.5)),
+            },
+        ),
+        (
+            name: Some("Top"),
+            parent: Some(37),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/table.glb#top", material: "materials/marble.material.ron"),
+            },
+        ),
+        (
+            name: Some("Legs"),
+            parent: Some(37),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/table.glb#legs", material: "materials/brass.material.ron"),
+            },
+        ),
+        (
+            name: Some("Books"),
+            parent: Some(37),
+            components: {
+                "Transform": (translation: (0.17, 0.3815, 0.13), rotation: (0, 0.1736, 0, 0.9848)),
+            },
+        ),
+        (
+            name: Some("Cover0"),
+            parent: Some(40),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/table_books.glb#cover0", material: "materials/book0.material.ron"),
+            },
+        ),
+        (
+            name: Some("Pages0"),
+            parent: Some(40),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/table_books.glb#pages0", material: "materials/pages.material.ron"),
+            },
+        ),
+        (
+            name: Some("Cover1"),
+            parent: Some(40),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/table_books.glb#cover1", material: "materials/book2.material.ron"),
+            },
+        ),
+        (
+            name: Some("Pages1"),
+            parent: Some(40),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/table_books.glb#pages1", material: "materials/pages.material.ron"),
+            },
+        ),
+        (
+            name: Some("Cup"),
+            parent: Some(37),
+            components: {
+                "Transform": (translation: (0.16, 0.439, 0.12), rotation: (0, -0.3007, 0, 0.9537)),
+            },
+        ),
+        (
+            name: Some("Cup"),
+            parent: Some(45),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/pottery.glb#cup", material: "materials/glaze.material.ron"),
+            },
+        ),
+        (
+            name: Some("Coffee"),
+            parent: Some(45),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/pottery.glb#coffee", material: "materials/coffee.material.ron"),
+            },
+        ),
+        (
+            name: Some("Bowl"),
+            parent: Some(37),
+            components: {
+                "Transform": (translation: (-0.17, 0.3815, 0.1)),
+            },
+        ),
+        (
+            name: Some("Bowl"),
+            parent: Some(48),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/pottery.glb#bowl", material: "materials/glaze_dark.material.ron"),
+            },
+        ),
+        (
+            name: Some("Lemons"),
+            parent: Some(37),
+            components: {
+                "Transform": (translation: (-0.17, 0.3815, 0.1), rotation: (0, 0.2588, 0, 0.9659)),
+            },
+        ),
+        (
+            name: Some("Lemons"),
+            parent: Some(50),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/fruit.glb#lemons", material: "materials/lemon.material.ron"),
+            },
+        ),
+        (
+            name: Some("Vase"),
+            parent: Some(37),
+            components: {
+                "Transform": (translation: (-0.02, 0.3815, -0.22)),
+            },
+        ),
+        (
+            name: Some("Tall"),
+            parent: Some(52),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/pottery.glb#tall", material: "materials/glaze.material.ron"),
+            },
+        ),
+        (
+            name: Some("Twigs"),
+            parent: Some(37),
+            components: {
+                "Transform": (translation: (-0.02, 0.3815, -0.22)),
+            },
+        ),
+        (
+            name: Some("Leaves"),
+            parent: Some(54),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/twigs.glb#leaves", material: "materials/dry_leaf.material.ron"),
+            },
+        ),
+        (
+            name: Some("Stems"),
+            parent: Some(54),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/twigs.glb#stems", material: "materials/stem.material.ron"),
+            },
+        ),
+        (
+            name: Some("Shelf"),
+            components: {
+                "Transform": (translation: (3.135, 0, -0.9), rotation: (0, -0.7071, 0, 0.7071)),
+            },
+        ),
+        (
+            name: Some("Boards"),
+            parent: Some(57),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/shelf.glb#boards", material: "materials/walnut.material.ron"),
+            },
+        ),
+        (
+            name: Some("Frame"),
+            parent: Some(57),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/shelf.glb#frame", material: "materials/steel.material.ron"),
+            },
+        ),
+        (
+            name: Some("Pages"),
+            parent: Some(57),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/shelf.glb#pages", material: "materials/pages.material.ron"),
+            },
+        ),
+        (
+            name: Some("Books0"),
+            parent: Some(57),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/shelf.glb#books0", material: "materials/book0.material.ron"),
+            },
+        ),
+        (
+            name: Some("Books1"),
+            parent: Some(57),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/shelf.glb#books1", material: "materials/book1.material.ron"),
+            },
+        ),
+        (
+            name: Some("Books2"),
+            parent: Some(57),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/shelf.glb#books2", material: "materials/book2.material.ron"),
+            },
+        ),
+        (
+            name: Some("Books3"),
+            parent: Some(57),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/shelf.glb#books3", material: "materials/book3.material.ron"),
+            },
+        ),
+        (
+            name: Some("Books4"),
+            parent: Some(57),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/shelf.glb#books4", material: "materials/book4.material.ron"),
+            },
+        ),
+        (
+            name: Some("Books5"),
+            parent: Some(57),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/shelf.glb#books5", material: "materials/book5.material.ron"),
+            },
+        ),
+        (
+            name: Some("Clay vase"),
+            parent: Some(57),
+            components: {
+                "Transform": (translation: (0.16, 0.536, 0), scale: (1, 1, 1)),
+            },
+        ),
+        (
+            name: Some("Round"),
+            parent: Some(67),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/pottery.glb#round", material: "materials/glaze_clay.material.ron"),
+            },
+        ),
+        (
+            name: Some("Dark vase"),
+            parent: Some(57),
+            components: {
+                "Transform": (translation: (-0.16, 0.936, 0), scale: (1.15, 1.15, 1.15)),
+            },
+        ),
+        (
+            name: Some("Round"),
+            parent: Some(69),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/pottery.glb#round", material: "materials/glaze_dark.material.ron"),
+            },
+        ),
+        (
+            name: Some("Tall vase"),
+            parent: Some(57),
+            components: {
+                "Transform": (translation: (0.42, 2.096, 0), scale: (0.75, 0.75, 0.75)),
+            },
+        ),
+        (
+            name: Some("Tall"),
+            parent: Some(71),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/pottery.glb#tall", material: "materials/glaze_clay.material.ron"),
+            },
+        ),
+        (
+            name: Some("Small bowl"),
+            parent: Some(57),
+            components: {
+                "Transform": (translation: (-0.05, 1.736, 0), scale: (0.72, 0.72, 0.72)),
+            },
+        ),
+        (
+            name: Some("Bowl"),
+            parent: Some(73),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/pottery.glb#bowl", material: "materials/glaze.material.ron"),
+            },
+        ),
+        (
+            name: Some("Brass bowl"),
+            parent: Some(57),
+            components: {
+                "Transform": (translation: (-0.45, 2.096, 0), scale: (0.8, 0.8, 0.8)),
+            },
+        ),
+        (
+            name: Some("Bowl"),
+            parent: Some(75),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/pottery.glb#bowl", material: "materials/brass.material.ron"),
+            },
+        ),
+        (
+            name: Some("Plant"),
+            components: {
+                "Transform": (translation: (-2.72, 0, -2.12)),
+            },
+        ),
+        (
+            name: Some("Planter"),
+            parent: Some(77),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/pottery.glb#planter", material: "materials/glaze_clay.material.ron"),
+            },
+        ),
+        (
+            name: Some("Soil"),
+            parent: Some(77),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/pottery.glb#soil", material: "materials/soil.material.ron"),
+            },
+        ),
+        (
+            name: Some("Leaves"),
+            parent: Some(77),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+            },
+        ),
+        (
+            name: Some("Leaves"),
+            parent: Some(80),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/plant.glb#leaves", material: "materials/leaf.material.ron"),
+            },
+        ),
+        (
+            name: Some("Stems"),
+            parent: Some(80),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/plant.glb#stems", material: "materials/stem.material.ron"),
+            },
+        ),
+        (
+            name: Some("Lamp"),
+            components: {
+                "Transform": (translation: (1.28, 0, -2.32), rotation: (0, -0.9659, 0, 0.2588)),
+            },
+        ),
+        (
+            name: Some("Stand"),
+            parent: Some(83),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/lamp.glb#stand", material: "materials/brass.material.ron"),
+            },
+        ),
+        (
+            name: Some("Shade"),
+            parent: Some(83),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/lamp.glb#shade", material: "materials/brass.material.ron"),
+            },
+        ),
+        (
+            name: Some("Lining"),
+            parent: Some(83),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/lamp.glb#lining", material: "materials/lining.material.ron"),
+            },
+        ),
+        (
+            name: Some("Bulb"),
+            parent: Some(83),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/lamp.glb#bulb", material: "materials/bulb.material.ron"),
+            },
+        ),
+        (
+            name: Some("Lamp light"),
+            parent: Some(83),
+            components: {
+                "Transform": (translation: (0.5, 1.54, 0)),
+                "PointLight": (color: (1, 0.62, 0.30), intensity: 1.6, range: 5),
+            },
+        ),
+        (
+            name: Some("Painting"),
+            components: {
+                "Transform": (translation: (-0.55, 1.78, -2.682)),
+            },
+        ),
+        (
+            name: Some("Frame"),
+            parent: Some(89),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/picture.glb#frame", material: "materials/walnut.material.ron"),
+            },
+        ),
+        (
+            name: Some("Canvas"),
+            parent: Some(89),
+            components: {
+                "Transform": (translation: (0, 0, 0)),
+                "MeshRenderer": (mesh: "models/picture.glb#canvas", material: "materials/painting.material.ron"),
+            },
+        ),
+        (
+            name: Some("Dust"),
+            components: {
+                "Transform": (translation: (-1, 1.3, -0.4)),
+                "ParticleEmitter": (settings: (rate: 9, prewarm: 14, max_particles: 160, shape: Box(size: (4.2, 2.2, 3.6)), lifetime: (min: 10, max: 16), speed: (min: 0, max: 0.02), wind: (0.012, -0.008, 0.006), turbulence: 0.05, turbulence_size: 0.7, size: (min: 0.002, max: 0.006), color: [(0, (1, 0.9, 0.75, 0)), (0.2, (1, 0.9, 0.75, 0.55)), (0.8, (1, 0.9, 0.75, 0.55)), (1, (1, 0.9, 0.75, 0))], soft: 0)),
+            },
+        ),
+        (
+            name: Some("Lawn"),
+            components: {
+                "Transform": (translation: (-34, -0.35, 0), scale: (60, 1, 90)),
+                "MeshRenderer": (mesh: "plane", material: "materials/lawn.material.ron"),
+            },
+        ),
+        (
+            name: Some("Tree"),
+            components: {
+                "Transform": (translation: (-15, -0.4, -6.5), rotation: (0, 0, 0, 1), scale: (0.66, 0.66, 0.66)),
+                "Plant": (kind: Leafy, seed: 1),
+            },
+        ),
+        (
+            name: Some("Tree"),
+            components: {
+                "Transform": (translation: (-19, -0.4, 3), rotation: (0, 0.6225, 0, 0.7826), scale: (0.78, 0.78, 0.78)),
+                "Plant": (kind: Leafy, seed: 2),
+            },
+        ),
+        (
+            name: Some("Tree"),
+            components: {
+                "Transform": (translation: (-13, -0.4, 9), rotation: (0, 0.9744, 0, 0.225), scale: (0.6, 0.6, 0.6)),
+                "Plant": (kind: Leafy, seed: 3),
+            },
+        ),
+        (
+            name: Some("Tree"),
+            components: {
+                "Transform": (translation: (-24, -0.4, -14), rotation: (0, 0.9026, 0, -0.4305), scale: (0.84, 0.84, 0.84)),
+                "Plant": (kind: Leafy, seed: 4),
+            },
+        ),
+        (
+            name: Some("Tree"),
+            components: {
+                "Transform": (translation: (-27, -0.4, 11), rotation: (0, 0.4384, 0, -0.8988), scale: (0.9, 0.9, 0.9)),
+                "Plant": (kind: Leafy, seed: 5),
+            },
+        ),
+        (
+            name: Some("Tree"),
+            components: {
+                "Transform": (translation: (-30, -0.4, -2), rotation: (0, -0.2164, 0, -0.9763), scale: (0.9, 0.9, 0.9)),
+                "Plant": (kind: Leafy, seed: 6),
+            },
+        ),
+        (
+            name: Some("Player"),
+            components: {
+                "Transform": (translation: (2, 0.95, 1.75)),
+                "Collider": (shape: Capsule(radius: 0.25, height: 1.7)),
+                "CharacterController": (),
+                "Scripts": [(file: "scripts/walk.lua")],
+            },
+        ),
+        (
+            name: Some("Camera"),
+            components: {
+                "Transform": (translation: (2.25, 1.42, 1.95), rotation: (-0.05577, 0.406, -0.02483, 0.9118)),
+                "Camera": (projection: Perspective(fov_y: 0.86, near: 0.05, far: 200)),
+                "AudioListener": (ignore_z: false, pan_strength: 0.8),
+                "Scripts": [(file: "scripts/view.lua")],
+            },
+        ),
+    ],
+)

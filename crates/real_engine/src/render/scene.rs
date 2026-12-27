@@ -193,7 +193,8 @@ pub enum Surface {
     /// Physically based. `params` is metallic, roughness, and how strong the
     /// normal texture and the shading in the surface texture are. Smooth ones
     /// mirror what is on the screen, and `extra` starts with how much more
-    /// than their material would.
+    /// than their material would, and goes on with how much light comes
+    /// through from behind, as with curtains and leaves.
     Lit,
     /// `params` is wave height, wave speed, wave size, foam amount. `extra`
     /// is the width of the foam along the shore, how far one sees into the
@@ -969,6 +970,15 @@ pub struct Look {
     pub fade: f32,
     /// Fine noise over the picture.
     pub grain: f32,
+    /// How much what is nearer or farther than `focus` gets blurred, as by the lens of
+    /// a camera, 0 to 1.
+    pub blur: f32,
+    /// How far away things are sharp, in meters. Zero always looks at what is in the
+    /// middle of the picture, and takes a moment for it.
+    pub focus: f32,
+    /// How much the eye gets used to dark and bright places, 0 to 1. `exposure` counts
+    /// on top of it.
+    pub adaptation: f32,
 }
 
 /// Ready-made looks. See [`Look::preset`].
@@ -1033,6 +1043,9 @@ impl Look {
             vignette: 0.0,
             fade: 0.0,
             grain: 0.0,
+            blur: 0.0,
+            focus: 0.0,
+            adaptation: 0.0,
         };
         match preset {
             LookPreset::Plain => plain,
@@ -1082,6 +1095,7 @@ impl Look {
                 vignette: 0.5,
                 fade: 0.25,
                 grain: 0.25,
+                ..plain
             },
             LookPreset::Dreamy => Self {
                 exposure: 1.12,
@@ -1141,6 +1155,10 @@ pub struct Environment {
     /// Strength of light coming from the sky.
     pub ambient: f32,
     pub fog_density: f32,
+    /// How much the sun and lamps show in the air itself: beams through a window, between
+    /// trees and below a street lamp. Zero for clear air, 1 for a dusty hall. Needs the
+    /// quality of glow.
+    pub air_light: f32,
     /// How far sharp shadows reach around the camera, in meters. With high
     /// quality, softer ones go on to three times as far.
     pub shadow_distance: f32,
@@ -1184,6 +1202,7 @@ impl Default for Environment {
             skybox: super::Skybox::default(),
             ambient: 0.6,
             fog_density: 0.004,
+            air_light: 0.0,
             shadow_distance: 30.0,
             shadow_resolution: 2048,
             shadow_softness: 1.0,

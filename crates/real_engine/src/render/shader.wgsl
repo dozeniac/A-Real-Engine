@@ -54,6 +54,10 @@ struct Globals {
     light_above: vec4<f32>,   // light from everywhere on what faces up, light is shown as it is, without the curve of film
     light_below: vec4<f32>,   // and on what faces down, how many pixels high a letter is if the picture is made of them
     fog: vec4<f32>,           // how it grows: 0 usual, 1 squared, 2 between two distances; its numbers; the light above and below is not from the sky
+    bounce_low: vec4<f32>,    // where bounced light is known: the lowest corner, how strong it is
+    bounce_size: vec4<f32>,   // one by the size of that, how far into the open surfaces look for it
+    lens: vec4<f32>,          // how much it blurs, where it is sharp or 0 for the middle, how much the eye adapts, below 0 without a meter
+    air: vec4<f32>,           // how much light a meter of air sends on, how many looks, it was looked for
 };
 
 struct Material {
@@ -104,6 +108,11 @@ struct Lamps {
 // with the distance in alpha, see around.rs, and below them the image of a flat
 // mirror, see mirror.rs. Browsers have no room for both.
 @group(0) @binding(14) var extra_map: texture_2d<f32>;
+
+// Light that bounces around: for each place of a grid, what falls on something
+// there that faces along x, against it, along y and so on, above each other. Alpha
+// is how much of that is seen sky. See bounce/mod.rs.
+@group(0) @binding(17) var bounce_map: texture_3d<f32>;
 
 @group(1) @binding(0) var<uniform> material: Material;
 @group(1) @binding(1) var color_texture: texture_2d<f32>;
@@ -1079,6 +1088,43 @@ fn light_pattern(world: vec3<f32>) -> f32 {
     return net * smoothstep(0.0, 0.35, below) * exp(-below * 0.22) * globals.water.z;
 }
 
+// Where a place lies in the grid of bounced light, from 0 to 1, and how much that
+// counts there: it fades out at the border of the grid.
+fn bounce_place(world: vec3<f32>, n: vec3<f32>) -> vec4<f32> {
+    if globals.bounce_low.w <= 0.0 {
+        return vec4<f32>(0.0);
+    }
+    let out = globals.bounce_size.w;
+    let here = (world - globals.bounce_low.xyz) * globals.bounce_size.xyz;
+    let place = here + n * out * globals.bounce_size.xyz;
+    let inside = min(here, 1.0 - here) / (globals.bounce_size.xyz * max(out, 0.001));
+    let there = smoothstep(-1.0, 0.0, min(inside.x, min(inside.y, inside.z)));
+    return vec4<f32>(clamp(place, vec3<f32>(0.0), vec3<f32>(1.0)), there);
+}
+
+// The light there on what faces this way, and in alpha how much sky that sees.
+fn bounce_light(place: vec3<f32>, way: vec3<f32>) -> vec4<f32> {
+    let size = vec3<f32>(textureDimensions(bounce_map));
+    let count = vec3<f32>(size.x, size.y / 6.0, size.z);
+    let at = (place * (count - 1.0) + 0.5) / size;
+    let side = select(vec3<f32>(0.0, 2.0, 4.0), vec3<f32>(1.0, 3.0, 5.0), way < vec3<f32>(0.0)) / 6.0;
+    let share = way * way;
+    let light = textureSampleLevel(bounce_map, trail_sampler, at + vec3<f32>(0.0, side.x, 0.0), 0.0) * share.x
+        + textureSampleLevel(bounce_map, trail_sampler, at + vec3<f32>(0.0, side.y, 0.0), 0.0) * share.y
+        + textureSampleLevel(bounce_map, trail_sampler, at + vec3<f32>(0.0, side.z, 0.0), 0.0) * share.z;
+    return vec4<f32>(light.rgb * globals.bounce_low.w, light.a);
+}
+
+// Light from everywhere on what faces this way.
+fn light_around(world: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
+    let far = mix(globals.light_below.rgb, globals.light_above.rgb, n.y * 0.5 + 0.5);
+    let place = bounce_place(world, n);
+    if place.w <= 0.0 {
+        return far;
+    }
+    return mix(far, bounce_light(place.xyz, n).rgb, place.w);
+}
+
 fn light_term(
     n: vec3<f32>, v: vec3<f32>, l: vec3<f32>,
     base: vec3<f32>, metallic: f32, roughness: f32,
@@ -1137,7 +1183,11 @@ fn shade(
     color *= mix(1.0, openness, DIRECT_SHADE);
 
     // Light from the sky above and the ground below.
-    let irradiance = mix(globals.light_below.rgb, globals.light_above.rgb, n.y * 0.5 + 0.5);
+    let bounce = bounce_place(world, n);
+    var irradiance = mix(globals.light_below.rgb, globals.light_above.rgb, n.y * 0.5 + 0.5);
+    if bounce.w > 0.0 {
+        irradiance = mix(irradiance, bounce_light(bounce.xyz, n).rgb, bounce.w);
+    }
     let f0 = mix(vec3<f32>(0.04), base, metallic);
     let nv = max(dot(n, v), 0.0);
     let fresnel = f0 + (max(vec3<f32>(1.0 - roughness), f0) - f0) * pow(1.0 - nv, 5.0);
@@ -1151,8 +1201,16 @@ fn shade(
         reflected = mix(reflected, above.rgb, above.a * clouded);
     }
     // Light that is set by hand has nothing in it to be mirrored.
-    let around = irradiance * select(1.0, globals.counts.y, globals.fog.w > 0.5);
-    reflected = mix(reflected * globals.counts.y, around, roughness);
+    var around = irradiance * select(1.0, globals.counts.y, globals.fog.w > 0.5);
+    reflected *= globals.counts.y;
+    if bounce.w > 0.0 {
+        // Indoors, the sky is only mirrored where it can be seen.
+        let toward = bounce_light(bounce.xyz, mirrored);
+        around = mix(around, toward.rgb, bounce.w);
+        let seen = smoothstep(0.35, 0.9, toward.a);
+        reflected = mix(reflected, mix(toward.rgb, reflected, seen), bounce.w);
+    }
+    reflected = mix(reflected, around, roughness);
     color += (irradiance * base * (1.0 - metallic) + reflected * fresnel) * openness * sky_share;
     return color;
 }
@@ -1844,6 +1902,8 @@ struct LitSurface {
     // How open the place is.
     shading: f32,
     glow: vec3<f32>,
+    // How much light comes through from behind.
+    thin: f32,
 };
 
 fn lit_surface(in: Varyings, front: bool) -> LitSurface {
@@ -1878,6 +1938,7 @@ fn lit_surface(in: Varyings, front: bool) -> LitSurface {
     out.shading = mix(1.0, surface.r, material.params.w);
     out.metallic = material.params.x * surface.b;
     out.roughness = material.params.y * surface.g;
+    out.thin = select(material.extra.y, 0.0, material.extra.z > 0.5);
     return out;
 }
 
@@ -1908,9 +1969,24 @@ fn lit_picture(in: Varyings, s: LitSurface) -> vec4<f32> {
         return vec4<f32>(encode_target(shown), select(alpha, 0.0, solid && keeps_light()));
     }
     let openness = s.shading * openness_at(in.clip.xy);
-    let color = shade(in.world, s.n, s.geometric, s.base.rgb, s.metallic, s.roughness, openness) + s.glow;
+    var color = shade(in.world, s.n, s.geometric, s.base.rgb, s.metallic, s.roughness, openness) + s.glow;
+    if s.thin > 0.0 {
+        color += light_through(in.world, s, openness);
+    }
     let shown = with_mirror_image(finish(color, in.world), in.world, s, openness);
     return vec4<f32>(shown, alpha);
+}
+
+// What shines through cloth, paper and leaves from their other side.
+fn light_through(world: vec3<f32>, s: LitSurface, openness: f32) -> vec3<f32> {
+    let behind = -s.geometric;
+    var light = light_around(world, behind) * openness;
+    let sun = max(dot(behind, globals.sun_direction.xyz), 0.0);
+    if sun > 0.0 {
+        light += globals.sun_color.rgb * sun * 0.318 * shadow_on(world, behind);
+    }
+    // It takes on more of the color on its way.
+    return light * s.base.rgb * sqrt(max(s.base.rgb, vec3<f32>(0.0))) * s.thin;
 }
 
 // Smooth surfaces mirror what is on the screen.
@@ -2003,7 +2079,7 @@ fn toon_surface(in: Varyings, front: bool) -> LitSurface {
     let glow = textureSample(emissive_texture, color_sampler, in.uv).rgb * material.emissive.rgb;
     let bent = bend_normal(geometric, in.world, in.uv, vec3<f32>(bump.xy, max(bump.z, 0.01)));
     let n = select(bent, geometric, low_poly());
-    return LitSurface(base, n, geometric, 0.0, 1.0, 1.0, glow);
+    return LitSurface(base, n, geometric, 0.0, 1.0, 1.0, glow, 0.0);
 }
 
 @fragment
@@ -3941,13 +4017,12 @@ fn fs_ground_simple(in: Varyings, @builtin(front_facing) front: bool) -> @locati
     let grain = noise(p * mix(19.0, 33.0, turf)) * 0.6 + noise(p * 9.0) * 0.4;
     let color = base * in.color.rgb * mix(1.0, mix(0.68, 1.22, grain), near);
     let lit = max(dot(geometric, globals.sun_direction.xyz), 0.0) * shadow(in.world, geometric);
-    let light = simple_light(color, geometric, lit) + simple_lamps(color, geometric, in.world);
+    let light = simple_light(color, in.world, geometric, lit) + simple_lamps(color, geometric, in.world);
     return vec4<f32>(finish(light, in.world), 1.0);
 }
 
-fn simple_light(base: vec3<f32>, n: vec3<f32>, lit: f32) -> vec3<f32> {
-    let around = mix(globals.light_below.rgb, globals.light_above.rgb, n.y * 0.5 + 0.5);
-    return base * (globals.sun_color.rgb * lit * 0.318 + around);
+fn simple_light(base: vec3<f32>, world: vec3<f32>, n: vec3<f32>, lit: f32) -> vec3<f32> {
+    return base * (globals.sun_color.rgb * lit * 0.318 + light_around(world, n));
 }
 
 fn simple_fog(color: vec3<f32>, world: vec3<f32>) -> vec3<f32> {
@@ -3974,7 +4049,7 @@ fn simple(in: Varyings, front: bool, base: vec3<f32>, glow: vec3<f32>) -> vec3<f
     let smooth_n = normalize(in.normal) * select(-1.0, 1.0, front);
     let n = select(smooth_n, facet(in.world, smooth_n), low_poly());
     let lit = max(dot(n, globals.sun_direction.xyz), 0.0) * shadow_on(in.world, n);
-    return simple_fog(simple_light(base, n, lit) + simple_lamps(base, n, in.world) + glow, in.world);
+    return simple_fog(simple_light(base, in.world, n, lit) + simple_lamps(base, n, in.world) + glow, in.world);
 }
 
 @fragment
@@ -4009,7 +4084,7 @@ fn fs_grass_simple(in: Varyings) -> @location(0) vec4<f32> {
     let base = select(tip * own, max(material.emissive.rgb, vec3<f32>(0.2)), bloom) * in.color.rgb;
     let up = vec3<f32>(0.0, 1.0, 0.0);
     let lit = max(globals.sun_direction.y, 0.0) * shadow(in.world, up);
-    let light = simple_light(base, up, lit) + simple_lamps(base, up, in.world);
+    let light = simple_light(base, in.world, up, lit) + simple_lamps(base, up, in.world);
     return vec4<f32>(simple_fog(light, in.world), 1.0);
 }
 
@@ -4677,6 +4752,205 @@ fn fs_bloom_down(in: SkyVaryings) -> @location(0) vec4<f32> {
 
 // The look: glow, brightness, warmth and color as light, then contrast, fade,
 // dark corners and grain as the eye sees them.
+// How far light in the air is looked for, in meters.
+const AIR_FAR: f32 = 70.0;
+// How much more of the light goes on ahead than to the sides.
+const AIR_AHEAD: f32 = 0.55;
+
+// A different number for each pixel, evenly spread between neighbors.
+fn even_noise(pixel: vec2<f32>) -> f32 {
+    return fract(52.9829189 * fract(dot(floor(pixel), vec2<f32>(0.06711056, 0.00583715))));
+}
+
+// How much light goes on in this direction, 1 on average. `along` is the cosine of the
+// angle by which it bends.
+fn air_bends(along: f32) -> f32 {
+    let g = AIR_AHEAD;
+    let below = 1.0 + g * g - 2.0 * g * along;
+    return (1.0 - g * g) / (below * sqrt(below));
+}
+
+// The light that dust in the air sends to the camera, and one by the distance to which
+// it was looked for.
+@fragment
+fn fs_air(in: SkyVaryings) -> @location(0) vec4<f32> {
+    let uv = in.ndc * vec2<f32>(0.5, -0.5) + 0.5;
+    let far = globals.inv_view_proj * vec4<f32>(in.ndc, 1.0, 1.0);
+    let way = normalize(far.xyz / far.w - globals.camera.xyz);
+    let straight = scene_distance(uv * vec2<f32>(textureDimensions(scene_depth)));
+    // The depth is measured straight ahead.
+    let middle = globals.inv_view_proj * vec4<f32>(0.0, 0.0, 1.0, 1.0);
+    let ahead = normalize(middle.xyz / middle.w - globals.camera.xyz);
+    let end = min(straight / max(dot(way, ahead), 0.1), AIR_FAR);
+    let looks = i32(globals.air.y);
+    let shift = even_noise(in.clip.xy);
+    let sun = globals.sun_color.rgb * air_bends(dot(way, globals.sun_direction.xyz));
+    var light = vec3<f32>(0.0);
+    var before = 0.0;
+    for (var k = 0; k < looks; k++) {
+        // More looks close by, where beams are seen best.
+        let share = (f32(k) + 1.0) / f32(looks);
+        let next = end * share * (0.35 + 0.65 * share);
+        let away = mix(before, next, shift);
+        let at = globals.camera.xyz + way * away;
+        // Dust hangs in slow clouds.
+        let drift = vec2<f32>(globals.camera.w * 0.03, globals.camera.w * -0.02);
+        let dust = 0.65 + 0.7 * noise(at.xz * 0.9 + at.y * vec2<f32>(0.8, -0.5) + drift);
+        var here = sun * soft_shadow(at);
+        for (var i = 0; i < min(i32(globals.counts.x), AIR_LAMPS); i++) {
+            let lamp = lamps.each[i];
+            let offset = lamp.position_range.xyz - at;
+            let distance2 = max(dot(offset, offset), 0.04);
+            let ratio = distance2 / (lamp.position_range.w * lamp.position_range.w);
+            let window = clamp(1.0 - ratio * ratio, 0.0, 1.0);
+            here += lamp.color.rgb * window * window * lamp_cone(lamp, offset) / distance2;
+        }
+        light += here * dust * (next - before) * exp(-globals.air.x * away);
+        before = next;
+    }
+    // Spread over all directions.
+    return vec4<f32>(min(light * globals.air.x * 0.0796, vec3<f32>(60.0)), 1.0 / max(end, 0.05));
+}
+
+// Only the first lamps show in the air.
+const AIR_LAMPS: i32 = 8;
+
+// Puts the light in the air over the picture. Its grain goes away between neighbors
+// that are as far away.
+fn with_air(uv: vec2<f32>, stored: vec3<f32>) -> vec3<f32> {
+    if globals.air.z < 0.5 {
+        return stored;
+    }
+    let size = vec2<f32>(textureDimensions(surface_texture));
+    // Where the lens blurs, the light in the air has to be as soft as the edges.
+    let step = max(1.2, lens_reach * 0.25) / size;
+    let alike = 0.03 + lens_reach * 0.04;
+    let away = 1.0 / clamp(scene_distance(uv * vec2<f32>(textureDimensions(scene_depth))), 0.05, AIR_FAR);
+    var total = vec3<f32>(0.0);
+    var weight = 0.0001;
+    for (var k = 0; k < 25; k++) {
+        let at = uv + vec2<f32>(f32(k % 5 - 2), f32(k / 5 - 2)) * step;
+        let seen = textureSampleLevel(surface_texture, color_sampler, clamp(at, 0.5 / size, 1.0 - 0.5 / size), 0.0);
+        let share = 1.0 / (alike + abs(seen.a - away) / away);
+        total += seen.rgb * share;
+        weight += share;
+    }
+    let air = total / weight;
+    let encoded = globals.sky.a > 0.5;
+    var shown = stored;
+    if encoded {
+        shown = to_light(stored);
+    }
+    return encode_target(store_light(stored_light(shown) + air));
+}
+
+// The brightness that the eye makes of every place when it adapts fully, and the least
+// and the most that it changes.
+const EYE_SEES: f32 = 0.16;
+const EYE_RANGE: vec2<f32> = vec2<f32>(0.2, 5.0);
+
+// How much brighter or darker everything looks to an eye that got used to it.
+fn eye() -> f32 {
+    if globals.lens.z <= 0.0 || globals.lens.w < 0.0 {
+        return 1.0;
+    }
+    let seen = exp2(textureLoad(normal_texture, vec2<i32>(0), 0).r * METER_STEP);
+    return pow(clamp(EYE_SEES / max(seen, 0.0001), EYE_RANGE.x, EYE_RANGE.y), globals.lens.z);
+}
+
+// Keeps the numbers of the meter small.
+const METER_STEP: f32 = 8.0;
+
+// One pixel for the whole picture: how bright it is, and one by how far away its middle
+// is. It is blended with what was there before.
+@fragment
+fn fs_meter(in: SkyVaryings) -> @location(0) vec4<f32> {
+    var bright = 0.0;
+    var weight = 0.0;
+    for (var k = 0; k < 240; k++) {
+        let at = (vec2<f32>(f32(k % 20), f32(k / 20)) + 0.5) / vec2<f32>(20.0, 12.0);
+        var stored = max(textureSampleLevel(color_texture, color_sampler, at, 0.0).rgb, vec3<f32>(0.0));
+        if globals.sky.a > 0.5 {
+            stored = to_light(stored);
+        }
+        let light = dot(stored_light(stored), vec3<f32>(0.2126, 0.7152, 0.0722));
+        // What is in the middle counts more.
+        let off = (at - 0.5) * 2.0;
+        let share = 1.0 - 0.7 * min(dot(off, off), 1.0);
+        bright += log2(max(light, 0.0005)) * share;
+        weight += share;
+    }
+    // Near things count more, so that it does not look out of a window.
+    var near = 0.0;
+    let size = vec2<f32>(textureDimensions(scene_depth));
+    for (var k = 0; k < 25; k++) {
+        let at = vec2<f32>(0.5) + vec2<f32>(f32(k % 5 - 2), f32(k / 5 - 2)) * vec2<f32>(0.03, 0.06);
+        near += 1.0 / max(scene_distance(at * size), 0.05);
+    }
+    return vec4<f32>(bright / weight / METER_STEP, near / 25.0, 0.0, 1.0);
+}
+
+// The widest blur, as a share of the height of the picture.
+const LENS_WIDEST: f32 = 0.022;
+const LENS_LOOKS: i32 = 56;
+
+// How wide something this far away gets blurred, in pixels.
+fn lens_width(away: f32, focus: f32, high: f32) -> f32 {
+    return min(abs(1.0 - focus / max(away, 0.01)) * globals.lens.x, 1.0) * LENS_WIDEST * high;
+}
+
+// How far around this pixel the lens looked, in pixels.
+var<private> lens_reach: f32 = 0.0;
+
+// The picture through a lens that is sharp at one distance only.
+fn through_lens(uv: vec2<f32>, color: vec3<f32>) -> vec3<f32> {
+    if globals.lens.x <= 0.0 || globals.occlusion.z < 0.5 {
+        return color;
+    }
+    var focus = globals.lens.y;
+    if focus <= 0.0 {
+        if globals.lens.w < 0.0 {
+            return color;
+        }
+        focus = 1.0 / max(textureLoad(normal_texture, vec2<i32>(0), 0).g, 0.001);
+    }
+    let size = vec2<f32>(textureDimensions(color_texture));
+    let deep = vec2<f32>(textureDimensions(scene_depth));
+    let away = scene_distance(uv * deep);
+    let own = lens_width(away, focus, size.y);
+    // What is blurred in front reaches over what is sharp behind it.
+    var wide = own;
+    for (var k = 0; k < 8; k++) {
+        let angle = f32(k) * 0.7854;
+        let at = uv + vec2<f32>(cos(angle), sin(angle)) * LENS_WIDEST * size.y * select(0.45, 0.9, (k & 1) == 0) / size;
+        let other = scene_distance(clamp(at, vec2<f32>(0.0), vec2<f32>(0.999)) * deep);
+        if other < away {
+            wide = max(wide, lens_width(other, focus, size.y));
+        }
+    }
+    if wide < 0.6 {
+        return color;
+    }
+    lens_reach = wide;
+    var total = color;
+    var weight = 1.0;
+    for (var k = 1; k < LENS_LOOKS; k++) {
+        let reach = sqrt(f32(k) / f32(LENS_LOOKS)) * wide;
+        let angle = f32(k) * 2.3999632;
+        let at = clamp(uv + vec2<f32>(cos(angle), sin(angle)) * reach / size, vec2<f32>(0.0), vec2<f32>(0.999));
+        let other = scene_distance(at * deep);
+        var width = lens_width(other, focus, size.y);
+        // What lies behind does not reach over what is in front.
+        if other > away {
+            width = min(width, own * 1.5);
+        }
+        let share = smoothstep(reach - 1.0, reach + 1.0, width + 0.5);
+        total += textureSampleLevel(color_texture, color_sampler, at, 0.0).rgb * share;
+        weight += share;
+    }
+    return total / weight;
+}
+
 fn apply_look(stored: vec3<f32>, uv: vec2<f32>, ndc: vec2<f32>, pixel: vec2<f32>) -> vec3<f32> {
     let encoded = globals.sky.a > 0.5;
     var light = stored;
@@ -4686,8 +4960,9 @@ fn apply_look(stored: vec3<f32>, uv: vec2<f32>, ndc: vec2<f32>, pixel: vec2<f32>
     let glow = textureSampleLevel(emissive_texture, color_sampler, uv, 0.0).rgb * globals.look_glow.x;
     if keeps_light() {
         // Exposure works on light, before film turns it into a picture.
-        light = clamp(film(stored_light(light) * globals.look.x), vec3<f32>(0.0), vec3<f32>(1.0))
-            + soft_glow(glow) * globals.look.x;
+        let exposure = globals.look.x * eye();
+        light = clamp(film(stored_light(light) * exposure), vec3<f32>(0.0), vec3<f32>(1.0))
+            + soft_glow(glow) * min(exposure, globals.look.x);
     } else {
         light = (light + glow) * globals.look.x;
     }
@@ -4857,6 +5132,10 @@ fn fs_finish(in: SkyVaryings) -> @location(0) vec4<f32> {
         ndc = (uv - 0.5) * vec2<f32>(2.0, -2.0);
     } else if globals.look_grain.w > 0.5 {
         color = smooth_edges(uv, color);
+    }
+    if !letters {
+        color = through_lens(uv, color);
+        color = with_air(uv, color);
     }
     if globals.counts.w > 0.5 {
         // Only the part of the glass that is below the waves, with a dark line

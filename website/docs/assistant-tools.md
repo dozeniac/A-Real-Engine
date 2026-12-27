@@ -591,7 +591,14 @@ Shows the scene's sky, clouds and stars, light from the sky, fog, shadows, ambie
 
 Changes the scene's sky, fog, shadows and look. Only the fields that are given change, also inside `look` and `skybox`. For a whole sky with its light, use sky_set.
 
-- `change`, needed: As shown by environment_get, for example (fog_density: 0.01, look: (bloom: 0.4, saturation: 1.2)).
+- `change`, needed: As shown by environment_get, for example (fog_density: 0.01, look: (bloom: 0.4, saturation: 1.2)). air_light shows beams of the sun and lamps in the air, from 0 to 2. In look, blur is the blur of a camera lens, focus the distance in meters that is sharp (0 looks at the middle of the picture), and adaptation lets the eye get used to dark and bright places.
+
+## light_bake
+
+Finds out how light bounces off everything that stands still, so that rooms are lit by the sun on their floor and shade takes on the colors around it. Needs an object with the component BouncedLight in the middle of the place, with `size` in meters a little larger than it; its `spacing` is how fine the light is. Writes light/<scene>.light into the project and uses it at once. Do it again after things were moved or lights changed. Works in the background: if it is not finished with the answer, ask with `status`.
+
+- `quick`: A rough first look. False if left out.
+- `status`: Only say how far it is.
 
 ## sky_set
 

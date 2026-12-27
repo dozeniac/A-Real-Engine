@@ -32,6 +32,7 @@ mod inspector;
 mod interface;
 mod kinds;
 mod library;
+mod light;
 mod links;
 mod live;
 mod logo;
@@ -125,6 +126,12 @@ fn start(setup: fn(&mut App)) {
                 export::export(&project, target, Path::new(folder))
             })
             .map(|export| println!("{}", export.summary())),
+        // Finds out the bounced light of a scene and writes it into the project.
+        ["--light", project, scene] => real_runtime::Project::load(Path::new(project))
+            .and_then(|project| {
+                real_runtime::bounce::bake_scene(&project, scene, Default::default())
+            })
+            .map(|files| println!("wrote {}", files.join(" and "))),
         // Checks the entries of the asset library and writes their pictures and list.
         ["--library", folder, ref only @ ..] => library::build(Path::new(folder), only, setup),
         ["--updated"] => {

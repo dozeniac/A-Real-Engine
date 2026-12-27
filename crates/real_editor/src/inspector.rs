@@ -184,8 +184,8 @@ impl Fields<'_> {
                         self.label(ui, label);
                         let mut shown = (*number).clamp(0, 60) as u32;
                         // Numbers from a file or a script can be outside.
-                        let slider = egui::Slider::new(&mut shown, low..=high)
-                            .clamping(egui::SliderClamping::Edits);
+                        let slider =
+                            slider(&mut shown, low..=high).clamping(egui::SliderClamping::Edits);
                         if ui.add(slider).changed() {
                             *number = shown.into();
                             changed = true;
@@ -627,7 +627,7 @@ fn number_field(ui: &mut Ui, number: &mut f64, hint: Option<Hint>) -> bool {
         Some(Hint::Range(low, high)) => {
             let mut shown = *number as f32;
             let changed = ui
-                .add(egui::Slider::new(&mut shown, low..=high).max_decimals(2))
+                .add(slider(&mut shown, low..=high).max_decimals(2))
                 .changed();
             if changed {
                 *number = shown.into();
@@ -933,7 +933,7 @@ pub fn material(ui: &mut Ui, file: &mut MaterialFile, images: &[String]) {
             let label = self::name(ui, *name);
             if file.surface == Surface::Toon && index == 0 {
                 let mut steps = file.params.x.round().clamp(2.0, 6.0) as u32;
-                if ui.add(egui::Slider::new(&mut steps, 2..=6)).changed() {
+                if ui.add(slider(&mut steps, 2..=6)).changed() {
                     file.params.x = steps as f32;
                 }
                 ui.end_row();
@@ -959,7 +959,7 @@ pub fn material(ui: &mut Ui, file: &mut MaterialFile, images: &[String]) {
                 Surface::Lit | Surface::Toon => 1.0,
                 _ => 3.0,
             };
-            ui.add(egui::Slider::new(&mut file.params[index], 0.0..=high).max_decimals(2));
+            ui.add(slider(&mut file.params[index], 0.0..=high).max_decimals(2));
             ui.end_row();
         }
         if file.surface == Surface::Ground {
@@ -990,7 +990,7 @@ pub fn material(ui: &mut Ui, file: &mut MaterialFile, images: &[String]) {
             }
             if own && file.emissive.x > 0.0 {
                 name(ui, "Path width").on_hover_text("How much of the ground the path takes up");
-                ui.add(egui::Slider::new(&mut file.emissive.y, 0.05..=1.0).max_decimals(2));
+                ui.add(slider(&mut file.emissive.y, 0.05..=1.0).max_decimals(2));
                 ui.end_row();
             }
             name(ui, "Road").on_hover_text("What the paths are made of: every place without turf");
@@ -1048,7 +1048,7 @@ pub fn material(ui: &mut Ui, file: &mut MaterialFile, images: &[String]) {
                 continue;
             }
             self::name(ui, name);
-            ui.add(egui::Slider::new(&mut file.extra[index], 0.0..=high).max_decimals(2));
+            ui.add(slider(&mut file.extra[index], 0.0..=high).max_decimals(2));
             ui.end_row();
         }
         let textured = matches!(file.surface, Surface::Lit | Surface::Toon);
@@ -1111,14 +1111,20 @@ pub fn material(ui: &mut Ui, file: &mut MaterialFile, images: &[String]) {
                 && file.shader.is_none()
             {
                 name(ui, "Depth").on_hover_text("How far black lies below the surface, in meters");
-                ui.add(egui::Slider::new(&mut file.extra.y, 0.0..=0.3).max_decimals(3));
+                ui.add(slider(&mut file.extra.y, 0.0..=0.3).max_decimals(3));
+                ui.end_row();
+            } else if file.surface == Surface::Lit && file.shader.is_none() {
+                name(ui, "Light through").on_hover_text(
+                    "How much light comes through from behind, as with curtains and leaves",
+                );
+                ui.add(slider(&mut file.extra.y, 0.0..=1.0).max_decimals(2));
                 ui.end_row();
             }
             // Something that was just added should be visible.
             if file.surface == Surface::Lit
                 && file.height_texture.is_some()
                 && !before.3
-                && file.extra.y == 0.0
+                && !(0.001..=0.3).contains(&file.extra.y)
             {
                 file.extra.y = 0.04;
             }
@@ -1180,7 +1186,7 @@ pub fn material(ui: &mut Ui, file: &mut MaterialFile, images: &[String]) {
             name(ui, "Outline").on_hover_text(
                 "A line around the object. Its width is in pixels of a picture that is 1080 high, and 0 draws none",
             );
-            ui.add(egui::Slider::new(&mut file.outline.w, 0.0..=12.0).max_decimals(1));
+            ui.add(slider(&mut file.outline.w, 0.0..=12.0).max_decimals(1));
             ui.end_row();
         }
         if lined && file.transparency == Transparency::None && file.outline.w > 0.0 {
@@ -1227,7 +1233,7 @@ fn skybox(ui: &mut Ui, sky: &mut Skybox, images: &[String]) {
             if !help.is_empty() {
                 label.on_hover_text(help);
             }
-            ui.add(egui::Slider::new(number, 0.0..=high).max_decimals(2));
+            ui.add(slider(number, 0.0..=high).max_decimals(2));
             ui.end_row();
         };
         slider(
@@ -1296,6 +1302,15 @@ fn skybox(ui: &mut Ui, sky: &mut Skybox, images: &[String]) {
 /// Settings that are sliders: name, help, number, and from where to where.
 type Slide<'a> = (&'a str, &'a str, &'a mut f32, f32, f32);
 
+/// A slider that leaves values outside its range alone until somebody moves it: looking
+/// at something must not change it.
+fn slider<Number: egui::emath::Numeric>(
+    number: &mut Number,
+    range: std::ops::RangeInclusive<Number>,
+) -> egui::Slider<'_> {
+    egui::Slider::new(number, range).clamping(egui::SliderClamping::Edits)
+}
+
 fn sliders<const COUNT: usize>(ui: &mut Ui, rows: [Slide; COUNT]) {
     for (name, help, number, low, high) in rows {
         let label = self::name(ui, name);
@@ -1303,7 +1318,7 @@ fn sliders<const COUNT: usize>(ui: &mut Ui, rows: [Slide; COUNT]) {
             label.on_hover_text(help);
         }
         let digits = if high < 1.0 { 4 } else { 2 };
-        ui.add(egui::Slider::new(number, low..=high).max_decimals(digits));
+        ui.add(slider(number, low..=high).max_decimals(digits));
         ui.end_row();
     }
 }
@@ -1344,6 +1359,13 @@ pub fn environment(
                 [
                     ("Light from the sky", "", &mut environment.ambient, 0.0, 3.0),
                     ("Fog", "", &mut environment.fog_density, 0.0, 0.2),
+                    (
+                        "Light in the air",
+                        "Beams of the sun and of lamps, as in a dusty hall. Zero for clear air",
+                        &mut environment.air_light,
+                        0.0,
+                        2.0,
+                    ),
                 ],
             );
         });
@@ -1506,6 +1528,27 @@ pub fn environment(
                         "Grain",
                         "Fine noise over the picture",
                         &mut look.grain,
+                        0.0,
+                        1.0,
+                    ),
+                    (
+                        "Lens blur",
+                        "How much things get blurred that are nearer or farther than the sharp ones",
+                        &mut look.blur,
+                        0.0,
+                        1.0,
+                    ),
+                    (
+                        "Sharp at",
+                        "In meters. Zero looks at what is in the middle of the picture",
+                        &mut look.focus,
+                        0.0,
+                        50.0,
+                    ),
+                    (
+                        "Eye adapts",
+                        "How much the eye gets used to dark and bright places",
+                        &mut look.adaptation,
                         0.0,
                         1.0,
                     ),

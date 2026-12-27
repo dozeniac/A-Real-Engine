@@ -1,0 +1,7 @@
+(
+    color: (1, 1, 1, 1),
+    params: (0, 0.62, 1, 1),
+    texture: Some("images/floor.jpg"),
+    normal_texture: Some("images/floor_n.jpg"),
+    surface_texture: Some("images/floor_s.jpg"),
+)

@@ -15,6 +15,9 @@
 <div id="status">Loading…</div>
 <script type="module">
   // ?webgl turns WebGPU off, to test what older browsers get.
+  // Such as ?quality=high. Without it, phones start low.
+  const quality = new URLSearchParams(location.search).get("quality");
+  if (quality) document.documentElement.dataset.quality = quality;
   if (new URLSearchParams(location.search).has("webgl")) {
     Object.defineProperty(navigator, "gpu", { value: undefined });
   }

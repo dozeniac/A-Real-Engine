@@ -316,6 +316,19 @@ fn a_project_is_made_built_and_played() {
         sky.contains("fog_density: 0.02") && sky.contains("bloom: 0.5"),
         "{sky}"
     );
+    let problem = hands.run("light_bake", json!({})).unwrap_err();
+    assert!(problem.contains("BouncedLight"), "{problem}");
+    hands.ok(
+        "objects_create",
+        json!({ "objects": [{ "name": "Room light", "components": { "BouncedLight": "(size: (4, 3, 4), spacing: 1)" } }] }),
+    );
+    let mut answer = hands.ok("light_bake", json!({ "quick": true }));
+    while answer.contains("% is done") {
+        answer = hands.ok("light_bake", json!({ "status": true }));
+    }
+    assert!(answer.contains("in use"), "{answer}");
+    let light = hands.ok("object_get", json!({ "object": "Room light" }));
+    assert!(light.contains(".light\""), "{light}");
     let look = hands.ok(
         "view_look",
         json!({ "object": "Big pearl", "yaw": 90, "pitch": -30 }),

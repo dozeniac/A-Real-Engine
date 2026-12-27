@@ -647,6 +647,8 @@ On Low quality, with glow off, and on the few devices that cannot draw such
 pictures, glow and brightness work on the finished picture. That is faster, and
 strong lamps glow less.
 
+**Lens blur**, **Eye adapts** and beams of light are in [Realistic light](realistic-light.md).
+
 Plain leaves the picture as the lighting made it and costs nothing. In code:
 `environment.look = Look::preset(LookPreset::Warm)`.
 

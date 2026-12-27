@@ -169,6 +169,9 @@ impl<'a> Writer<'a> {
             }
             if one.shown {
                 words += ", shown";
+                if !one.about.is_empty() {
+                    words += &format!(": \"{}\"", one.about.replace('"', "'"));
+                }
             }
             self.bullet(&words);
         }

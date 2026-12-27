@@ -78,6 +78,8 @@ pub enum Op {
     Get,
     Set,
     Change,
+    /// Calls what the inspector says for an event.
+    Fire,
     Function,
     Call,
     GiveBack,

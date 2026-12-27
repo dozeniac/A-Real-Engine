@@ -22,6 +22,7 @@ mod document;
 mod dress;
 mod editor;
 mod export;
+mod fields;
 #[rustfmt::skip] // Written by website/tools/gem.mjs.
 mod gem;
 mod gizmo;

@@ -13,7 +13,7 @@ use real_engine::prelude::Time;
 use real_runtime::AssetKind;
 use real_script::nodes::{
     write_value, Catalogue, Definition, Frame, Input, Kind, Node, NodeId, NodeWatch, Variable,
-    Wire, CALL, CHANGE, FUNCTION, GET, SET, THEN,
+    Wire, CALL, CHANGE, FIRE, FUNCTION, GET, SET, THEN,
 };
 
 use real_script::Data;
@@ -1119,6 +1119,11 @@ impl Nodes {
                 {
                     chosen = Some(CHANGE);
                 }
+                if variable.kind == Kind::Event
+                    && widgets::entry(ui, icons::LIGHTNING, color, &format!("Fire {name}"))
+                {
+                    chosen = Some(FIRE);
+                }
             });
         });
         workspace
@@ -1592,11 +1597,14 @@ fn node_ui(
     };
     // Variables have the color of what they hold.
     let color = match &known {
-        Some(known) if [GET, SET, CHANGE].contains(&&*known.kind) => {
+        Some(known) if [GET, SET, CHANGE, FIRE].contains(&&*known.kind) => {
             let sockets = known.outputs.iter().chain(&known.inputs);
             let kind = sockets.last().map_or(Kind::Any, |socket| socket.kind);
             let first = known.outputs.first().map_or(kind, |socket| socket.kind);
-            color_of(first)
+            color_of(match &*known.kind {
+                FIRE => Kind::Event,
+                _ => first,
+            })
         }
         _ => color,
     };

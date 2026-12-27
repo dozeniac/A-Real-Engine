@@ -59,7 +59,12 @@ public class Player : Script
   `BigEnemy`. Other files can hold whatever the scripts share.
 - `Entity` is the object in the scene.
 - Public fields with a number, text, true/false or a `Vector` appear in the
-  inspector.
+  inspector. A comment behind the field or right above it, also a `/// <summary>`, is its
+  tooltip.
+- `public Entity Door;` is a field for another object. It is `null` until one is chosen.
+- `public Event Pressed;` is a list of what shall happen, which is chosen in the inspector.
+  `Pressed.Fire()` calls everything in it, and needs no `new Event()`. More about both is in
+  [scripting](scripting.md#objects-and-events-in-the-inspector).
 - An object's place is set as a whole, or changed with `+=`.
   `Entity.Position.X = 5` is a mistake that the compiler finds.
 - A class of your own named like one of the engine's, such as `Camera`, hides

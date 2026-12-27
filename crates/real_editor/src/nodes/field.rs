@@ -465,7 +465,7 @@ pub fn show(
                 return Answer::Find(name);
             }
         }
-        (_, Kind::List | Kind::Table) => {}
+        (_, Kind::Event | Kind::List | Kind::Table) => {}
     }
     if value == before {
         return Answer::Nothing;

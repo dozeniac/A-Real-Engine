@@ -58,6 +58,8 @@ impl Input {
             Property::Number(value) => Self::Number(*value),
             Property::Text(value) => Self::Text(value.clone()),
             Property::Vector(value) => Self::Place(value.x, value.y, value.z),
+            // Neither can be typed in. Only the inspector knows the objects.
+            Property::Object(_) | Property::Event(_) => Self::Text(String::new()),
         }
     }
 }
@@ -95,6 +97,9 @@ pub struct Variable {
     /// It appears in the inspector, where every object can have its own.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub shown: bool,
+    /// What it is for. The inspector shows it as the tooltip.
+    #[serde(default, skip_serializing_if = "is_empty")]
+    pub about: String,
 }
 
 impl Variable {
@@ -104,13 +109,14 @@ impl Variable {
             kind,
             usual: usual_of(kind),
             shown: false,
+            about: String::new(),
         }
     }
 
     pub fn first(&self) -> Data {
         match (self.usual.clone().or(usual_of(self.kind)), self.kind) {
             (Some(value), _) => value.into(),
-            (None, Kind::List) => Data::List(Vec::new()),
+            (None, Kind::List | Kind::Event) => Data::List(Vec::new()),
             (None, Kind::Table) => Data::Map(BTreeMap::new()),
             (None, _) => Data::Nil,
         }
@@ -126,6 +132,16 @@ pub fn usual_of(kind: Kind) -> Option<Property> {
         Kind::Place => Property::Vector(Vec3::ZERO),
         _ => return None,
     })
+}
+
+/// What the inspector offers for a variable of a kind that nobody changed yet.
+/// `None` for those that it cannot show.
+pub fn shown_of(kind: Kind) -> Option<Property> {
+    match kind {
+        Kind::Object => Some(Property::Object(String::new())),
+        Kind::Event => Some(Property::Event(Vec::new())),
+        kind => usual_of(kind),
+    }
 }
 
 /// A part of the script that several places use. Other scripts reach it with

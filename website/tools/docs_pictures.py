@@ -33,6 +33,7 @@ PICTURES = {
     "assistant": {"menu": ("menu", (0, 0, 1200, 720))},
     "scripting": {
         "script": ("script", None),
+        "fields": ("fields", (1443, 490, 1917, 1075)),
         "new-csharp": ("new-csharp", (560, 380, 1360, 860)),
         "new-javascript": ("new-javascript", (560, 380, 1360, 860)),
         "mistake": ("mistake", (330, 620, 1440, 1152)),

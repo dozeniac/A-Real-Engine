@@ -1885,3 +1885,57 @@ fn assistants_see_how_fast_a_game_is_and_change_its_quality() {
     assert!(status.contains("Quality: low, auto"), "{status}");
     hands.ok("game_stop", json!({}));
 }
+
+#[test]
+fn the_assistant_wires_objects_and_events() {
+    let (folder, mut hands) = empty_project("wiring");
+    let scripts = folder.0.join("scripts");
+    std::fs::create_dir_all(&scripts).unwrap();
+    let bell = "local Bell = {\n\
+        \t-- Who hears it.\n\
+        \tguest = object(),\n\
+        \trung = event(),\n}\n\
+        function Bell:ring() self.rung:fire(3) end\n\
+        return Bell";
+    std::fs::write(scripts.join("bell.lua"), bell).unwrap();
+    hands.ok(
+        "objects_create",
+        json!({"objects": [
+            {"name": "Lamp", "kind": "Cube"},
+            {"name": "Bell", "kind": "Cube", "scripts": ["scripts/bell.lua"]},
+        ]}),
+    );
+    let shown = hands.ok("script_describe", json!({"object": "Bell"}));
+    for words in [
+        "guest (object): none. Who hears it.",
+        "ring",
+        "object.visible",
+    ] {
+        assert!(shown.contains(words), "{words} is not in {shown}");
+    }
+    let call = json!([{"object": "Lamp", "function": "object.visible", "value": false}]);
+    let shown = hands.ok(
+        "script_set",
+        json!({"object": "Bell", "values": {"guest": "Lamp", "rung": call},
+            "events": {"on_click": [{"function": "ring"}]}}),
+    );
+    for words in [
+        "Lamp here",
+        "object.visible of Lamp with false",
+        "ring of itself",
+    ] {
+        assert!(shown.contains(words), "{words} is not in {shown}");
+    }
+    // A new name of the object is a new name in all fields.
+    hands.ok("object_change", json!({"object": "Lamp", "name": "Light"}));
+    let shown = hands.ok("script_describe", json!({"object": "Bell"}));
+    assert!(shown.contains("object.visible of Light"), "{shown}");
+    for wrong in [
+        json!({"object": "Bell", "values": {"guest": "Nobody"}}),
+        json!({"object": "Bell", "values": {"speed": 1}}),
+        json!({"object": "Bell", "events": {"on_click": [{"function": "sing"}]}}),
+        json!({"object": "Bell", "events": {"on_rain": []}}),
+    ] {
+        assert!(hands.run("script_set", wrong).is_err());
+    }
+}

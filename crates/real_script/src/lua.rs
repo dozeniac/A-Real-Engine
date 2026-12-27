@@ -13,8 +13,8 @@ use real_engine::prelude::*;
 use crate::api::{Item, Kind, ScriptApi};
 use crate::data::{map, Data};
 use crate::{
-    describe, new_resting, post, settings_from, Language, Letters, ScriptEvent, ScriptFiles,
-    Scripts, Settings,
+    describe, links, new_resting, offer_from, post, Language, Letters, Offered, ScriptEvent,
+    ScriptFiles, Scripts,
 };
 
 /// How much all scripts together may do in one go. Only endless loops get here,
@@ -30,6 +30,7 @@ const SCRIPTS: i64 = -2;
 const REPORT: i64 = -3;
 const LOG: i64 = -4;
 const SEND: i64 = -5;
+const LINK: i64 = -6;
 
 type LuaResult<T> = omnilua::Result<T>;
 
@@ -52,7 +53,7 @@ struct Runtime {
     scripted: QueryState<Entity, With<Scripts>>,
     /// The version of [`ScriptFiles`] that is loaded.
     version: u64,
-    settings: BTreeMap<String, Settings>,
+    settings: BTreeMap<String, Offered>,
 }
 
 impl Runtime {
@@ -85,6 +86,7 @@ impl Runtime {
             ("report", REPORT),
             ("log", LOG),
             ("send", SEND),
+            ("link", LINK),
         ] {
             ops.set(name, number)?;
         }
@@ -250,15 +252,21 @@ impl Runtime {
                 let Some(Data::Entity(entity)) = data.first() else {
                     return Ok(Data::Nil);
                 };
-                let Some(scripts) = world.get::<Scripts>(*entity) else {
-                    return Ok(Data::Nil);
-                };
-                self.known.borrow_mut().insert(*entity);
-                describe(scripts, Language::Lua)
+                let entity = *entity;
+                if world.get::<Scripts>(entity).is_some() {
+                    self.known.borrow_mut().insert(entity);
+                }
+                describe(world, entity, Language::Lua)
             }
+            LINK => match data.as_slice() {
+                [Data::Entity(owner), Data::Text(link)] => {
+                    links::in_world(world, *owner, link).into()
+                }
+                _ => Data::Nil,
+            },
             SEND => {
                 if let [Data::Entity(target), Data::Text(name), arguments @ ..] = &*data {
-                    post(world, Language::Lua, *target, name, arguments);
+                    post(world, Some(Language::Lua), *target, name, arguments);
                 }
                 Data::Nil
             }
@@ -436,7 +444,7 @@ impl Runtime {
         })
     }
 
-    fn settings_of(&mut self, world: &mut World, file: &str) -> LuaResult<Settings> {
+    fn offer_of(&mut self, world: &mut World, file: &str) -> LuaResult<Offered> {
         self.refresh(world)?;
         if let Some(settings) = self.settings.get(file) {
             return Ok(settings.clone());
@@ -448,7 +456,7 @@ impl Runtime {
             Err(error) => this.stopped(error).map(|_| Err("it was stopped".into())),
         })?;
         let settings = match found {
-            Ok(answer @ (Data::List(_) | Data::Map(_))) => Ok(settings_from(world, file, answer)),
+            Ok(answer @ (Data::List(_) | Data::Map(_))) => Ok(offer_from(world, file, answer)),
             _ => Err("This script has a mistake, see the console.".to_string()),
         };
         self.settings.insert(file.into(), settings.clone());
@@ -524,7 +532,7 @@ pub(crate) fn run(world: &mut World, method: &str, delta: f32, events: &[ScriptE
     }
 }
 
-pub(crate) fn properties(world: &mut World, file: &str) -> Settings {
-    with_runtime(world, |runtime, world| runtime.settings_of(world, file))
+pub(crate) fn offer(world: &mut World, file: &str) -> Offered {
+    with_runtime(world, |runtime, world| runtime.offer_of(world, file))
         .and_then(|settings| settings)
 }

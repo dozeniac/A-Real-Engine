@@ -96,6 +96,14 @@ pub struct SceneId(u64);
 #[derive(Component, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 struct FileOrder(usize);
 
+/// The order in which files list objects: which scene, and where in it. Those
+/// that no file has come last.
+pub fn place_in_file(world: &World, entity: Entity) -> (u64, usize) {
+    let scene = world.get::<SceneId>(entity).map_or(u64::MAX, |id| id.0);
+    let order = world.get::<FileOrder>(entity);
+    (scene, order.map_or(usize::MAX, |order| order.0))
+}
+
 /// Scenes that others can include by name.
 #[derive(Resource, Debug, Default)]
 pub struct Prefabs(pub HashMap<String, Scene>);

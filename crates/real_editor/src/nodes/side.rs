@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use egui::{vec2, Align2, Color32, CursorIcon, DragValue, Rect, Sense, Ui};
 use real_script::nodes::{
-    usual_of, variables_of, write_value, Function, Kind, Node, Variable, FUNCTION,
+    shown_of, usual_of, variables_of, write_value, Function, Kind, Node, Variable, FUNCTION,
 };
 use real_script::Property;
 
@@ -124,7 +124,7 @@ fn kind_field(
     kind: Kind,
     width: f32,
 ) -> Option<Kind> {
-    const ALL: [Kind; 8] = [
+    const ALL: [Kind; 9] = [
         Kind::Number,
         Kind::Text,
         Kind::Flag,
@@ -132,6 +132,7 @@ fn kind_field(
         Kind::Object,
         Kind::List,
         Kind::Table,
+        Kind::Event,
         Kind::Any,
     ];
     let name =
@@ -194,7 +195,7 @@ impl Page {
             let one = &mut self.graph.variables[index];
             one.kind = kind;
             one.usual = usual_of(kind);
-            one.shown &= one.usual.is_some();
+            one.shown &= shown_of(kind).is_some();
             self.touch();
         }
         let one = &mut self.graph.variables[index];
@@ -223,11 +224,15 @@ impl Page {
                     });
                     changed
                 }
-                None => false,
+                Some(Property::Object(_) | Property::Event(_)) | None => false,
             };
             if changed {
                 one.usual = value;
+                self.touch();
             }
+        }
+        let one = &mut self.graph.variables[index];
+        if shown_of(one.kind).is_some() {
             ui.add_space(4.0);
             let mut shown = one.shown;
             let was_shown = shown;
@@ -235,13 +240,25 @@ impl Page {
                 widgets::check(ui, &mut shown);
                 let words = "Show in the inspector";
                 let label = egui::Label::new(words).sense(Sense::click());
-                let hint = "Every object can have its own first value there";
+                let hint = match one.kind {
+                    Kind::Object => "Which object it is can be chosen there",
+                    Kind::Event => "What it calls can be chosen there",
+                    _ => "Every object can have its own first value there",
+                };
                 if ui.add(label).on_hover_text(hint).clicked() {
                     shown = !shown;
                 }
             });
             one.shown = shown;
-            if changed || shown != was_shown {
+            let mut is_changed = shown != was_shown;
+            if shown {
+                caption(ui, "What it is for");
+                let field = egui::TextEdit::singleline(&mut one.about);
+                let field = field.desired_width(ui.available_width());
+                let field = ui.add(field.hint_text("Shown as a tooltip"));
+                is_changed |= field.changed();
+            }
+            if is_changed {
                 self.touch();
             }
         }
@@ -433,6 +450,7 @@ impl Nodes {
                         Property::Bool(false) => "no".into(),
                         Property::Number(value) => format!("{}", (value * 1000.0).round() / 1000.0),
                         Property::Vector(at) => format!("{}, {}, {}", at.x, at.y, at.z),
+                        Property::Object(_) | Property::Event(_) => String::new(),
                     });
                     let first = first.unwrap_or_default();
                     let more = now.get(&variable.name).unwrap_or(&first);

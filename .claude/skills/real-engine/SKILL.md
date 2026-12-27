@@ -615,6 +615,23 @@ edited. Its GLSL shaders run (`ShaderMaterial`, `onBeforeCompile`), with the lim
 that guide. HTML text, more than one sun and effects besides bloom do not work, and functions of the engine not after an `await` (put them into
 `setTimeout`). The console says what has no effect. `docs/threejs.md` has the rest.
 
+Fields of a script appear in the inspector. Write what each is for behind it or right above
+it as a comment: that is its tooltip. Do not search for objects by name in `start` when the
+user could choose them, and do not write a script only to pass something on:
+
+- Lua `door = object()` and `pressed = event()` in the table, JavaScript and TypeScript the
+  same as fields of the class, C# `public Entity Door;` and `public Event Pressed;`, nodes
+  a variable of the kind object or event that is shown. `self.pressed:fire()`,
+  `this.pressed.fire()`, `Pressed.Fire()` or the node Fire calls what was chosen.
+- `script_describe` shows the fields and functions of a script or of an object's scripts,
+  `script_set` changes them: `{"object": "Button", "values": {"door": "Door", "pressed":
+  [{"object": "Lamp", "function": "object.visible", "value": true}]}}`.
+- `events` in `script_set` works without any script (component `Events`), for example
+  `{"on_click": [{"object": "Door", "function": "open"}]}` on a button of the interface, or
+  `on_touch` on a sensor. Functions with `object.` in front are the engine's own.
+- Fields keep names such as `Door` or `House/Door`, and the nearest one counts. The editor
+  changes them when an object gets another name.
+
 The project's `docs` or the engine's `docs/scripting.md`, `docs/javascript.md`,
 `docs/csharp.md` and `docs/script-api.md` say what scripts can call. Read the
 script API before writing a script. Do not invent functions. Three that are easy to
@@ -665,7 +682,9 @@ for nodes, blocks or something without code. They run everywhere, also in browse
 - A socket for an object that is left empty means the script's own object.
 - `glide` changes something smoothly over seconds, `wait` waits, `once` lets through
   the first time only. Loops of a platform: lead the way `done` back to the first glide.
-- Variables keep a value for each object. With `shown` they are settings in the inspector.
+- Variables keep a value for each object. With `shown` they are settings in the inspector, and
+  `shown: "Who hears it"` gives them a tooltip. The kinds object and event can be shown too;
+  `fire rung` calls what was chosen for the event `rung`.
 - Scripts of all languages talk with `send` and `on message`. In Lua that is
   `other:send("got_coin")`, and a function `got_coin` in a Lua script hears a `send` node.
 - Put `frames` with a short title around groups, so that the user finds their way.

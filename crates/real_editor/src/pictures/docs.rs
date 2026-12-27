@@ -8,6 +8,7 @@ use egui::Pos2;
 use real_engine::prelude::{GlobalTransform, Input, KeyCode, Name, SkyPreset, Vec3, WindowState};
 use real_engine::render::{ArtStyle, Look, LookPreset, Quality, QualityLevel};
 use real_runtime::AssetKind;
+use real_scene::RawValue;
 use serde_json::{json, Value};
 
 use super::{copy_folder, Robot, PLAY_FRAMES, SETTLE};
@@ -489,6 +490,51 @@ fn labels(robot: &mut Robot, texts: &[(&str, [f32; 3])]) -> Done {
         .map(|_| ())
 }
 
+const PLATE: &str = "local Button = {
+	-- Which door it opens.
+	door = object(),
+	delay = 0.5, -- Seconds until it opens.
+	-- What happens when somebody steps on it.
+	pressed = event(),
+}
+
+function Button:open() end
+
+return Button
+";
+
+/// Fields for an object and an event, and what the event calls.
+fn fields(robot: &mut Robot, folder: &Path) -> Done {
+    let ball = find_by_name(&robot.workspace().document, "Ball").ok_or("no ball")?;
+    let door = find_by_name(&robot.workspace().document, "Box").ok_or("no box")?;
+    robot.workspace().document.edit(ball, |node| {
+        node.name = "Button".into();
+        node.components.remove("Scripts");
+    });
+    let document = &mut robot.workspace().document;
+    document.edit(door, |node| node.name = "Door".into());
+    let script = robot
+        .workspace()
+        .new_script("button", Some(ball), ScriptLanguage::Lua);
+    let script = script.ok_or("no script")?;
+    robot.write(&script, PLATE)?;
+    let values = format!(
+        "[(file: {script:?}, values: {{\"door\": Object(\"Door\"), \"pressed\": Event([\
+         (object: \"Door\", function: \"object.play\", value: Some(Text(\"open\"))),\
+         (object: \"Sun\", function: \"object.visible\", value: Some(Bool(false)))])}})]"
+    );
+    robot.workspace().document.edit(ball, |node| {
+        let text = RawValue::from_boxed_ron(values.into()).expect("it is written well");
+        node.components.insert("Scripts".into(), text);
+    });
+    robot.workspace().select(ball, false);
+    robot.wait(5);
+    let field = robot.spot("field door")?;
+    robot.point(field);
+    robot.wait(60);
+    robot.save_picture(&folder.join("fields.png"))
+}
+
 fn scripting(robot: &mut Robot, folder: &Path) -> Done {
     robot.make(folder, &Recipe::new("Boxes", Kind::ThreeD, Game::Empty))?;
     let ball = find_by_name(&robot.workspace().document, "Ball").ok_or("no ball")?;
@@ -499,6 +545,7 @@ fn scripting(robot: &mut Robot, folder: &Path) -> Done {
     robot.workspace().select(ball, false);
     robot.wait(5);
     robot.save_picture(&folder.join("script.png"))?;
+    fields(robot, folder)?;
 
     for (language, picture) in [
         (ScriptLanguage::CSharp, "new-csharp.png"),

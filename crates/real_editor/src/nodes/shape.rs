@@ -70,7 +70,7 @@ pub fn field_width(socket: &Socket) -> f32 {
         Kind::Place => 156.0,
         Kind::Any => 104.0,
         Kind::Object => 96.0,
-        Kind::List | Kind::Table => 0.0,
+        Kind::List | Kind::Table | Kind::Event => 0.0,
     }
 }
 

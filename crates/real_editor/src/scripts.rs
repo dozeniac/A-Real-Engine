@@ -2,15 +2,14 @@
 
 use std::path::{Path, PathBuf};
 
-use egui::{Color32, DragValue, RichText, Ui};
+use egui::{Color32, Ui};
 use real_engine::prelude::{Assets, Shader};
 use real_runtime::{AssetKind, CSHARP_END, JAVASCRIPT_END, NODES_END, SCRIPT_END, TYPESCRIPT_END};
 use real_scene::RawValue;
-use real_script::{dotnet, Property, Script, ScriptFiles, Scripts};
+use real_script::{dotnet, Script, ScriptFiles, Scripts};
 
 use crate::document::Id;
 use crate::icons;
-use crate::inspector::readable;
 use crate::theme::*;
 use crate::widgets::{self, Tool};
 use crate::workspace::{file_label, Dialog, Workspace};
@@ -191,12 +190,13 @@ impl ScriptLanguage {
 }
 
 /// Scripts with these names would hide a class of the engine.
-const TAKEN: [&str; 18] = [
+const TAKEN: [&str; 19] = [
     "Audio",
     "Camera",
     "Data",
     "Engine",
     "Entity",
+    "Event",
     "Input",
     "Material",
     "Particles",
@@ -604,15 +604,8 @@ impl Workspace {
                     });
                 });
             });
-            match real_script::properties(&mut self.live.app.world, &script.file) {
-                Ok(settings) => {
-                    crate::inspector::grid(ui, &format!("script {id} {index}"), |ui| {
-                        for (name, usual) in &settings {
-                            setting(ui, script, name, usual);
-                            ui.end_row();
-                        }
-                    });
-                }
+            match real_script::offer(&mut self.live.app.world, &script.file) {
+                Ok(offer) => self.script_fields(ui, id, script, &offer.fields),
                 Err(problem) => {
                     ui.colored_label(ui.visuals().error_fg_color, problem);
                 }
@@ -626,59 +619,5 @@ impl Workspace {
             self.set_scripts(id, &scripts);
         }
         self.script_menu(ui, id);
-    }
-}
-
-/// One setting. Only values that differ from the script's own are stored, so
-/// changing the script still reaches all other objects.
-fn setting(ui: &mut Ui, script: &mut Script, name: &str, usual: &Property) {
-    let own = script.values.get(name).filter(|own| {
-        // The script may offer something else under this name by now.
-        std::mem::discriminant(*own) == std::mem::discriminant(usual)
-    });
-    let mut value = own.unwrap_or(usual).clone();
-    let label = RichText::new(readable(name));
-    crate::inspector::name(
-        ui,
-        match own {
-            Some(_) => label.color(BLUE),
-            None => label,
-        },
-    );
-    ui.horizontal(|ui| {
-        match &mut value {
-            Property::Bool(value) => {
-                widgets::check(ui, value);
-            }
-            Property::Number(value) => {
-                crate::inspector::number(ui, DragValue::new(value).speed(0.05).max_decimals(3));
-            }
-            Property::Text(value) => {
-                ui.add(egui::TextEdit::singleline(value).desired_width(150.0));
-            }
-            Property::Vector(value) => {
-                let parts = value.as_mut();
-                let count = parts.len();
-                for (index, part) in parts.iter_mut().enumerate() {
-                    let field = DragValue::new(part).speed(0.05).max_decimals(3);
-                    crate::inspector::axis_field(ui, index, count, field);
-                }
-            }
-        }
-        let reset = own.is_some()
-            && ui
-                .small_button(icons::ARROW_COUNTER_CLOCKWISE)
-                .on_hover_text("Use the value from the script")
-                .clicked();
-        if reset {
-            value = usual.clone();
-        }
-    });
-    if value == *usual {
-        if own.is_some() {
-            script.values.remove(name);
-        }
-    } else if own != Some(&value) {
-        script.values.insert(name.into(), value);
     }
 }

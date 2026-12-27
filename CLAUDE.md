@@ -112,6 +112,7 @@ cargo fmt --check
   The letters of Glyph Mine: `cargo run -p real_demos --example letter_pictures -- <photos>`, `python
   games/tools/glyph_mine/sheet.py <photos>`, then `build.py`. Both are also in two pictures of the front page:
   `python website/tools/made.py <photos>`.
+- Fields of scripts, for objects and events, set with the mouse and played: `cargo run -p real_editor -- --shot <folder> fields`.
 - Scripts made of nodes: `cargo run -p real_editor -- --shot <folder> nodes` shows the Nodes tab in all
   states and sizes, `nodes game` makes a small game with the mouse only and plays it, and `nodes export`
   exports it and two presets for Windows and browsers (needs `web\build.ps1 -Player`). How an AI

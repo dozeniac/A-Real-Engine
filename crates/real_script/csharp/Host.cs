@@ -252,12 +252,32 @@ public sealed partial class Host
     {
         var self = (Script)New(TypeOf(state.File));
         self.Entity = state.Entity;
-        if (state.Values.Kind == Data.Kinds.Map)
-            foreach (var (name, value) in state.Values.Map)
-                // Left out if the script does not offer it any more.
-                if (Settings(self.GetType()).FirstOrDefault(field => field.Name == name) is { } setting)
-                    setting.SetValue(self, value.To(setting.FieldType));
+        var given = state.Values.Kind == Data.Kinds.Map ? state.Values.Map : [];
+        foreach (var setting in Settings(self.GetType()))
+        {
+            // What the script does not offer any more is left out.
+            if (given.TryGetValue(setting.Name, out var value) && IsFor(value, setting.FieldType))
+                setting.SetValue(self, Given(value, setting.FieldType));
+            else if (setting.FieldType == typeof(Event) && setting.GetValue(self) == null)
+                setting.SetValue(self, new Event());
+        }
         return self;
+    }
+
+    /// <summary>Whether the field still has the kind that the value was chosen for.</summary>
+    static bool IsFor(Data value, Type type) => type == typeof(Event)
+        ? value.Kind == Data.Kinds.List
+        : value.Kind != Data.Kinds.List && (value.Kind != Data.Kinds.Entity || type == typeof(Entity));
+
+    /// <summary>A value from the inspector as the script gets it.</summary>
+    static object Given(Data value, Type type)
+    {
+        if (type == typeof(Event))
+            return new Event(value);
+        // No object is told as false.
+        if (type == typeof(Entity))
+            return value.Kind == Data.Kinds.Entity ? value.Entity : null;
+        return value.To(type);
     }
 
     /// <summary>A new object of a type of the game. Its constructor may be private.</summary>
@@ -342,7 +362,8 @@ public sealed partial class Host
     static IEnumerable<FieldInfo> Settings(Type type) =>
         type.GetFields(BindingFlags.Public | BindingFlags.Instance).Where(field =>
             !field.IsInitOnly && (field.FieldType.IsPrimitive && field.FieldType != typeof(char)
-                || field.FieldType == typeof(string) || field.FieldType == typeof(Vector)));
+                || field.FieldType == typeof(string) || field.FieldType == typeof(Vector)
+                || field.FieldType == typeof(Entity) || field.FieldType == typeof(Event)));
 
     object FreshOf(Type type) => fresh.TryGetValue(type, out var script) ? script : fresh[type] = New(type);
 
@@ -350,12 +371,22 @@ public sealed partial class Host
     {
         var type = TypeOf(file);
         var script = FreshOf(type);
-        var list = Settings(type).Select(field => (Data)new Dictionary<string, Data>
+        var list = Settings(type).Select(field =>
         {
-            ["name"] = field.Name,
-            ["value"] = Data.Of(field.GetValue(script) ?? ""),
-        });
-        return list.ToList();
+            var item = new Dictionary<string, Data> { ["name"] = field.Name };
+            if (field.FieldType == typeof(Entity))
+                item["kind"] = "object";
+            else if (field.FieldType == typeof(Event))
+                item["kind"] = "event";
+            else
+                item["value"] = Data.Of(field.GetValue(script) ?? "");
+            return (Data)item;
+        }).ToList();
+        for (var part = type; part != null && part != typeof(Script); part = part.BaseType)
+            foreach (var method in part.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+                if (!method.IsSpecialName && !method.IsGenericMethod && method.GetBaseDefinition().DeclaringType != typeof(object))
+                    list.Add(new Dictionary<string, Data> { ["name"] = method.Name, ["kind"] = "function" });
+        return list;
     }
 
     // ---------------------------------------------------------------- reloading
@@ -405,7 +436,7 @@ public sealed partial class Host
                 {
                     // What nobody changed gets the new version's value.
                     if (given.TryGetValue(field.Name, out var own) && Settings(old.GetType()).Contains(field))
-                        return !Equals(own.To(field.FieldType), value);
+                        return field.FieldType != typeof(Event) && !(IsFor(own, field.FieldType) && Equals(Given(own, field.FieldType), value));
                     return !Equals(field.GetValue(usual), value);
                 });
                 if (state.Started)

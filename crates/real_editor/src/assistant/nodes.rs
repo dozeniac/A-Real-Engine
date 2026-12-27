@@ -5,9 +5,9 @@ use std::fmt::Write;
 use std::sync::Arc;
 
 use real_script::nodes::{
-    definitions, mistakes, to_text, usual_of, Catalogue, Definition, Frame, Function, Graph, Input,
-    Kind, Names, Node, NodeId, Socket, TextLanguage, Usual, Variable, EXAMPLE, HOW_TO, NODES_END,
-    THEN,
+    definitions, mistakes, shown_of, to_text, usual_of, Catalogue, Definition, Frame, Function,
+    Graph, Input, Kind, Names, Node, NodeId, Socket, TextLanguage, Usual, Variable, EXAMPLE,
+    HOW_TO, NODES_END, THEN,
 };
 use real_script::ScriptFiles;
 use serde_json::{Map, Value};
@@ -341,7 +341,10 @@ fn change_variables(graph: &mut Graph, arguments: &Value) -> Result<(), String> 
             variable.usual = input.property();
         }
         if let Some(shown) = one.get("shown").and_then(Value::as_bool) {
-            variable.shown = shown && usual_of(variable.kind).is_some();
+            variable.shown = shown && shown_of(variable.kind).is_some();
+        }
+        if let Some(about) = text(one, "about") {
+            variable.about = about.into();
         }
         if let Some(new) = text(one, "rename") {
             graph.rename(name, new, false);

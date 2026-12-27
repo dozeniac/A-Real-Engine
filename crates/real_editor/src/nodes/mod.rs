@@ -67,6 +67,7 @@ pub fn color_of(kind: Kind) -> Color32 {
         Kind::Object => BLUE,
         Kind::List => PURPLE,
         Kind::Table => CYAN,
+        Kind::Event => ERROR,
         Kind::Any => GRAY,
     }
 }
@@ -80,6 +81,7 @@ pub fn icon_of_kind(kind: Kind) -> &'static str {
         Kind::Object => icons::CUBE,
         Kind::List => icons::LIST_BULLETS,
         Kind::Table => icons::TABLE,
+        Kind::Event => icons::LIGHTNING,
         Kind::Any => icons::ASTERISK,
     }
 }

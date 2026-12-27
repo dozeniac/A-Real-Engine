@@ -1526,7 +1526,7 @@ impl Workspace {
         let mut names: Vec<&String> = node.components.keys().collect();
         names.retain(|name| *name != real_scene::OFF);
         names.sort_by_key(|name| {
-            let first = ["Transform", "UiElement", "Scripts"];
+            let first = ["Transform", "UiElement", "Scripts", "Events"];
             let place = first.iter().position(|first| first == name);
             (place.unwrap_or(first.len()), *name)
         });
@@ -1594,6 +1594,10 @@ impl Workspace {
         ui.spacing_mut().item_spacing.y = 5.0;
         if name == "Scripts" {
             self.script_inspector(ui, id, text);
+            return;
+        }
+        if name == "Events" {
+            self.events_inspector(ui, id, text);
             return;
         }
         if name == "ShaderValues" {

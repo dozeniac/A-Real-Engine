@@ -37,7 +37,51 @@ return Player
 - `self.entity` is the object in the scene.
 - Numbers, text, true/false and `vec(x, y, z)` in the table at the top appear in
   the inspector. Names that start with `_` do not.
+- A comment behind such a field, or right above it, is its tooltip there.
+- Other objects and events can be fields too, see [below](#objects-and-events-in-the-inspector).
 - Saving the file changes the running game at once. Objects keep their values.
+
+## Objects and events in the inspector
+
+A field can hold another object, and a list of what shall happen. Both are chosen in the
+inspector, so the same script does something else on every object:
+
+```lua
+local Button = {
+	-- Which door it opens. This comment is the tooltip.
+	door = object(),
+	player = object("Player"), -- that one, unless another one is chosen
+	-- What happens when somebody steps on it.
+	pressed = event(),
+}
+
+function Button:on_touch(other)
+	if other == self.player and self.door then
+		self.door:send("open")
+		self.pressed:fire()
+	end
+end
+
+return Button
+```
+
+![The inspector with a field for a door and an event that calls two things](../website/img/docs/fields.webp "The fields of such a script. Stepping on it opens the door and turns the sun off.")
+
+- **An object**: click the field to choose one, or drag one from the list of objects into it.
+  The script finds the object in `self.door`, or `nil` if there is none.
+- The scene file keeps the object's name, such as `Door` or `House/Door`. The nearest one of
+  that name counts, so the copies of a prefab each find their own parts. When you give an
+  object another name in the editor, the fields that lead to it change as well.
+- **An event**: `+` adds something to call: an object, one of its functions, and what the
+  function gets. That can be a function of a script in any language, or something the engine
+  does itself, such as **Play**, or setting **Visible**.
+- `self.pressed:fire()` calls everything in the list. What stands in the brackets, as in
+  `fire(5)`, reaches each function that has no value of its own in the inspector.
+
+**Without any script**, the component **Events** does the same for what happens to an object:
+when it is pressed or touched, when it arrives, when a slider moves and more. So a button of
+the interface can open a door with a few clicks: **Add component**, **Events**, **Add event**,
+**When pressed**.
 
 ## When functions are called
 

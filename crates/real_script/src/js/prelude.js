@@ -178,9 +178,9 @@ class Entity {
   /** Calls a function in all scripts of an object that have it. */
   send(name, ...values) {
     for (const state of scriptsOf(this)) {
-      if (state.self && !state.failed && typeof state.self[name] === "function") {
-        guarded(state, state.self[name], ...values);
-      }
+      if (!state.self || state.failed) continue;
+      const run = state.self[name] ?? state.self[camel(name)];
+      if (typeof run === "function") guarded(state, run, ...values);
     }
     // Scripts in other languages hear it a moment later.
     ask(ops.send, [this, name, ...values]);
@@ -847,6 +847,49 @@ function classOf(file) {
   return made;
 }
 
+/** A field for another object, until the script gets the object itself. */
+class Slot {
+  constructor(name) {
+    if (name !== undefined && name !== null && typeof name !== "string") {
+      throw new ScriptError(`object needs the name of an object, or nothing, not ${kindOf(name)}`);
+    }
+    this.name = name ?? null;
+  }
+}
+
+/** What should happen, chosen in the inspector. The script says when. */
+class Event {
+  constructor(calls = []) {
+    Object.defineProperty(this, "calls", { value: calls });
+  }
+  fire(...values) {
+    for (const { object, function: name, has_value: isFixed, value } of this.calls) {
+      if (object?.exists) object.send(name, ...(isFixed ? [value] : values));
+    }
+  }
+}
+known.object = (name) => new Slot(name);
+known.event = () => new Event();
+
+/** A value from the inspector as the script gets it in this field. */
+function given(before, value) {
+  if (before instanceof Event) return new Event(Array.isArray(value) ? value : []);
+  if (value === false && (before instanceof Slot || typeof before !== "boolean")) return null;
+  return value instanceof Vector ? value.copy() : value;
+}
+
+/** Lists are for events. A field that is none any more cannot use them. */
+const isUsable = (before, value) => before instanceof Event || !Array.isArray(value);
+
+/** Puts objects into the fields that nobody chose one for. */
+function fillSlots(state) {
+  for (const [name, value] of Object.entries(state.self)) {
+    if (value instanceof Slot) {
+      state.self[name] = value.name === null ? null : ask(ops.link, [state.entity, value.name]);
+    }
+  }
+}
+
 const isSimple = (value) =>
   typeof value === "number" || typeof value === "boolean" || typeof value === "string" || value instanceof Vector;
 
@@ -875,8 +918,10 @@ function setUp(state, self) {
 
 function applyValues(state) {
   for (const [name, value] of Object.entries(state.values ?? {})) {
-    state.self[name] = value instanceof Vector ? value.copy() : value;
+    const before = state.self[name];
+    if (isUsable(before, value)) state.self[name] = given(before, value);
   }
+  fillSlots(state);
 }
 
 function make(state, type) {
@@ -935,10 +980,12 @@ function renew(state, type) {
 function applyChangedValues(state, kept) {
   const had = new Map(kept);
   for (const [name, value] of Object.entries(state.values ?? {})) {
-    if (!had.has(name) || isSame(had.get(name), value)) {
-      state.self[name] = value instanceof Vector ? value.copy() : value;
+    const before = state.self[name];
+    if ((!had.has(name) || isSame(had.get(name), value)) && isUsable(before, value)) {
+      state.self[name] = given(before, value);
     }
   }
+  fillSlots(state);
 }
 
 /** The scripts of an object. Created now if the object is new. */
@@ -1093,8 +1140,19 @@ return {
     if (!type || broken.has(file)) return null;
     try {
       const self = new type();
-      const shown = Object.entries(self).filter(([name, value]) => name[0] !== "_" && isSimple(value));
-      return sent(shown.map(([name, value]) => ({ name, value })));
+      const shown = [];
+      for (const [name, value] of Object.entries(self)) {
+        if (name[0] === "_") continue;
+        if (isSimple(value)) shown.push({ name, value });
+        else if (value instanceof Slot) shown.push({ name, kind: "object", value: value.name });
+        else if (value instanceof Event) shown.push({ name, kind: "event" });
+      }
+      for (let part = type.prototype; part && part !== Script.prototype; part = Object.getPrototypeOf(part)) {
+        for (const [name, { value }] of Object.entries(Object.getOwnPropertyDescriptors(part))) {
+          if (typeof value === "function") shown.push({ name, kind: "function" });
+        }
+      }
+      return sent(shown);
     } catch (problem) {
       call(ops.report, [file, describe(problem)]);
       return null;

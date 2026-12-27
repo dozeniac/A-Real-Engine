@@ -26,6 +26,7 @@ mod csharp;
 mod data;
 #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 pub mod dotnet;
+mod fields;
 mod js;
 mod lua;
 pub mod nodes;
@@ -43,86 +44,33 @@ pub use crate::api::{Item, Kind, ScriptApi};
 pub use crate::component::merge;
 pub use crate::core::{camera_ray, from_degrees, is_two_d, key_named, world_matrix};
 pub use crate::data::{map, Args, Data, Options};
+pub use crate::fields::{
+    engine_functions, links, Call, EngineFunction, Events, Field, Offer, Property, MOMENTS,
+};
+use crate::fields::{offer_from, Offered};
 pub use crate::js::{signatures, type_definitions, without_types, PageFonts};
 pub use crate::saves::Saves;
 
-/// A setting that a script offers in the editor.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub enum Property {
-    Bool(bool),
-    Number(f64),
-    Text(String),
-    Vector(Vec3),
-}
-
-impl From<Property> for Data {
-    fn from(property: Property) -> Self {
-        match property {
-            Property::Bool(value) => Self::Bool(value),
-            Property::Number(value) => Self::Number(value),
-            Property::Text(value) => Self::Text(value),
-            Property::Vector(value) => Self::Vector(value),
-        }
-    }
-}
-
-type Settings = Result<Vec<(String, Property)>, String>;
-
-/// Turns what a language answered into settings. They come in the order in
-/// which the file mentions them, because Lua tables have none.
-fn settings_from(world: &World, file: &str, answer: Data) -> Vec<(String, Property)> {
-    let Data::List(list) = answer else {
-        // An empty table: nothing to change.
-        return Vec::new();
-    };
-    let property = |data| {
-        let Data::Map(mut fields) = data else {
-            return None;
-        };
-        let value = match fields.remove("value")? {
-            Data::Bool(value) => Property::Bool(value),
-            Data::Number(value) => Property::Number(value),
-            Data::Text(value) => Property::Text(value),
-            Data::Vector(value) => Property::Vector(value),
-            _ => return None,
-        };
-        match fields.remove("name")? {
-            Data::Text(name) => Some((name, value)),
-            _ => None,
-        }
-    };
-    let files = &world.resource::<ScriptFiles>().files;
-    let source = files.get(file).map_or("", |file| &*file.text);
-    let mut settings: Vec<_> = list.into_iter().filter_map(property).collect();
-    let words: Vec<&str> = source
-        .split(|c: char| !c.is_alphanumeric() && c != '_')
-        .collect();
-    settings.sort_by_cached_key(|(name, _)| {
-        // "drops.coins" is a field inside of another one.
-        let place = |part: Option<&str>| {
-            let place = words.iter().position(|word| Some(*word) == part);
-            place.unwrap_or(usize::MAX)
-        };
-        let mut parts = name.split('.');
-        (place(parts.next()), place(parts.next_back()), name.clone())
-    });
-    settings
-}
-
-/// The settings that a script offers, with their usual values. For editors.
-pub fn properties(world: &mut World, file: &str) -> Settings {
+/// What a script offers in the inspector and to events.
+pub fn offer(world: &mut World, file: &str) -> Result<Offer, String> {
     if !world.resource::<ScriptFiles>().files.contains_key(file) {
         return Err("This file does not exist.".into());
     }
-    let settings = match Language::of(file) {
-        Language::Lua => lua::properties(world, file),
-        Language::CSharp => csharp::properties(world, file),
-        Language::JavaScript => js::properties(world, file),
-        Language::Nodes => nodes::properties(world, file),
+    let offered = match Language::of(file) {
+        Language::Lua => lua::offer(world, file),
+        Language::CSharp => csharp::offer(world, file),
+        Language::JavaScript => js::offer(world, file),
+        Language::Nodes => nodes::offer(world, file),
     };
     // A script could have asked for something while it was loaded.
     *world.resource_mut::<core::Later>() = core::Later::default();
-    settings
+    offered
+}
+
+/// Only the names of the fields and their usual values.
+pub fn properties(world: &mut World, file: &str) -> Result<Vec<(String, Property)>, String> {
+    let fields = offer(world, file)?.fields.into_iter();
+    Ok(fields.map(|field| (field.name, field.usual)).collect())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -170,17 +118,25 @@ pub fn is_nodes(file: &str) -> bool {
 }
 
 /// The scripts of an object in one language, as scripts are told about them.
-fn describe(scripts: &Scripts, language: Language) -> Data {
-    let wanted = |script: &&Script| script.enabled && Language::of(&script.file) == language;
-    let describe = |script: &Script| {
-        let values = script.values.clone().into_iter();
-        let values = values.map(|(name, value)| (name, value.into()));
-        map([
-            ("file", script.file.clone().into()),
-            ("values", Data::Map(values.collect())),
-        ])
+/// Nil if it has none at all.
+fn describe(world: &mut World, object: Entity, language: Language) -> Data {
+    let Some(scripts) = world.get::<Scripts>(object).cloned() else {
+        return Data::Nil;
     };
-    Data::List(scripts.0.iter().filter(wanted).map(describe).collect())
+    let wanted = |script: &Script| script.enabled && Language::of(&script.file) == language;
+    let scripts = scripts.0.into_iter().filter(wanted).map(|script| {
+        let values = script.values.iter().map(|(name, value)| {
+            let data = match value {
+                // Unlike nil, this can be told apart from a field that is not set.
+                Property::Object(link) if link.is_empty() => Data::Bool(false),
+                value => value.data(world, object, name),
+            };
+            (name.clone(), data)
+        });
+        let values = Data::Map(values.collect());
+        map([("file", script.file.into()), ("values", values)])
+    });
+    Data::List(scripts.collect())
 }
 
 /// Which objects are not active, so that their scripts do nothing. `None` if
@@ -228,13 +184,19 @@ impl Letter {
 
 /// Tells the scripts of an object in all other languages. Names have the form
 /// `on_touch`, which each language turns into its own.
-fn post(world: &mut World, from: Language, target: Entity, name: &str, arguments: &[Data]) {
+///
+/// Names such as `object.visible` are what the engine itself does with objects.
+fn post(world: &mut World, from: Option<Language>, target: Entity, name: &str, arguments: &[Data]) {
+    let name = snake_case(name);
+    if fields::run_own(world, target, &name, arguments) {
+        return;
+    }
     for to in Language::ALL {
-        if to != from {
+        if Some(to) != from {
             let letter = Letter {
                 to,
                 target,
-                name: snake_case(name),
+                name: name.clone(),
                 arguments: arguments.to_vec(),
             };
             letter.post(world);
@@ -386,7 +348,8 @@ pub fn plugin(app: &mut App) {
         .insert_resource(csharp::Slot::default());
     app.world
         .resource_mut::<Registry>()
-        .register::<Scripts>("Scripts");
+        .register::<Scripts>("Scripts")
+        .register::<Events>("Events");
     app.add_systems(Stage::FixedUpdate, fixed_update.in_set(RunScripts))
         .add_systems(Stage::Update, update.in_set(RunScripts));
 }
@@ -399,6 +362,7 @@ fn fixed_update(world: &mut World) {
 fn update(world: &mut World) {
     let delta = world.resource::<Time>().delta;
     let events = std::mem::take(&mut world.resource_mut::<ScriptEvents>().0);
+    fields::react(world, &events);
     run(world, "update", delta, &events);
 }
 

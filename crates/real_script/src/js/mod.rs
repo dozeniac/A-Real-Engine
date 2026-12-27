@@ -36,8 +36,8 @@ use self::three::{Numbers, Shown};
 use crate::api::{Item, Kind, ScriptApi};
 use crate::data::{map, Data};
 use crate::{
-    describe, new_resting, post, settings_from, Language, Letters, ScriptEvent, ScriptFiles,
-    Scripts, Settings,
+    describe, links, new_resting, offer_from, post, Language, Letters, Offered, ScriptEvent,
+    ScriptFiles, Scripts,
 };
 
 pub(crate) use self::types::{camel_case, type_of};
@@ -94,6 +94,7 @@ const LOG: i32 = -5;
 const SEND: i32 = -6;
 const THREE: i32 = -7;
 const CANVAS: i32 = -8;
+const LINK: i32 = -9;
 
 /// What JavaScript is told once, before any script runs: the functions of the
 /// engine, and the numbers of the internal ones.
@@ -116,6 +117,7 @@ fn introduction(items: &[Item]) -> [Data; 2] {
         ("send", SEND),
         ("three", THREE),
         ("canvas", CANVAS),
+        ("link", LINK),
     ];
     [
         Data::List(items.collect()),
@@ -243,11 +245,10 @@ impl Lent<'_> {
                     .map_err(|(line, problem)| format!("{file}:{line}: {problem}"));
             }
             (SCRIPTS, [Data::Entity(entity), ..]) => {
-                let Some(scripts) = self.world.get::<Scripts>(*entity) else {
-                    return Ok(Data::Nil);
-                };
-                self.known.insert(*entity);
-                return Ok(describe(scripts, Language::JavaScript));
+                if self.world.get::<Scripts>(*entity).is_some() {
+                    self.known.insert(*entity);
+                }
+                return Ok(describe(self.world, *entity, Language::JavaScript));
             }
             (REPORT, _) => {
                 let (file, problem) = (text(0), text(1));
@@ -263,9 +264,18 @@ impl Lent<'_> {
                 }
             }
             (LOG, _) => show(text(0), text(1)),
+            (LINK, [Data::Entity(owner), Data::Text(link)]) => {
+                return Ok(links::in_world(self.world, *owner, link).into());
+            }
             (THREE, _) => return three::command(self.world, data),
             (SEND, [Data::Entity(target), Data::Text(name), arguments @ ..]) => {
-                post(self.world, Language::JavaScript, *target, name, arguments);
+                post(
+                    self.world,
+                    Some(Language::JavaScript),
+                    *target,
+                    name,
+                    arguments,
+                );
             }
             _ => {}
         }
@@ -321,7 +331,7 @@ struct Runtime {
     scripted: QueryState<Entity, With<Scripts>>,
     /// The version of [`ScriptFiles`] that is loaded.
     version: u64,
-    settings: BTreeMap<String, Settings>,
+    settings: BTreeMap<String, Offered>,
     /// Files for a three.js page are on their way, and making something of them
     /// can take longer than a frame.
     is_loading: bool,
@@ -481,13 +491,13 @@ impl Runtime {
         Ok(())
     }
 
-    fn settings_of(&mut self, world: &mut World, file: &str) -> Settings {
+    fn offer_of(&mut self, world: &mut World, file: &str) -> Offered {
         self.refresh(world)?;
         if let Some(settings) = self.settings.get(file) {
             return settings.clone();
         }
         let settings = match self.enter(world, "properties", &[file.into()]) {
-            Ok(answer @ Data::List(_)) => Ok(settings_from(world, file, answer)),
+            Ok(answer @ Data::List(_)) => Ok(offer_from(world, file, answer)),
             Ok(_) => Err("This script has a mistake, see the console.".to_string()),
             Err(problem) => {
                 log::error!("{file}: {problem}");
@@ -531,6 +541,6 @@ pub(crate) fn run(world: &mut World, method: &str, delta: f32, events: &[ScriptE
     }
 }
 
-pub(crate) fn properties(world: &mut World, file: &str) -> Settings {
-    with_runtime(world, |runtime, world| runtime.settings_of(world, file))
+pub(crate) fn offer(world: &mut World, file: &str) -> Offered {
+    with_runtime(world, |runtime, world| runtime.offer_of(world, file))
 }

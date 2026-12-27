@@ -652,6 +652,22 @@ Changes one object: its name, its parent, where it is, its components and script
 - `scale`: One number for all directions, or x, y, z.
 - `scripts`: Script files to add, such as scripts/player.lua.
 
+## script_describe
+
+Shows what scripts offer in the inspector: their fields with kinds, values and explanations (the comments at the fields), and the functions that events can call. Give an object to see its scripts and events with the values it has, or a script file.
+
+- `object`: An object of the scene: its number from scene_objects, or its name if only one object has it.
+- `script`: A script file of the project, such as scripts/door.lua, or just door.
+
+## script_set
+
+Changes fields of a script on one object, as in the inspector, and what happens on events. A field for an object takes the number or name of another object. A field for an event takes a list of calls, each with an object (itself if left out), a function of one of its scripts, or one of the engine such as object.play and object.visible, and a value (what the event brings if left out). `events` does the same without any script, for on_click, on_touch, on_leave, on_arrive, on_animation_end, on_change, on_toggle, on_choose, on_type, on_submit and on_close.
+
+- `events`: For example {"on_click": [{"object": "Door", "function": "open"}]}. An empty list removes one. To give an object as a value, write {"object": "Player"}.
+- `object`, needed: An object of the scene: its number from scene_objects, or its name if only one object has it.
+- `script`: Which script, if the object has several.
+- `values`: The fields to change, for example {"speed": 5, "target": "Player", "home": [0, 1, 0], "opened": [{"object": "Lamp", "function": "object.visible", "value": true}]}. null brings back what the script says, and for an object it means none.
+
 ## objects_delete
 
 Removes objects, and everything inside them.
@@ -1275,7 +1291,13 @@ What a node does is said below the list, and when the mouse is on its title.
 
 Press the plus next to **Variables** for something that the script shall remember, such as
 points. Drag its name into the graph to get or to change it. With **Show in the
-inspector** each object can have a value of its own, like the speed of a new script.
+inspector** each object can have a value of its own, like the speed of a new script. Write below it what the variable is for: that is its
+tooltip there.
+
+A variable of the kind **Object** then leads to another object, which you choose in the
+inspector. One of the kind **Event** is a list of what shall happen: the node **Fire** calls
+everything in it. More about both is in
+[scripting](https://arealengine.com/docs/scripting.md#objects-and-events-in-the-inspector).
 
 A **function** is a part that is used in several places. It can take values and give one
 back.
@@ -1435,7 +1457,51 @@ return Player
 - `self.entity` is the object in the scene.
 - Numbers, text, true/false and `vec(x, y, z)` in the table at the top appear in
   the inspector. Names that start with `_` do not.
+- A comment behind such a field, or right above it, is its tooltip there.
+- Other objects and events can be fields too, see [below](#objects-and-events-in-the-inspector).
 - Saving the file changes the running game at once. Objects keep their values.
+
+## Objects and events in the inspector
+
+A field can hold another object, and a list of what shall happen. Both are chosen in the
+inspector, so the same script does something else on every object:
+
+```lua
+local Button = {
+	-- Which door it opens. This comment is the tooltip.
+	door = object(),
+	player = object("Player"), -- that one, unless another one is chosen
+	-- What happens when somebody steps on it.
+	pressed = event(),
+}
+
+function Button:on_touch(other)
+	if other == self.player and self.door then
+		self.door:send("open")
+		self.pressed:fire()
+	end
+end
+
+return Button
+```
+
+![The inspector with a field for a door and an event that calls two things](https://arealengine.com/img/docs/fields.webp "The fields of such a script. Stepping on it opens the door and turns the sun off.")
+
+- **An object**: click the field to choose one, or drag one from the list of objects into it.
+  The script finds the object in `self.door`, or `nil` if there is none.
+- The scene file keeps the object's name, such as `Door` or `House/Door`. The nearest one of
+  that name counts, so the copies of a prefab each find their own parts. When you give an
+  object another name in the editor, the fields that lead to it change as well.
+- **An event**: `+` adds something to call: an object, one of its functions, and what the
+  function gets. That can be a function of a script in any language, or something the engine
+  does itself, such as **Play**, or setting **Visible**.
+- `self.pressed:fire()` calls everything in the list. What stands in the brackets, as in
+  `fire(5)`, reaches each function that has no value of its own in the inspector.
+
+**Without any script**, the component **Events** does the same for what happens to an object:
+when it is pressed or touched, when it arrives, when a slider moves and more. So a button of
+the interface can open a door with a few clicks: **Add component**, **Events**, **Add event**,
+**When pressed**.
 
 ## When functions are called
 
@@ -1737,7 +1803,14 @@ export default class Player extends Script {
 - `this.entity` is the object in the scene. It is there from `start` on, not yet
   in the fields at the top and in a constructor.
 - Fields with a number, text, true/false or `vec(x, y, z)` appear in the
-  inspector. Names that start with `_` or `#` do not.
+  inspector. Names that start with `_` or `#` do not. A comment behind the field or right
+  above it, also a `/** … */`, is its tooltip.
+- `door = object();` is a field for another object, which is chosen in the inspector. The
+  script finds that object in `this.door`, or `null`. With a name, as in `object("Player")`,
+  it is that one unless another one is chosen.
+- `pressed = event();` is a list of what shall happen, also chosen in the inspector.
+  `this.pressed.fire()` calls everything in it. More about both is in
+  [scripting](https://arealengine.com/docs/scripting.md#objects-and-events-in-the-inspector).
 - Everything of the engine is there without importing it.
 
 ## Names
@@ -2204,7 +2277,12 @@ public class Player : Script
   `BigEnemy`. Other files can hold whatever the scripts share.
 - `Entity` is the object in the scene.
 - Public fields with a number, text, true/false or a `Vector` appear in the
-  inspector.
+  inspector. A comment behind the field or right above it, also a `/// <summary>`, is its
+  tooltip.
+- `public Entity Door;` is a field for another object. It is `null` until one is chosen.
+- `public Event Pressed;` is a list of what shall happen, which is chosen in the inspector.
+  `Pressed.Fire()` calls everything in it, and needs no `new Event()`. More about both is in
+  [scripting](https://arealengine.com/docs/scripting.md#objects-and-events-in-the-inspector).
 - An object's place is set as a whole, or changed with `+=`.
   `Entity.Position.X = 5` is a mistake that the compiler finds.
 - A class of your own named like one of the engine's, such as `Camera`, hides

@@ -21,7 +21,7 @@ use serde_json::{json, Map, Value};
 use super::ron_text::{merge, unknown};
 use super::{
     animation, building, cleaning, generate, interface, library, light, melting, nodes, particles,
-    prefabs, sight, speed, sprites, terrain, textures, tiles, walking,
+    prefabs, scripts, sight, speed, sprites, terrain, textures, tiles, walking,
 };
 use super::{Outcome, State, View};
 use crate::console;
@@ -202,6 +202,23 @@ pub(super) const TOOLS: &[Tool] = &[
         about: "Changes one object: its name, its parent, where it is, its components and scripts. Only what is given changes.",
         input: r#""properties": {"object": OBJECT, SPEC}, "required": ["object"]"#,
         run: object_change,
+    },
+    Tool {
+        name: "script_describe",
+        about: "Shows what scripts offer in the inspector: their fields with kinds, values and explanations (the comments at the fields), and the functions that events can call. Give an object to see its scripts and events with the values it has, or a script file.",
+        input: r#""properties": {"object": OBJECT, "script": {"type": "string", "description": "A script file of the project, such as scripts/door.lua, or just door."}}"#,
+        run: scripts::describe,
+    },
+    Tool {
+        name: "script_set",
+        about: "Changes fields of a script on one object, as in the inspector, and what happens on events. A field for an object takes the number or name of another object. A field for an event takes a list of calls, each with an object (itself if left out), a function of one of its scripts, or one of the engine such as object.play and object.visible, and a value (what the event brings if left out). `events` does the same without any script, for on_click, on_touch, on_leave, on_arrive, on_animation_end, on_change, on_toggle, on_choose, on_type, on_submit and on_close.",
+        input: r#""properties": {
+            "object": OBJECT,
+            "script": {"type": "string", "description": "Which script, if the object has several."},
+            "values": {"type": "object", "description": "The fields to change, for example {\"speed\": 5, \"target\": \"Player\", \"home\": [0, 1, 0], \"opened\": [{\"object\": \"Lamp\", \"function\": \"object.visible\", \"value\": true}]}. null brings back what the script says, and for an object it means none."},
+            "events": {"type": "object", "description": "For example {\"on_click\": [{\"object\": \"Door\", \"function\": \"open\"}]}. An empty list removes one. To give an object as a value, write {\"object\": \"Player\"}."}
+        }, "required": ["object"]"#,
+        run: scripts::set,
     },
     Tool {
         name: "objects_delete",

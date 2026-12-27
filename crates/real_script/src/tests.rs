@@ -339,7 +339,7 @@ fn scripts_find_the_surface_of_water() {
 
 /// Computers without .NET skip the tests of C#.
 #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
-fn has_dotnet() -> bool {
+pub(crate) fn has_dotnet() -> bool {
     let found = dotnet::can_compile();
     if !found {
         eprintln!("skipped, because there is no .NET SDK");

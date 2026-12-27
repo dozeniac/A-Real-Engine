@@ -129,6 +129,7 @@ pub fn of_component(name: &str) -> (&'static str, Color32) {
         "AnimationPlayer" | "AnimationStates" => (PERSON_SIMPLE_RUN, PINK),
         "ParticleEmitter" => (SPARKLE, APRICOT),
         "Scripts" => (CODE, YELLOW),
+        "Events" => (LIGHTNING, APRICOT),
         "RigidBody" | "Velocity" | "ExternalForces" => (ATOM, GREEN),
         "Collider" | "MeshCollider" => (BOUNDING_BOX, GREEN),
         "CharacterController" => (PERSON_SIMPLE_WALK, GREEN),

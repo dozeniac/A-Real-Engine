@@ -22,10 +22,12 @@ pub enum Kind {
     Object,
     List,
     Table,
+    /// What should happen, chosen in the inspector.
+    Event,
 }
 
 impl Kind {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Number,
         Self::Text,
         Self::Flag,
@@ -33,6 +35,7 @@ impl Kind {
         Self::Object,
         Self::List,
         Self::Table,
+        Self::Event,
         Self::Any,
     ];
 
@@ -46,6 +49,7 @@ impl Kind {
             Self::Object => "object",
             Self::List => "list",
             Self::Table => "table",
+            Self::Event => "event",
         }
     }
 

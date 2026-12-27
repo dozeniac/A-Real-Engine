@@ -804,6 +804,15 @@ impl<'a> Writer<'a> {
                     (_, false) => format!("{place} += {value};"),
                 });
             }
+            Op::Fire => {
+                let place = self.variable(&node.of);
+                let dot = if self.is_lua { ':' } else { '.' };
+                let value = match node.inputs.is_empty() {
+                    true => String::new(),
+                    false => without_brackets(self.input(id, 0)),
+                };
+                self.line(format!("{place}{dot}fire({value}){stop}"));
+            }
             Op::Call => {
                 let name = self.fields.get(&(true, node.of.clone())).cloned();
                 let name = name.unwrap_or_default();
@@ -1232,12 +1241,14 @@ impl<'a> Writer<'a> {
             let value = match (variable.usual_now(), variable.kind) {
                 (Some(_), _) if !variable.shown => continue,
                 (Some(value), _) => self.literal(&Input::of_property(&value)),
+                (None, Kind::Object) if variable.shown => "object()".into(),
+                (None, Kind::Event) => "event()".into(),
                 (None, Kind::List) if !self.is_lua => "[]".into(),
                 (None, Kind::List | Kind::Table) => "{}".into(),
                 (None, _) if self.is_lua => continue,
                 (None, _) => "null".into(),
             };
-            fields.push((name, value));
+            fields.push((name, value, &variable.about));
         }
         let body = self.lines.join("\n");
         let helpers = helpers_for(&body, self.is_lua);
@@ -1255,7 +1266,10 @@ impl<'a> Writer<'a> {
                 true => writeln!(text, "local {class} = {{}}\n").expect(FINE),
                 false => {
                     writeln!(text, "local {class} = {{").expect(FINE);
-                    for (name, value) in fields {
+                    for (name, value, about) in fields {
+                        if !about.is_empty() {
+                            writeln!(text, "    -- {about}").expect(FINE);
+                        }
                         writeln!(text, "    {name} = {value},").expect(FINE);
                     }
                     text.push_str("}\n\n");
@@ -1267,7 +1281,10 @@ impl<'a> Writer<'a> {
             writeln!(text, "return {class}").expect(FINE);
         } else {
             writeln!(text, "export default class {class} extends Script {{").expect(FINE);
-            for (name, value) in &fields {
+            for (name, value, about) in &fields {
+                if !about.is_empty() {
+                    writeln!(text, "    /** {about} */").expect(FINE);
+                }
                 writeln!(text, "    {name} = {value};").expect(FINE);
             }
             if !fields.is_empty() && !body.is_empty() {

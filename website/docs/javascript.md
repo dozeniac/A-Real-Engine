@@ -40,7 +40,14 @@ export default class Player extends Script {
 - `this.entity` is the object in the scene. It is there from `start` on, not yet
   in the fields at the top and in a constructor.
 - Fields with a number, text, true/false or `vec(x, y, z)` appear in the
-  inspector. Names that start with `_` or `#` do not.
+  inspector. Names that start with `_` or `#` do not. A comment behind the field or right
+  above it, also a `/** … */`, is its tooltip.
+- `door = object();` is a field for another object, which is chosen in the inspector. The
+  script finds that object in `this.door`, or `null`. With a name, as in `object("Player")`,
+  it is that one unless another one is chosen.
+- `pressed = event();` is a list of what shall happen, also chosen in the inspector.
+  `this.pressed.fire()` calls everything in it. More about both is in
+  [scripting](scripting.md#objects-and-events-in-the-inspector).
 - Everything of the engine is there without importing it.
 
 ## Names

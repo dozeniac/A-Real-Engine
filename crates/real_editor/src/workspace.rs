@@ -508,6 +508,7 @@ impl Workspace {
         if self.document.is_same(&self.committed) {
             return;
         }
+        crate::fields::follow(&self.committed, &mut self.document);
         let before = std::mem::replace(&mut self.committed, self.document.clone());
         self.undo.push(before);
         if self.undo.len() > UNDO_STEPS {

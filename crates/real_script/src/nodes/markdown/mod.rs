@@ -77,7 +77,7 @@ const SIGNS: [&str; 13] = [
 /// How such a file is written, for an assistant that has never seen one.
 pub const HOW_TO: &str = r##"# Rules
 
-- `## Variables` lists what the script remembers for each object, as `- name: kind = first value`. Kinds: number, text, yes or no, place, object, list, table, anything. End it with `, shown` to show it in the inspector.
+- `## Variables` lists what the script remembers for each object, as `- name: kind = first value`. Kinds: number, text, yes or no, place, object, list, table, event, anything. End it with `, shown` to show it in the inspector, or with `, shown: "What it is for"` to give it a tooltip there as well. An event is a list of calls that is chosen in the inspector, and `fire its name` calls them.
 - `## Functions` lists parts that are used in several places, as `- name(by: number): number`. The kind at the end is what it gives back and can be left out.
 - Every other `## Heading` is a title for the steps below it. `## Steps` has none.
 - A bullet at the margin says when something begins, such as `on start`, `on frame`, `on touch`, `on key(key: "space")` or `function name`.

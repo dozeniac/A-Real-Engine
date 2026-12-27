@@ -6,10 +6,10 @@ use std::sync::Arc;
 use super::parse::{Argument, Formula, Line, Name, Parser};
 use super::{behind, Section, COLORS, FUNCTIONS, STEPS, USUAL_COLOR, VARIABLES};
 use crate::nodes::catalogue::{
-    is_about_function, is_about_variable, Catalogue, Definition, Usual, CALL, CHANGE, FUNCTION,
-    GET, GIVE_BACK, SET,
+    is_about_function, is_about_variable, Catalogue, Definition, Usual, CALL, CHANGE, FIRE,
+    FUNCTION, GET, GIVE_BACK, SET,
 };
-use crate::nodes::graph::{usual_of, Function, Graph, Input, Node, NodeId, Variable, THEN};
+use crate::nodes::graph::{shown_of, Function, Graph, Input, Node, NodeId, Variable, THEN};
 use crate::nodes::kind::{Kind, Names};
 
 /// Something in the text that has to be corrected.
@@ -376,6 +376,12 @@ impl Reader<'_> {
         self.line = item.line;
         let mut text = clean(&item.text);
         let mut shown = false;
+        let mut about = String::new();
+        // `, shown: "What it is for"` has the tooltip.
+        if let Some((before, words)) = text.split_once("shown: \"") {
+            about = words.trim_end().trim_end_matches('"').into();
+            text = format!("{before}shown");
+        }
         for end in ["(shown)", ", shown", "shown"] {
             let is_there = text.to_lowercase().ends_with(end) && text.contains([':', '=']);
             if is_there && !shown {
@@ -433,7 +439,8 @@ impl Reader<'_> {
         if let Some(first) = first {
             variable.usual = first.property();
         }
-        variable.shown = shown && usual_of(kind).is_some();
+        variable.shown = shown && shown_of(kind).is_some();
+        variable.about = about;
         self.made.graph.variables.push(variable);
     }
 
@@ -1089,7 +1096,7 @@ impl Reader<'_> {
             return Some(self.make(GIVE_BACK, &of));
         }
         if let Name::Plain(text) = name {
-            let abouts = ["give back from", GET, SET, CHANGE, CALL, FUNCTION];
+            let abouts = ["give back from", GET, SET, CHANGE, FIRE, CALL, FUNCTION];
             for about in abouts {
                 let of = text
                     .strip_prefix(about)

@@ -9,14 +9,14 @@ use real_engine::prelude::*;
 use super::builtin::{Event, Flow, Op};
 use super::catalogue::{Argument, Catalogue, Shape};
 use super::compile::{message_name, Program, Source, Step};
-use super::graph::{Graph, NodeId};
+use super::graph::{shown_of, Graph, NodeId};
 use super::kind::Kind;
 use super::{engine, math};
 use crate::core::key_named;
 use crate::data::Data;
 use crate::{
-    is_nodes, new_resting, post, Language, Letters, Property, ScriptApi, ScriptEvent, ScriptFiles,
-    Scripts, Settings,
+    is_nodes, new_resting, post, Field, Language, Letters, Offer, Offered, ScriptApi, ScriptEvent,
+    ScriptFiles, Scripts,
 };
 
 /// How much one run of a script may do. Only endless loops get here, after a
@@ -142,7 +142,7 @@ struct Thread {
 struct Instance {
     file: String,
     object: Entity,
-    settings: BTreeMap<String, Property>,
+    settings: BTreeMap<String, Data>,
     program: Arc<Program>,
     variables: Vec<Data>,
     shared: Vec<Data>,
@@ -163,11 +163,11 @@ impl Instance {
     fn new(
         file: String,
         object: Entity,
-        settings: BTreeMap<String, Property>,
+        settings: BTreeMap<String, Data>,
         program: Arc<Program>,
     ) -> Self {
         let first = |variable: &super::Variable| match settings.get(&variable.name) {
-            Some(value) if variable.shown => value.clone().into(),
+            Some(value) if variable.shown => value.clone(),
             _ => variable.first(),
         };
         Self {
@@ -363,7 +363,7 @@ impl Runtime {
 
     /// Takes over files that changed. One that cannot be read leaves the last
     /// version running.
-    fn refresh(&mut self, world: &World) {
+    fn refresh(&mut self, world: &mut World) {
         let files = world.resource::<ScriptFiles>();
         if files.version == self.version {
             return;
@@ -403,11 +403,11 @@ impl Runtime {
     }
 
     /// The scripts of an object. Created now if the object is new.
-    fn create(&mut self, world: &World, object: Entity) -> Vec<usize> {
+    fn create(&mut self, world: &mut World, object: Entity) -> Vec<usize> {
         if let Some(list) = self.by_object.get(&object) {
             return list.clone();
         }
-        let Some(scripts) = world.get::<Scripts>(object) else {
+        let Some(scripts) = world.get::<Scripts>(object).cloned() else {
             return Vec::new();
         };
         self.known.insert(object);
@@ -417,7 +417,11 @@ impl Runtime {
                 continue;
             }
             if let Some(program) = self.program(world, &script.file) {
-                let settings = script.values.clone();
+                let settings = script.values.iter().map(|(name, value)| {
+                    let data = value.data(world, object, name);
+                    (name.clone(), data)
+                });
+                let settings = settings.collect();
                 let instance = Instance::new(script.file.clone(), object, settings, program);
                 list.push(self.instances.len());
                 self.instances.push(Some(Box::new(instance)));
@@ -766,6 +770,34 @@ impl Runtime {
                 instance.variables[step.about] = Data::Number(now + by);
                 vec![Data::Number(now + by)]
             }
+            Op::Fire => {
+                let Data::List(calls) = instance.variables[step.about].clone() else {
+                    return Err(fail("the variable does not hold an event".into()));
+                };
+                let given = values.iter().filter(|value| **value != Data::Nil);
+                let given: Vec<Data> = given.cloned().collect();
+                for call in calls {
+                    let Data::Map(mut call) = call else {
+                        continue;
+                    };
+                    let mut part = |name: &str| call.remove(name).unwrap_or_default();
+                    let (Data::Entity(target), Data::Text(name)) =
+                        (part("object"), part("function"))
+                    else {
+                        continue;
+                    };
+                    let arguments = match part("has_value") {
+                        Data::Bool(true) => vec![part("value")],
+                        _ => given.clone(),
+                    };
+                    if world.get_entity(target).is_err() {
+                        continue;
+                    }
+                    self.tell(world, instance, target, &message_name(&name), &arguments)?;
+                    post(world, Some(Language::Nodes), target, &name, &arguments);
+                }
+                vec![]
+            }
             Op::GetOf => vec![self
                 .variable_of(world, Some(instance), values, None)
                 .map_err(fail)?],
@@ -783,7 +815,7 @@ impl Runtime {
                 let arguments = &arguments[..given.map_or(0, |last| last + 1)];
                 let name = message_name(name);
                 self.tell(world, instance, *target, &name, arguments)?;
-                post(world, Language::Nodes, *target, &name, arguments);
+                post(world, Some(Language::Nodes), *target, &name, arguments);
                 vec![]
             }
             Op::Api(run, arguments, shape) => {
@@ -829,7 +861,7 @@ impl Runtime {
     /// Reads or changes a variable of the first script that has it.
     fn variable_of(
         &mut self,
-        world: &World,
+        world: &mut World,
         current: Option<&mut Instance>,
         values: &[Data],
         new: Option<Data>,
@@ -1485,15 +1517,24 @@ pub(crate) fn run(world: &mut World, method: &str, delta: f32, events: &[ScriptE
     world.insert_resource(runtime);
 }
 
-pub(crate) fn properties(world: &World, file: &str) -> Settings {
+pub(crate) fn offer(world: &World, file: &str) -> Offered {
     let files = &world.resource::<ScriptFiles>().files;
     let text = files.get(file).map_or("", |file| &*file.text);
     let graph =
         Graph::read(text).map_err(|problem| format!("This file cannot be read: {problem}"))?;
     let shown = graph.variables.into_iter().filter(|one| one.shown);
-    Ok(shown
-        .filter_map(|variable| Some((variable.name, variable.usual?)))
-        .collect())
+    let fields = shown.filter_map(|variable| {
+        Some(Field {
+            usual: variable.usual.or(shown_of(variable.kind))?,
+            name: variable.name,
+            about: variable.about,
+        })
+    });
+    let functions = graph.functions.into_iter().map(|function| function.name);
+    Ok(Offer {
+        fields: fields.collect(),
+        functions: functions.collect(),
+    })
 }
 
 /// Why a script made of nodes had to stop on an object, if it did.

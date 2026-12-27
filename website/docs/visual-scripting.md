@@ -64,7 +64,13 @@ What a node does is said below the list, and when the mouse is on its title.
 
 Press the plus next to **Variables** for something that the script shall remember, such as
 points. Drag its name into the graph to get or to change it. With **Show in the
-inspector** each object can have a value of its own, like the speed of a new script.
+inspector** each object can have a value of its own, like the speed of a new script. Write below it what the variable is for: that is its
+tooltip there.
+
+A variable of the kind **Object** then leads to another object, which you choose in the
+inspector. One of the kind **Event** is a list of what shall happen: the node **Fire** calls
+everything in it. More about both is in
+[scripting](scripting.md#objects-and-events-in-the-inspector).
 
 A **function** is a part that is used in several places. It can take values and give one
 back.

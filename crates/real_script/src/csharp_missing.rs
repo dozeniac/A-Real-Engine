@@ -2,7 +2,7 @@
 
 use real_engine::prelude::*;
 
-use crate::{Language, Letters, ScriptEvent, Scripts, Settings};
+use crate::{Language, Letters, Offered, ScriptEvent, Scripts};
 
 const MISSING: &str = "C# scripts do not run in apps for phones yet, only Lua and JavaScript do";
 
@@ -23,6 +23,6 @@ pub(crate) fn run(world: &mut World, _method: &str, _delta: f32, _events: &[Scri
     }
 }
 
-pub(crate) fn properties(_world: &mut World, _file: &str) -> Settings {
+pub(crate) fn offer(_world: &mut World, _file: &str) -> Offered {
     Err(MISSING.into())
 }

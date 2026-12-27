@@ -8,9 +8,10 @@ use std::sync::Arc;
 use bevy_ecs::resource::Resource;
 
 use super::builtin::{self, Op};
-use super::graph::{Graph, Input, Node, THEN};
+use super::graph::{shown_of, Graph, Input, Node, THEN};
 use super::kind::{self, Kind, Names, Parameter, Type};
 use crate::api::{self, Item, ScriptApi};
+use crate::fields::Property;
 use crate::js;
 
 /// What a value socket has while nothing is typed in or connected.
@@ -158,6 +159,7 @@ pub struct Catalogue {
 pub const GET: &str = "get";
 pub const SET: &str = "set";
 pub const CHANGE: &str = "change";
+pub const FIRE: &str = "fire";
 pub const FUNCTION: &str = "function";
 pub const CALL: &str = "call";
 pub const GIVE_BACK: &str = "give back";
@@ -167,7 +169,7 @@ pub fn is_about_function(kind: &str) -> bool {
 }
 
 pub fn is_about_variable(kind: &str) -> bool {
-    matches!(kind, GET | SET | CHANGE)
+    matches!(kind, GET | SET | CHANGE | FIRE)
 }
 
 impl Catalogue {
@@ -213,7 +215,7 @@ fn of_variable(graph: &Graph, node: &Node) -> Result<Definition, String> {
     let name = &variable.name;
     let value = || Socket {
         usual: match variable.kind {
-            Kind::Any | Kind::Object => Usual::Nothing,
+            Kind::Any | Kind::Object | Kind::Event => Usual::Nothing,
             Kind::List | Kind::Table => Usual::Missing,
             _ => match &variable.usual {
                 Some(usual) => Usual::Value(Input::of_property(usual)),
@@ -234,6 +236,17 @@ fn of_variable(graph: &Graph, node: &Node) -> Result<Definition, String> {
             vec![value()],
             Op::Set,
         ),
+        FIRE => {
+            if variable.kind != Kind::Event {
+                return Err(format!("`{name}` is not an event"));
+            }
+            (
+                format!("Fire {name}"),
+                "Calls everything that was chosen for the event in the inspector. It gets the value, if there is one",
+                vec![Socket::new("value", Kind::Any)],
+                Op::Fire,
+            )
+        }
         _ => {
             if variable.kind != Kind::Number {
                 return Err(format!("`{name}` is not a number, so nothing can be added"));
@@ -257,7 +270,11 @@ fn of_variable(graph: &Graph, node: &Node) -> Result<Definition, String> {
         group: "Variables".into(),
         help: help.into(),
         inputs,
-        outputs: vec![output],
+        outputs: if node.kind == FIRE {
+            vec![]
+        } else {
+            vec![output]
+        },
         flows: if acts { vec![THEN.into()] } else { vec![] },
         acts,
         op,
@@ -710,6 +727,29 @@ fn names_of(item: &Item, socket: &str) -> Names {
         (_, "effect") => Names::Effect,
         (_, "material") => Names::Material,
         _ => Names::None,
+    }
+}
+
+/// What an event has to give to an item of the engine, if it can use it at all:
+/// nothing, or one value that can be typed in. Questions are of no use there.
+pub(crate) fn wanted_by(item: &Item) -> Option<Option<Property>> {
+    let signature = js::type_of(item);
+    let parameters = match item.kind {
+        api::Kind::Set => return shown_of(kind::read_type(&signature)?.kind).map(Some),
+        api::Kind::Method => {
+            let (parameters, result) = kind::read_signature(&signature)?;
+            (result.is_void || !only_looks(item)).then_some(parameters)?
+        }
+        _ => return None,
+    };
+    let needed = parameters.iter().filter(|one| !one.is_optional).count();
+    match parameters.first() {
+        None => Some(None),
+        Some(first) if needed <= 1 => match shown_of(first.kind.kind) {
+            Some(usual) => Some(Some(usual)),
+            None => (needed == 0).then_some(None),
+        },
+        Some(_) => None,
     }
 }
 

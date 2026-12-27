@@ -32,6 +32,22 @@ declare function vec(x?: number, y?: number, z?: number): Vector;
 /** Shows values in the console. */
 declare function print(...values: unknown[]): void;
 
+/**
+ * A field for another object, which is chosen in the inspector: `target = object()`.
+ * The script finds that object in it, or null. With a name, it is that object as
+ * long as nobody chooses another one: `object("Player")`.
+ */
+declare function object(name?: string): Entity | null;
+
+/** What should happen, chosen in the inspector. The script says when, with `fire`. */
+interface ScriptEvent {
+  /** Calls the functions that were chosen. They get these values, unless others were typed in. */
+  fire(...values: unknown[]): void;
+}
+
+/** A field for what should happen, which is chosen in the inspector: `opened = event()`. */
+declare function event(): ScriptEvent;
+
 declare const console: {
   log(...values: unknown[]): void;
   info(...values: unknown[]): void;

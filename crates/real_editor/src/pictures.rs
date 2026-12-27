@@ -4,6 +4,7 @@
 mod by_mouse;
 mod clean;
 mod docs;
+mod fields;
 mod flat;
 mod flying;
 mod garage;
@@ -501,6 +502,7 @@ pub fn save_part(folder: &Path, part: &str, setup: fn(&mut App)) -> Result<(), S
         "panels large" => panels_tour(&mut robot, folder, &PANEL_SIZES[2..]),
         "ground" => ground::tour(&mut robot, folder, &PANEL_SIZES),
         _ if part.starts_with("light") => light::tour(&mut robot, folder, part[5..].trim()),
+        "fields" => fields::tour(&mut robot, folder),
         "nodes" => nodes::tour(&mut robot, folder),
         "nodes export" => by_mouse::exports(&mut robot, folder),
         "nodes game" => by_mouse::tour(&mut robot, folder),
@@ -513,7 +515,7 @@ pub fn save_part(folder: &Path, part: &str, setup: fn(&mut App)) -> Result<(), S
         "ground large" => ground::tour(&mut robot, folder, &PANEL_SIZES[2..]),
         _ if part.starts_with("docs") => docs::tour(&mut robot, folder, part[4..].trim()),
         _ => Err(format!(
-            "there is no part named `{part}`. Known: docs, clean, replacer, website, assistant, hub, languages, updates, previews, art, phones, export, worlds, ground, light, nodes, nodes game, nodes export, tiles, paths, garage, flying, plants, props, kinds, prefab, sprites, flat, urage, panels, parts, letters, shaders"
+            "there is no part named `{part}`. Known: docs, clean, replacer, website, assistant, hub, languages, updates, previews, art, phones, export, worlds, ground, light, fields, nodes, nodes game, nodes export, tiles, paths, garage, flying, plants, props, kinds, prefab, sprites, flat, urage, panels, parts, letters, shaders"
         )),
     }
 }

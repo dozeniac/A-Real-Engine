@@ -377,6 +377,53 @@ local function run_tasks(state, delta)
 	state.tasks = #kept > 0 and kept or nil
 end
 
+------------------------------------------------- fields for the inspector
+
+-- A field for another object, which is chosen in the inspector. The script
+-- finds the object itself in it, or nil: `target = object()`. With a name, it is
+-- that object as long as nobody chooses another one: `object("Player")`.
+local Slot = {}
+local slots = {} -- by class, then by field
+
+function _G.object(name)
+	if name ~= nil and type(name) ~= "string" then
+		error("object needs the name of an object, or nothing", 2)
+	end
+	return setmetatable({ name = name }, Slot)
+end
+
+-- A field for what should happen, which is chosen in the inspector:
+-- `opened = event()`. The script says when: `self.opened:fire()`.
+local Event = {}
+Event.__index = Event
+
+function _G.event()
+	return setmetatable({ calls = {} }, Event)
+end
+
+function Event:fire(...)
+	for _, call in ipairs(self.calls) do
+		if call.object and call.object.exists then
+			if call.has_value then
+				call.object:send(call["function"], call.value)
+			else
+				call.object:send(call["function"], ...)
+			end
+		end
+	end
+end
+
+-- Without this, `self.target` would be the slot and not nil.
+local function take_slots(class)
+	slots[class] = slots[class] or {}
+	for name, value in pairs(class) do
+		if type(value) == "table" and getmetatable(value) == Slot then
+			slots[class][name] = value
+			class[name] = nil
+		end
+	end
+end
+
 -------------------------------------------------------------- scripts, objects
 
 local classes = {} -- by file, `false` while broken
@@ -411,6 +458,9 @@ local function class_of(file)
 	-- Find the end of the chain, in case it already builds on another script.
 	local last = class
 	for _ = 1, 32 do
+		if last ~= Script then
+			take_slots(last)
+		end
 		local meta = getmetatable(last)
 		if meta == Script or last == Script then
 			return class
@@ -448,8 +498,32 @@ end
 local function make(state, class)
 	local self = setmetatable({ entity = entity(state.id) }, class)
 	add_tables(self, class)
-	for key, value in pairs(state.values or {}) do
-		self[key] = value
+	local values = state.values or {}
+	for key, value in pairs(values) do
+		local usual = class[key]
+		if type(usual) == "table" and getmetatable(usual) == Event then
+			value = setmetatable({ calls = type(value) == "table" and value or {} }, Event)
+		end
+		-- An event that is none any more has nothing to say.
+		if type(value) ~= "table" or getmetatable(value) then
+			self[key] = value
+		end
+	end
+	local from = class
+	for _ = 1, 32 do
+		for key, slot in pairs(slots[from] or {}) do
+			if values[key] == false then
+				self[key] = nil
+			elseif slot.name and rawget(self, key) == nil then
+				local _, found = host(ops.link, self.entity, slot.name)
+				self[key] = found
+			end
+		end
+		local meta = getmetatable(from)
+		from = meta and rawget(meta, "__index")
+		if type(from) ~= "table" then
+			break
+		end
 	end
 	state.self = self
 	state_of[self] = state
@@ -493,10 +567,25 @@ function methods.script(object, name)
 	return nil
 end
 
+local camels = {} -- "open_door" as openDoor, in case a script writes it so
+
+local function function_of(self, name)
+	local found = self[name]
+	if found == nil and type(name) == "string" then
+		local camel = camels[name]
+		if not camel then
+			camel = name:gsub("_(%w)", string.upper)
+			camels[name] = camel
+		end
+		found = self[camel]
+	end
+	return found
+end
+
 -- Calls a function in all scripts of an object that have it.
 function methods.send(object, name, ...)
 	for _, state in ipairs(scripts(object.id)) do
-		local run = state.self and not state.failed and state.self[name]
+		local run = state.self and not state.failed and function_of(state.self, name)
 		if run then
 			guarded(state, run, state.self, ...)
 		end
@@ -582,7 +671,7 @@ function engine.deliver(object, name, ...)
 		return
 	end
 	for _, state in ipairs(by_object[object.id] or {}) do
-		local run = state.started and not state.failed and state.self[name]
+		local run = state.started and not state.failed and function_of(state.self, name)
 		if run then
 			guarded(state, run, state.self, ...)
 		end
@@ -661,11 +750,18 @@ function engine.properties(file)
 		return nil
 	end
 	local found = {}
+	for name, slot in pairs(slots[class] or {}) do
+		found[#found + 1] = { name = name, kind = "object", value = slot.name }
+	end
 	for name, value in pairs(class) do
 		local kind = type(value)
 		local simple = kind == "number" or kind == "boolean" or kind == "string"
 		if type(name) == "string" and name:sub(1, 1) ~= "_" and (simple or getmetatable(value) == Vec) then
 			found[#found + 1] = { name = name, value = value }
+		elseif type(name) == "string" and kind == "function" then
+			found[#found + 1] = { name = name, kind = "function" }
+		elseif type(name) == "string" and name:sub(1, 1) ~= "_" and getmetatable(value) == Event then
+			found[#found + 1] = { name = name, kind = "event" }
 		end
 	end
 	return found

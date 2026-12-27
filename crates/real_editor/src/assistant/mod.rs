@@ -15,6 +15,7 @@ mod nodes;
 mod particles;
 mod prefabs;
 pub(crate) mod ron_text;
+mod scripts;
 mod sight;
 mod speed;
 mod sprites;

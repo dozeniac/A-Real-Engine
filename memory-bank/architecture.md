@@ -88,6 +88,9 @@ between them is `csharp/native.rs` and `Native.cs` on computers, and `csharp/bro
 where values are written as bytes and the editor's `web_csharp.js` copies them. The page starts .NET before the
 game. `BrowserStart.cs` registers the functions by hand, which .NET's own generator would do otherwise.
 
+Fields: `real_script/src/fields`. `about.rs` finds the comment that explains a field, `links.rs` finds objects by names such as `House/Door` (the nearest one counts, in a running game and in the
+editor alike), `events.rs` has the component `Events` and calls of the engine's own functions. In the editor, `fields/mod.rs` shows them and `fields/follow.rs` changes them when objects get another name.
+
 Nodes: `real_script/src/nodes`. `graph.rs` is the file, `kind.rs` and `catalogue.rs` make a
 node of every script function, `builtin.rs` has those for flow and maths, `compile.rs` turns a graph
 into steps and finds mistakes, `run.rs` runs them, `text.rs` writes Lua and JavaScript, and

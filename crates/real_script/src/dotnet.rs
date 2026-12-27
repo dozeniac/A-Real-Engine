@@ -29,9 +29,10 @@ const BROWSER: [(&str, &str); 2] = [
     ("BrowserStart.cs", include_str!("../csharp/BrowserStart.cs")),
 ];
 
-const ENGINE: [(&str, &str); 4] = [
+const ENGINE: [(&str, &str); 5] = [
     ("Values.cs", include_str!("../csharp/Values.cs")),
     ("Api.cs", include_str!("../csharp/Api.cs")),
+    ("Event.cs", include_str!("../csharp/Event.cs")),
     ("Script.cs", include_str!("../csharp/Script.cs")),
     ("Host.cs", include_str!("../csharp/Host.cs")),
 ];

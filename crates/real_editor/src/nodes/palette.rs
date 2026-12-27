@@ -6,7 +6,7 @@ use std::sync::Arc;
 use egui::{vec2, Align2, Context, Id, Key, Pos2, Rect, Sense, Vec2};
 use real_script::nodes::{
     readable, Catalogue, Definition, Function, Graph, Input, Kind, Node, NodeId, Variable, CALL,
-    CHANGE, FUNCTION, GET, GIVE_BACK, SET, THEN,
+    CHANGE, FIRE, FUNCTION, GET, GIVE_BACK, SET, THEN,
 };
 
 use super::{canvas, grid, of_group, End, Nodes, Page};
@@ -122,6 +122,9 @@ fn offers(graph: &Graph, catalogue: &Catalogue) -> Vec<Offer> {
         nodes.extend([GET, SET].map(|what| of(what, name)));
         if *kind == Kind::Number {
             nodes.push(of(CHANGE, name));
+        }
+        if *kind == Kind::Event {
+            nodes.push(of(FIRE, name));
         }
     }
     for Function { name, .. } in &graph.functions {
@@ -457,6 +460,7 @@ fn with_a(kind: Kind) -> String {
     match kind {
         Kind::Any | Kind::Text | Kind::Flag => kind.name().into(),
         Kind::Object => "an object".into(),
+        Kind::Event => "an event".into(),
         kind => format!("a {}", kind.name()),
     }
 }

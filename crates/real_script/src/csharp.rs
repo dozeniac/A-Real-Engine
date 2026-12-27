@@ -23,8 +23,8 @@ use real_engine::prelude::*;
 use crate::api::{Item, ScriptApi};
 use crate::data::Data;
 use crate::{
-    describe, is_csharp, new_resting, post, settings_from, Language, Letters, ScriptEvent,
-    ScriptFiles, Scripts, Settings,
+    describe, is_csharp, new_resting, offer_from, post, Language, Letters, Offered, ScriptEvent,
+    ScriptFiles, Scripts,
 };
 
 /// What C# is asked to do, in the order of `Host.Op`.
@@ -100,11 +100,10 @@ impl Lent<'_> {
         };
         match (op, data) {
             (SCRIPTS, [Data::Entity(entity), ..]) => {
-                let Some(scripts) = self.world.get::<Scripts>(*entity) else {
-                    return Ok(Data::Nil);
-                };
-                self.known.insert(*entity);
-                return Ok(describe(scripts, Language::CSharp));
+                if self.world.get::<Scripts>(*entity).is_some() {
+                    self.known.insert(*entity);
+                }
+                return Ok(describe(self.world, *entity, Language::CSharp));
             }
             (REPORT, _) => {
                 let (file, problem) = (text(0), text(1));
@@ -116,7 +115,7 @@ impl Lent<'_> {
             }
             (LOG, _) => log::info!("{}", text(0)),
             (SEND, [Data::Entity(target), Data::Text(name), Data::List(arguments)]) => {
-                post(self.world, Language::CSharp, *target, name, arguments);
+                post(self.world, Some(Language::CSharp), *target, name, arguments);
             }
             _ => {}
         }
@@ -141,7 +140,7 @@ struct Runtime {
     /// The newest version did not work.
     broken: bool,
     loaded: bool,
-    settings: BTreeMap<String, Settings>,
+    settings: BTreeMap<String, Offered>,
 }
 
 impl Drop for Runtime {
@@ -288,7 +287,7 @@ impl Runtime {
         Ok(())
     }
 
-    fn settings_of(&mut self, world: &mut World, file: &str) -> Settings {
+    fn offer_of(&mut self, world: &mut World, file: &str) -> Offered {
         self.refresh(world, false)?;
         if self.next.is_some() && !self.loaded {
             return Err(COMPILING.into());
@@ -300,7 +299,7 @@ impl Runtime {
             return settings.clone();
         }
         let found = self.enter(world, Op::Properties, vec![file.into()]);
-        let settings = found.map(|found| settings_from(world, file, found));
+        let settings = found.map(|found| offer_from(world, file, found));
         self.settings.insert(file.into(), settings.clone());
         settings
     }
@@ -354,9 +353,9 @@ pub(crate) fn run(world: &mut World, method: &str, delta: f32, events: &[ScriptE
     }
 }
 
-pub(crate) fn properties(world: &mut World, file: &str) -> Settings {
+pub(crate) fn offer(world: &mut World, file: &str) -> Offered {
     if world.resource::<Slot>().0.is_none() && !is_ready() {
         return Err(COMPILING.into());
     }
-    with_runtime(world, |runtime, world| runtime.settings_of(world, file))
+    with_runtime(world, |runtime, world| runtime.offer_of(world, file))
 }

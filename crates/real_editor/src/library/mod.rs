@@ -429,7 +429,7 @@ pub fn credits_text(project: &Project) -> Option<String> {
         return None;
     }
     Some(format!(
-        "This game uses things from the library of A Real Engine, https://assets.arealengine.com\n\n\
+        "This game uses things from the library of A Real Engine, https://arealengine.com/library/\n\n\
          {}\n\n\
          The licenses:\n\
          CC0-1.0    https://creativecommons.org/publicdomain/zero/1.0/\n\

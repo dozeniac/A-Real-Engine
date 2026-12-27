@@ -1,7 +1,6 @@
 // The library: free things for games. It shows the same list that the editor
 // reads, so what is new there needs no new page.
 (() => {
-  const HOME = "https://arealengine.com/";
   const ADDRESS = "https://assets.arealengine.com/";
   const SPARE = "https://raw.githubusercontent.com/sysoutch/A-Real-Engine-Assets/main/";
   const KINDS = {
@@ -28,8 +27,7 @@
     MIT: "MIT: use it for anything, and keep the license text.",
   };
   const isHere = ["localhost", "127.0.0.1"].includes(location.hostname);
-  const isOwnHost = location.hostname === new URL(ADDRESS).hostname;
-  const sources = [isHere ? "/library/files/" : isOwnHost ? "/" : ADDRESS, SPARE];
+  const sources = [isHere ? "/library/files/" : ADDRESS, SPARE];
 
   const shop = document.querySelector("[data-library]");
   const shelves = shop.querySelector(".shelves");
@@ -44,14 +42,6 @@
   let look = "stylized";
   let kind = "";
   let heard = null;
-
-  // Under its own address, the library has no other pages: they are on the website.
-  if (isOwnHost) {
-    for (const link of document.querySelectorAll('a[href^="../"]')) {
-      const path = link.getAttribute("href").slice(3);
-      link.href = path.startsWith("library/") ? `/${path.slice(8)}` : HOME + path;
-    }
-  }
 
   const make = (tag, attributes = {}, ...inside) => {
     const made = document.createElement(tag);
@@ -279,7 +269,7 @@
   };
   const notOpened = () => make("p", { class: "not-opened", role: "status", hidden: true }, ...(opens()
     ? ["Nothing opened? It needs the newest version of A Real Engine. ",
-      make("a", { href: `${isOwnHost ? HOME : "../"}#start` }, "Get it for free"), ", then click again."]
+      make("a", { href: "../#start" }, "Get it for free"), ", then click again."]
     : ["This comes with the next version of A Real Engine. Until then, download it and unpack it in the folder of your project."]));
 
   const shown = () => byId(decodeURIComponent(location.hash.slice(1)));

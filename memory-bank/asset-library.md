@@ -1,7 +1,7 @@
 # Plan: the asset library
 
 Free things for games, which people and assistants find and add from within the
-editor, and see at assets.arealengine.com. No shop, no accounts, no uploads at
+editor, and see at arealengine.com/library/ (assets.arealengine.com only has the files, and sends people there). No shop, no accounts, no uploads at
 first. Comes after version 0.5.0. Taskitty 205, tasks LIB-1 to LIB-8.
 
 ## What it is for

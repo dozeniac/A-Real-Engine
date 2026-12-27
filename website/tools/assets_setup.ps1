@@ -1,6 +1,6 @@
 # Sets up assets.arealengine.com on the server: its settings for nginx, a certificate, and a
-# script that brings the library from GitHub now and every hour. Deploy the website first: the
-# page of the library is a part of it.
+# script that brings the library from GitHub now and every hour. The page of the library is on
+# the website, where this address sends people.
 #
 #   .\website\tools\assets_setup.ps1            do it (asks for the passwords of the server)
 #   .\website\tools\assets_setup.ps1 -Check     only show what would run there

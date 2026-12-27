@@ -3,6 +3,11 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-27: One page for the library
+
+- Taskitty 308. `assets.arealengine.com` sends people to `arealengine.com/library/`, and only serves `index.json` and `entries` for the page and editors. The page no longer has code for two addresses.
+- Takes effect when the owner runs `website\tools\assets_setup.ps1`; a deploy does not change that address.
+
 ## 2026-12-27: Input actions instead of keys
 
 - Taskitty 306, design and the whole request in `input-actions.md`. A crate of its own, `real_input`: devices, bindings, composites, processors, interactions, maps with priority and context, control schemes, several players with their own devices,

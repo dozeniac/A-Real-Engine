@@ -12,7 +12,7 @@ progress.
 Select an object in the editor, press **Add script**, then **New script…**.
 The file opens in the program your computer uses for `.lua` files.
 
-![The editor with a selected object whose script shows its values in the inspector](../website/img/docs/script.webp "A script on an object. The values at its top are fields in the inspector.")
+![The editor with a selected object whose script shows its values in the inspector](https://arealengine.com/img/docs/script.webp "A script on an object. The values at its top are fields in the inspector.")
 
 ```lua
 local Player = {
@@ -65,7 +65,7 @@ end
 return Button
 ```
 
-![The inspector with a field for a door and an event that calls two things](../website/img/docs/fields.webp "The fields of such a script. Stepping on it opens the door and turns the sun off.")
+![The inspector with a field for a door and an event that calls two things](https://arealengine.com/img/docs/fields.webp "The fields of such a script. Stepping on it opens the door and turns the sun off.")
 
 - **An object**: click the field to choose one, or drag one from the list of objects into it.
   The script finds the object in `self.door`, or `nil` if there is none.
@@ -174,7 +174,7 @@ end, { ease = "bounce", done = function() print("there") end })
 `ease` can be `"smooth"` (the usual one), `"linear"`, `"in"`, `"out"`, `"back"`
 (goes a little too far) or `"bounce"`.
 
-[![Balls move from side to side at the same time, each with another easing, with the name of it next to the ball](../website/clips/docs/easing.webp "The kinds of `ease`, started at the same moment.")](../website/clips/docs/easing.mp4)
+[![Balls move from side to side at the same time, each with another easing, with the name of it next to the ball](https://arealengine.com/clips/docs/easing.webp "The kinds of `ease`, started at the same moment.")](https://arealengine.com/clips/docs/easing.mp4)
 
 ## Loading
 
@@ -336,7 +336,7 @@ A mistake is shown in the console with the file and line. That script then rests
 on that object until the file is fixed, and everything else goes on. Endless
 loops are stopped. Scripts cannot reach files or programs on the computer.
 
-![The console names the script, the line and what went wrong](../website/img/docs/mistake.webp "A mistake in the console, with its file and line.")
+![The console names the script, the line and what went wrong](https://arealengine.com/img/docs/mistake.webp "A mistake in the console, with its file and line.")
 
 ## Adding functions from Rust
 

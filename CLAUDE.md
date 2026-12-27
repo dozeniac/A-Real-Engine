@@ -29,7 +29,7 @@ Website: https://arealengine.com. Code: https://github.com/sysoutch/A-Real-Engin
 - Ask before downloading anything.
 - This repository will be public. Keep names, email addresses, server addresses
   and passwords out of files, commits and builds. Files in `dist/` contain the
-  Windows user name; copies in `website/` must not.
+  Windows user name; copies in the website's folder must not.
 
 ## Structure
 
@@ -38,6 +38,9 @@ Website: https://arealengine.com. Code: https://github.com/sysoutch/A-Real-Engin
 - Feature crates depend only on `real_engine` (`real_script` also on
   `real_scene` and `real_net`). `real_props` and `real_vehicles` also use `real_clean`, which cleans up meshes.
   `real_runtime` joins them, and `real_editor` builds on that.
+- The website is in the repository A-Real-Engine-Website, whose folder `a-real-engine-website` lies next to this one: `site/` goes online,
+  `tools/` has its scripts. They read `docs/`, `CHANGELOG.md` and the games from here. From another checkout, name it in `REAL_ENGINE`.
+  Pictures of the guides are there too: `docs/` and the README link to them on arealengine.com, so they show up on GitHub after a deploy.
 - `real_props` makes things (crates, doors, rocks) and figures from numbers. No generated models
   come into this repository: their licenses do not allow it everywhere. The `.glb` files of the games that show things
   are written by `cargo run -p real_props --example game_models`, never by hand, then rebuild the games.
@@ -70,9 +73,9 @@ Website: https://arealengine.com. Code: https://github.com/sysoutch/A-Real-Engin
   (`templates/art.rs`): `cargo run -p real_editor -- --shot crates/real_editor/templates/pictures art [start of a name]`, then build
   again. `phones` shows all presets on a phone. After changing what a preset makes, run
   `cargo run -p real_editor -- --shot crates/real_editor/previews previews`.
-- After changing `docs/`, run `node website/tools/update.mjs`.
-- The website's styles are SCSS in `website/tools/scss`, one file per part of the
-  page. The same command builds them into `website/css/site.css` (needs
+- After changing `docs/`, run `node ../a-real-engine-website/tools/update.mjs`.
+- The website's styles are SCSS in `../a-real-engine-website/tools/scss`, one file per part of the
+  page. The same command builds them into `../a-real-engine-website/site/css/site.css` (needs
   `npm install -g sass`). Never edit `site.css` by hand. The foot of every page
   is written in `update.mjs` too.
 
@@ -102,7 +105,7 @@ cargo fmt --check
 - The asset library lies in the repository A-Real-Engine-Assets next to this one. `python games/tools/library/build.py <its folder>` writes our entries,
   `cargo run -p real_editor -- --library <its folder> [ids]` checks them, takes their pictures and writes the list; then `update.mjs`. Its commits need the noreply
   address of GitHub. Pictures of the tab: `cargo run -p real_editor -- --shot <folder> "library <its folder>"`, and `"library-camp <its folder>"` for the pictures of the website. `"library-link <its folder>"` shows what links of the website lead to. `"library-systems <its folder>"` plays the systems in new projects.
-  The server gets it from GitHub every hour (`website/tools/fetch_library.sh`, installed by `assets_setup.ps1`).
+  The server gets it from GitHub every hour (`../a-real-engine-website/tools/fetch_library.sh`, installed by `assets_setup.ps1`).
 - Every ready-made interface part in every state and theme:
   `cargo run -p real_demos --example interface_parts -- --tour <folder> 390x844
   fingers`. Its scene is written by `python games/tools/interface_parts/build.py`.
@@ -112,7 +115,7 @@ cargo fmt --check
 - The sprites of the Platformer: `python crates/real_demos/tools/platformer_pictures.py`.
   The letters of Glyph Mine: `cargo run -p real_demos --example letter_pictures -- <photos>`, `python
   games/tools/glyph_mine/sheet.py <photos>`, then `build.py`. The things of the Platformer are also on the front page, smooth, as pixel art and as ASCII, in a slider:
-  `python website/tools/made.py`, then `small.py` and `update.mjs`.
+  `python ../a-real-engine-website/tools/made.py`, then `small.py` and `update.mjs`.
 - Fields of scripts, for objects and events, set with the mouse and played: `cargo run -p real_editor -- --shot <folder> fields`.
   `"fields web"` exports a small game with a script in every language for browsers, and `node web/fields.mjs <folder>/web <pictures>` plays it in Chrome.
   An editor takes the player `web_player` that lies next to it, else the first `dist/web_player` in the folders above it. With a shared `target` folder that can be an older one of another checkout.
@@ -144,14 +147,14 @@ cargo fmt --check
   for the games and the website, and `--new` composes others. Rebuild the games after it.
 - Browser: `web\build.ps1 coin_rush -Package real_demos`, then the "web" server in
   `.claude/launch.json`. Add `?webgl` to the address to test WebGL2.
-  `python website/tools/games.py` copies the builds of the games into
-  `website/play` without the Windows user name and updates their sizes. Git leaves
-  out the large `game_bg.wasm`: `python website/tools/publish_games.py` uploads them to the
+  `python ../a-real-engine-website/tools/games.py` copies the builds of the games into
+  `../a-real-engine-website/site/play` without the Windows user name and updates their sizes. Git leaves
+  out the large `game_bg.wasm`: `python ../a-real-engine-website/tools/publish_games.py` uploads them to the
   public repository A-Real-Engine-Games. That is a push, so only when asked, and before a
   deploy, which stops if a game is missing there. With the deploy the server fetches new ones
   itself (`fetch_games.sh`). Pages take a game from the own server, and from GitHub only if
   that fails. On this computer they take the local files; add `?online` to skip those.
-- A game goes off the website with `away: true` in `website/play/play.js`, and `update.mjs`: its page says that it comes back,
+- A game goes off the website with `away: true` in `../a-real-engine-website/site/play/play.js`, and `update.mjs`: its page says that it comes back,
   and neither the server nor GitHub keeps its program. Taking the word out brings it back. Then `publish_games.py`, and a deploy.
 - After every change to a shader: rebuild the games, start the "website" server
   and run `node web/check.mjs [address] [folder]`. It plays them in a Chrome of
@@ -164,7 +167,7 @@ cargo fmt --check
   checks and pictures: one after the other.
 - The game type Hybrid in every look with every camera: `cargo run -p real_editor -- --shot <folder> hybrid`, and `"hybrid wide"` and `"hybrid high"` for phones. The demo
   `games/hybrid` is made of it: `--shot <folder> "hybrid project"`, then `python games/tools/hybrid/build.py <folder>`, never by hand. Its pictures: the example `hybrid`, and
-  `python website/tools/pictures.py hybrid`.
+  `python ../a-real-engine-website/tools/pictures.py hybrid`.
 - Swimming, climbing, riding and all gaits of the horse: `cargo run -p real_runtime --example moves -- --shot <folder>`, and
   hands and feet that reach: the example `limbs`.
 - A hundred figures that find their way: `cargo run -p real_demos --example walkers -- --shot
@@ -183,30 +186,30 @@ cargo fmt --check
   mouse at given seconds: `cargo run --release -p real_demos --example three_play -- <project> <pictures> "5:+KeyW 6:shot=a 7:end"`.
 - Car maker and Ship maker show vehicles made from code: `cargo run -p real_demos --example
   car_maker -- --shot <folder>`, and the same with `ship_maker`. Both are in `src/makers`.
-- The logo is a gem whose shape and colors are in `website/tools/gem.mjs`. After changing it, run `update.mjs`,
+- The logo is a gem whose shape and colors are in `../a-real-engine-website/tools/gem.mjs`. After changing it, run `update.mjs`,
   `share.py`, `edges.py` and `update.mjs` again: they write it for the website, the editor (`gem.rs`, never by hand), the
   installer and all icons.
-- What the website is made of is drawn by scripts: `python website/tools/edges.py` (edges between
-  its parts, shapes of pictures) and `python website/tools/materials.py` (boards, slabs, paper).
-- Clips on the website: `python website/tools/clips.py [name]` films them anew.
-  Pictures and clips of the guides: `python website/tools/docs_pictures.py [guide]`.
-  Pictures of the front page: `python website/tools/pictures.py [part]`. The part `small` takes those of Meltdown, Gem digger, Car maker and Ship maker
+- What the website is made of is drawn by scripts: `python ../a-real-engine-website/tools/edges.py` (edges between
+  its parts, shapes of pictures) and `python ../a-real-engine-website/tools/materials.py` (boards, slabs, paper).
+- Clips on the website: `python ../a-real-engine-website/tools/clips.py [name]` films them anew.
+  Pictures and clips of the guides: `python ../a-real-engine-website/tools/docs_pictures.py [guide]`.
+  Pictures of the front page: `python ../a-real-engine-website/tools/pictures.py [part]`. The part `small` takes those of Meltdown, Gem digger, Car maker and Ship maker
   (and `docs_pictures.py melting digging` those in their guides). The part `hero`
   makes the slides at its top (`img/hero`, in three sizes, also behind the loading bar of the games).
-  After either, or after changing a picture in `website/img`, run
-  `python website/tools/small.py` for the smaller sizes, then `update.mjs`.
+  After either, or after changing a picture in `../a-real-engine-website/site/img`, run
+  `python ../a-real-engine-website/tools/small.py` for the smaller sizes, then `update.mjs`.
 - A guide's pictures are plain Markdown with a caption:
-  `![what it shows](../website/img/docs/x.webp "caption")`. For a clip, link its
+  `![what it shows](https://arealengine.com/img/docs/x.webp "caption")`. For a clip, link its
   picture to the `.mp4`. Two pictures of the same view that are compared stand in one line,
   `![left](a.webp) ![right](b.webp "caption")`: the website lays them on top of each other with a line to drag
   (`js/pictures.js`, which also opens pictures in a window). Never draw two versions side by side into one picture. `docs_pictures.py room` takes
   those of bounced light. New guides need a title, a line about them and a
   thumbnail (`update.mjs`, `small.py`).
-- The pictures that show where a link is shared: `python website/tools/share.py` makes
+- The pictures that show where a link is shared: `python ../a-real-engine-website/tools/share.py` makes
   one for the first page, each game and each guide. A new game or guide needs a line
   there, and a game also one in `games` of `update.mjs`, which writes its page
-  `website/play/<game>/index.html` from `website/play/index.html`.
-- New Phosphor icons for the website: `python website/tools/icons.py <name>`.
+  `../a-real-engine-website/site/play/<game>/index.html` from `../a-real-engine-website/site/play/index.html`.
+- New Phosphor icons for the website: `python ../a-real-engine-website/tools/icons.py <name>`.
 - The player for games exported to browsers: `web\build.ps1 -Player` writes it to
   `dist/web_player`, where an editor built from source finds it. Build it again
   after changes to the engine. It also puts .NET for browsers there (`web/dotnet` names its version), which games
@@ -231,11 +234,11 @@ cargo fmt --check
   release. The parts are in `build.yml` and run at the same time. It also runs when code on `main` changes, and a
   release takes the installer of that run if it is finished: so push `main` and let it finish before the tag. The parts of the tests
   are in `tests.yml`, for Windows and (`linux.yml`) for Linux. Started by hand under Actions, it makes a draft instead. Only when
-  the owner asks. After a release, `node website/tools/update.mjs` renews
-  `website/download/latest.json`,
+  the owner asks. After a release, `node ../a-real-engine-website/tools/update.mjs` renews
+  `../a-real-engine-website/site/download/latest.json`,
   which tells editors that a newer version is out, with its checksum and the first points of the
   release notes (keep those under 160 letters); then deploy. The download button finds
   the newest setup by itself when it is clicked (`js/site.js`). The same command puts the notes of a new release into
   `CHANGELOG.md`, from which it makes the page `changelog/` and `changelog.md`. What agents read first is
-  `website/agents.md` (written by hand) and `llms.md`.
+  `../a-real-engine-website/site/agents.md` (written by hand) and `llms.md`.
 - Website: the "website" server in `.claude/launch.json`, port 8090.

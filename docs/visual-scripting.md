@@ -4,7 +4,7 @@ A script can be made of nodes that you connect with the mouse. It does the same 
 a script in [Lua](scripting.md), [JavaScript](javascript.md) or [C#](csharp.md), and
 all of them can be used in one game.
 
-![The editor with the tab Nodes, in which a new script moves the ball with the arrow keys](../website/img/docs/nodes.webp "A new script moves its object with the arrow keys.")
+![The editor with the tab Nodes, in which a new script moves the ball with the arrow keys](https://arealengine.com/img/docs/nodes.webp "A new script moves its object with the arrow keys.")
 
 ## A coin
 
@@ -19,7 +19,7 @@ keys, so for a coin press Ctrl+A and Delete first.
 3. Drag from the white arrow of **Play a sound** and choose **Remove an object**. Its
    field **Object** says *this object*, which is the coin.
 
-[![The mouse makes a script of a few nodes: when touched, play a sound, remove an object](../website/clips/docs/nodes-by-mouse.webp "A coin that disappears with a sound.")](../website/clips/docs/nodes-by-mouse.mp4)
+[![The mouse makes a script of a few nodes: when touched, play a sound, remove an object](https://arealengine.com/clips/docs/nodes-by-mouse.webp "A coin that disappears with a sound.")](https://arealengine.com/clips/docs/nodes-by-mouse.mp4)
 
 Press play, and the coin can be collected. The coin needs a collider that is a sensor, as
 in the preset **Jump and run**. That preset can also be made of nodes from the start:
@@ -45,7 +45,7 @@ choose **Nodes** under **Scripts** when you make the project.
 
 ## Finding a node
 
-![The list of nodes with a field to search in, sorted by events, flow, logic, maths and more](../website/img/docs/nodes-list.webp "The list opens with the right mouse button, the space bar, or when a wire is let go.")
+![The list of nodes with a field to search in, sorted by events, flow, logic, maths and more](https://arealengine.com/img/docs/nodes-list.webp "The list opens with the right mouse button, the space bar, or when a wire is let go.")
 
 There is a node for every function that the other languages have, and some for what is
 written with words there:
@@ -77,7 +77,7 @@ back.
 
 ## While the game plays
 
-[![While the game plays, wires light up and show their values](../website/clips/docs/nodes-live.webp "The player presses the right and the left arrow key.")](../website/clips/docs/nodes-live.mp4)
+[![While the game plays, wires light up and show their values](https://arealengine.com/clips/docs/nodes-live.webp "The player presses the right and the left arrow key.")](https://arealengine.com/clips/docs/nodes-live.mp4)
 
 Open the tab while the game runs in the editor. What happens lights up, and each value
 stands beside its socket. If several objects have the script, choose at the top which one
@@ -112,7 +112,7 @@ node that sends `open` calls `function Door:open()` in a Lua script.
 A script of nodes can also be written as Markdown: headings, bullets and simple formulas.
 Any AI can write that, and you get nodes that you can go on with by mouse.
 
-![A script as Markdown beside the nodes that were made of it](../website/img/docs/nodes-markdown.webp "The Markdown on the right became the nodes on the left.")
+![A script as Markdown beside the nodes that were made of it](https://arealengine.com/img/docs/nodes-markdown.webp "The Markdown on the right became the nodes on the left.")
 
 1. Open a script, press **As text** and choose **Markdown**. A new, empty script has the
    button **Let an AI write it** for this.
@@ -159,7 +159,7 @@ This is what it looks like:
 
 ## Read it as code
 
-![The same coin as nodes and as Lua next to each other](../website/img/docs/nodes-text.webp "The coin in Lua.")
+![The same coin as nodes and as Lua next to each other](https://arealengine.com/img/docs/nodes-text.webp "The coin in Lua.")
 
 **As text** shows the script in Lua or JavaScript, which is a good way to learn a language.
 The disk saves it as a script of its own, if you want to go on in that language. There is no

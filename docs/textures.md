@@ -5,7 +5,7 @@ ice, lava, bricks, stone, planks, tiles and more. You pick a kind, change it unt
 your game, and save it. No other program is needed, and the images are yours to use
 in any game.
 
-![Balls with grass, dirt, bricks, ice, lava, planks and other textures](../website/img/docs/texture-kinds.webp "Built-in kinds in the realistic look.")
+![Balls with grass, dirt, bricks, ice, lava, planks and other textures](https://arealengine.com/img/docs/texture-kinds.webp "Built-in kinds in the realistic look.")
 
 ## Make a texture
 
@@ -16,7 +16,7 @@ in any game.
 4. Give it a name and press **Save**. If an object is selected, **Put on** saves it and puts
    it on that object.
 
-![The texture generator with mossy stone blocks on a ball](../website/img/docs/texture-window.webp "Stone blocks with moss in the gaps.")
+![The texture generator with mossy stone blocks on a ball](https://arealengine.com/img/docs/texture-window.webp "Stone blocks with moss in the gaps.")
 
 The preview shows the texture on a ball, repeated side by side (**Tiled**), or as separate
 images (**Maps**). Drag over the ball to turn the light, which shows how deep the
@@ -27,7 +27,7 @@ Click one that you like better.
 
 ## Looks
 
-![The same bricks in every look](../website/img/docs/texture-looks.webp "One kind in every look.")
+![The same bricks in every look](https://arealengine.com/img/docs/texture-looks.webp "One kind in every look.")
 
 - **Realistic**: fine detail, as in a photo.
 - **Stylized**: painted, with larger shapes.
@@ -48,7 +48,7 @@ Click one that you like better.
 - **Resolution** is the size of the images in pixels. **Real width** is how many meters of
   ground or wall one image covers.
 
-![A cobbled floor, a brick wall, a wooden box, a ball of lava and a block of ice](../website/img/docs/texture-scene.webp "Put on objects, each repeated to its real size.")
+![A cobbled floor, a brick wall, a wooden box, a ball of lava and a block of ice](https://arealengine.com/img/docs/texture-scene.webp "Put on objects, each repeated to its real size.")
 
 **Put on** repeats the texture so that bricks keep their real size on a large wall. You can
 change that yourself with **Repeat** in the material.

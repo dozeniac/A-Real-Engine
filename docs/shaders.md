@@ -41,7 +41,7 @@ on. Change what you like and give it back. Only materials with the surface **Lit
 **Toon** can have a shader file. On Toon, `metal` and `roughness` do nothing, and a file that
 moves corners takes away the outline.
 
-![The editor with a material that has a shader file, and its values in the inspector](../website/img/docs/shaders.webp "The values of the file appear in the inspector.")
+![The editor with a material that has a shader file, and its values in the inspector](https://arealengine.com/img/docs/shaders.webp "The values of the file appear in the inspector.")
 
 ## What `surface` gets and gives
 
@@ -152,7 +152,7 @@ A shader file cannot have bindings (`@group`) or entry points (`@fragment`).
 
 All of these are in `games/custom_shaders/shaders`.
 
-![A striped banner on a wall with bullet holes, three glasses with colored liquids and a pane of green glass in front of a figure](../website/img/docs/own-shaders.webp "All of the examples in one scene.")
+![A striped banner on a wall with bullet holes, three glasses with colored liquids and a pane of green glass in front of a figure](https://arealengine.com/img/docs/own-shaders.webp "All of the examples in one scene.")
 
 ### A liquid that shows a number
 

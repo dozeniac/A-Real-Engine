@@ -16,7 +16,7 @@ cargo run -p real_demos --example show_model -- path/to/model.glb
    files it refers to become one `.glb` in the `models` folder.
 2. Drag the model from there into the scene.
 
-![The editor with the models of a project below and one of them in the scene](../website/img/docs/models.webp "Models in the Assets tab, with a picture of each.")
+![The editor with the models of a project below and one of them in the scene](https://arealengine.com/img/docs/models.webp "Models in the Assets tab, with a picture of each.")
 
 When you export the model again over the file in `models`, the editor shows the
 new version.
@@ -39,7 +39,7 @@ part's material.
 3. **AI model in URage Now**: a program on your computer makes it from a picture.
    Read [what the licenses say](#before-you-release-a-game) first.
 
-![The window for a new model, with a street lamp that an assistant built, beside its low-poly version](../website/img/docs/new-model.webp "An assistant built this lamp from parts. It can be changed at any time.")
+![The window for a new model, with a street lamp that an assistant built, beside its low-poly version](https://arealengine.com/img/docs/new-model.webp "An assistant built this lamp from parts. It can be changed at any time.")
 
 ### Built by your assistant
 
@@ -158,7 +158,7 @@ the same material. Where parts meet, faces are cut and get common corners, so a 
 ends at the floor it stands in. Right-click objects in the hierarchy, or a model or
 prefab in the assets.
 
-![The window for cleaning up with a cannon made of many shapes, and its numbers before and after](../website/img/docs/clean-up.webp "The numbers are there before anything is changed.")
+![The window for cleaning up with a cannon made of many shapes, and its numbers before and after](https://arealengine.com/img/docs/clean-up.webp "The numbers are there before anything is changed.")
 
 1. Choose what it is for. **A game** looks the same with few triangles, and
    leaves out cuts that are too small to see, such as where thin ropes cross. If
@@ -266,7 +266,7 @@ medium, high and ultra, and `"auto"` lets the part go with the quality again.
 | `clouds` | How fine clouds are |
 | `models` | How far away models keep all their triangles |
 
-![The same scene on Low, Medium, High and Ultra quality](../website/img/docs/quality.webp "The same place on most of the levels. Lowest halves the picture, leaves out shadows and draws everything in a simpler way.")
+![The same scene on Low, Medium, High and Ultra quality](https://arealengine.com/img/docs/quality.webp "The same place on most of the levels. Lowest halves the picture, leaves out shadows and draws everything in a simpler way.")
 
 **Images** next to it sets how large the images on models are: full, half or a
 quarter of the width and height. A quarter needs a sixteenth of the memory. Auto
@@ -311,7 +311,7 @@ A game can be drawn in two styles, and change between them while it runs:
   from everywhere, blades of grass become tufts, and water gets large facets.
   Patterns of stylized materials and moving leaves are left out.
 
-![Stylized](../website/img/coin-rush.webp) ![Low poly](../website/img/coin-rush-low-poly.webp "The same game in both styles.")
+![Stylized](https://arealengine.com/img/coin-rush.webp) ![Low poly](https://arealengine.com/img/coin-rush-low-poly.webp "The same game in both styles.")
 
 `style.set_ascii(true)` draws the finished picture with colored letters, in each style and in 2D too, and leaves
 the interface as it is.
@@ -337,7 +337,7 @@ Right-click an object that was made from a model or prefab:
 - **Replace all like this…** does the same for every object in the scene that
   was made from the same one. Undo takes it back in one step.
 
-![A list of models with pictures, to choose what takes the place of an object](../website/img/docs/replace.webp "Replacing every rock of one kind.")
+![A list of models with pictures, to choose what takes the place of an object](https://arealengine.com/img/docs/replace.webp "Replacing every rock of one kind.")
 
 The object stays where it is, with its place in the hierarchy and the objects
 inside it. It keeps its name, unless that was the name of the old model, then

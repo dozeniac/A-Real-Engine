@@ -5,7 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// Written by `website/tools/update.mjs` after a release.
+/// Written by `tools/update.mjs` of A-Real-Engine-Website after a release.
 const LATEST: &str = "https://arealengine.com/download/latest.json";
 /// The releases of this project, and of no other.
 const RELEASES: &str = "https://github.com/sysoutch/A-Real-Engine/releases";

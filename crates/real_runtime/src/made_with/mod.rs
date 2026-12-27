@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use crate::pack::Files;
 use crate::project::{add_all, Project};
 
-/// The gem, with 256 pixels to each side. `website/tools/share.py` writes it.
+/// The gem, with 256 pixels to each side. `tools/share.py` of A-Real-Engine-Website writes it.
 pub const LOGO: &[u8] = include_bytes!("logo.png");
 /// The name of the engine, white on black. `tools/wordmark.py` of the editor
 /// writes it.

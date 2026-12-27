@@ -4,7 +4,7 @@ Free things for your game, right in the editor: doors that wait for their key, c
 trees, figures, cars, fire, materials, sounds and music. Everything in it may be used in
 games that you give away or sell, in every country. The tab is in all versions after 0.5.0.
 
-![The editor with the Library tab and a camp made from it](../website/img/docs/library.webp "Everything on this island comes from the library")
+![The editor with the Library tab and a camp made from it](https://arealengine.com/img/docs/library.webp "Everything on this island comes from the library")
 
 ## Put something into your game
 
@@ -29,7 +29,7 @@ audio.play("library/gem-sound/gem.wav")
 These work as soon as they are in the scene. They look for an object with the name `Player`;
 all presets have one. Another name can be set in the Inspector, below **Scripts**.
 
-![A camp with a door, a chest, a fire and people](../website/img/docs/library-camp.webp "The door stays shut until somebody takes the key")
+![A camp with a door, a chest, a fire and people](https://arealengine.com/img/docs/library-camp.webp "The door stays shut until somebody takes the key")
 
 | Thing | What it does | Good to know |
 | --- | --- | --- |

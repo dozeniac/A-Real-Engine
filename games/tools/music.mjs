@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { inChrome, wait } from "../../web/chrome.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
+const WEBSITE = join(root, "../a-real-engine-website/site");
 const address = process.env.BEAT_MAKER ?? "https://urage.net/tools/audio/beat-maker/tool.html";
 
 // How a new song is made: the genre, tempo and key, how loud each lane is, and
@@ -111,9 +112,11 @@ const found = await Promise.all(Object.entries(songs).filter(([name]) => !names.
     const file = join(root, song.file);
     mkdirSync(dirname(file), { recursive: true });
     ffmpeg(...input, "-af", `volume=${LOUDNESS - loud}dB`, "-map_metadata", "-1", "-c:a", "libvorbis", "-q:a", "3", file);
-    // To listen to on the website. Not every browser plays ogg.
-    mkdirSync(join(root, "website/music"), { recursive: true });
-    ffmpeg("-i", file, "-map_metadata", "-1", "-c:a", "libmp3lame", "-b:a", "128k", join(root, `website/music/${name}.mp3`));
+    // To listen to on the website, whose folder lies next to this one. Not every browser plays ogg.
+    if (existsSync(WEBSITE)) {
+      mkdirSync(join(WEBSITE, "music"), { recursive: true });
+      ffmpeg("-i", file, "-map_metadata", "-1", "-c:a", "libmp3lame", "-b:a", "128k", join(WEBSITE, `music/${name}.mp3`));
+    }
     return `${seconds.toFixed(1)} s, ${Math.round(statSync(file).size / 1024)} KB, was ${loud} LUFS`;
   } finally {
     rmSync(folder, { recursive: true, force: true });

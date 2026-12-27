@@ -18,7 +18,7 @@ In code, start from `Material::water()`, `Material::snow_ice()`,
 `Material::grass()` or `Material::ground()`. A surface for a [cartoon
 look](#cartoon-look) is `Material::toon(color)`.
 
-![A meadow with tall grass, bushes and pines next to a pond, with snowy hills behind](../website/img/landscape.webp "All of these surfaces in one place. You can fly through it in the browser.")
+![A meadow with tall grass, bushes and pines next to a pond, with snowy hills behind](https://arealengine.com/img/landscape.webp "All of these surfaces in one place. You can fly through it in the browser.")
 
 ## Ground
 
@@ -33,7 +33,7 @@ with grains, cracks and pebbles.
 - **Detail size** makes everything larger or smaller. **Bumps** and **Pebbles**
   set how rough it looks.
 
-![A hill with turf on it and patches of bare earth with cracks and pebbles](../website/img/docs/ground.webp "Turf and bare earth on a hill.")
+![A hill with turf on it and patches of bare earth with cracks and pebbles](https://arealengine.com/img/docs/ground.webp "Turf and bare earth on a hill.")
 
 ## Paths and roads
 
@@ -41,7 +41,7 @@ with grains, cracks and pebbles.
 white lines and a pavement. Each is one object with the component `Pathway`, and
 lies on whatever ground is below it: hills, shaped ground, a flat plane.
 
-![Stylized](../website/img/docs/paths-stylized.webp) ![Low poly](../website/img/docs/paths-low-poly.webp "Every surface in both looks. In low poly the stones and slabs are real shapes in plain colors.")
+![Stylized](https://arealengine.com/img/docs/paths-stylized.webp) ![Low poly](https://arealengine.com/img/docs/paths-low-poly.webp "Every surface in both looks. In low poly the stones and slabs are real shapes in plain colors.")
 
 Select a path to change it in the scene view:
 
@@ -49,7 +49,7 @@ Select a path to change it in the scene view:
 - Drag a plus to add a point there, or to make the path longer at its ends.
 - Click a point and press **Delete** to take it away. One undo brings it back.
 
-![The editor with a selected path: white points on it, and a plus between them and beyond both ends](../website/img/docs/path-points.webp "Points of a path in the scene view.")
+![The editor with a selected path: white points on it, and a plus between them and beyond both ends](https://arealengine.com/img/docs/path-points.webp "Points of a path in the scene view.")
 
 | Setting | What it does |
 | --- | --- |
@@ -93,7 +93,7 @@ Then choose two things. Every road goes with every edge:
 - For a railway, take gravel and put **Railway track** or **Railway bend** from
   the same menu on top.
 
-![Pieces of road: concrete with dirt, earth between snow, cobblestones in grass, sand between stones](../website/img/roads.webp "Some of the roads and edges.")
+![Pieces of road: concrete with dirt, earth between snow, cobblestones in grass, sand between stones](https://arealengine.com/img/roads.webp "Some of the roads and edges.")
 
 **Edge width** is in meters. In code:
 
@@ -118,13 +118,13 @@ is behind them and throw small shadows, and blades of turf stand up. **Bumps** o
 the material says how much, and **Parallax depth** in the scene's environment does it for
 everything.
 
-![Cobblestones from close up that hide and shade each other](../website/img/docs/stones.webp "Cobblestones from close up. The ground is flat.")
+![Cobblestones from close up that hide and shade each other](https://arealengine.com/img/docs/stones.webp "Cobblestones from close up. The ground is flat.")
 
 Normal materials can do the same with a **Height map**, where white is high.
 **Depth** says how far black lies below the surface, in meters. Bumps come from
 it too, unless the material has a **Normal map** of its own.
 
-![A brick wall whose bricks stand out from the mortar and shade it](../website/img/docs/wall.webp "A flat cube with a height texture of bricks.")
+![A brick wall whose bricks stand out from the mortar and shade it](https://arealengine.com/img/docs/wall.webp "A flat cube with a height texture of bricks.")
 
 Relief shows with **ground** on High or Ultra quality, and not in the low-poly style. Browsers
 without WebGPU show the ground without it. It is painted, so the outline of things stays straight and nothing collides with it.
@@ -160,7 +160,7 @@ Use it with a mesh of blades from `Mesh::grass`.
   player. The eight nearest to the camera count.
 - **Wind strength**, **Wind speed** and **Color variation** are as before.
 
-[![A figure walks through tall grass, which lies down and stands up again](../website/clips/grass.webp "Grass bends around a `Presence`.")](../website/clips/grass.mp4)
+[![A figure walks through tall grass, which lies down and stands up again](https://arealengine.com/clips/grass.webp "Grass bends around a `Presence`.")](https://arealengine.com/clips/grass.mp4)
 
 For grass in some places only, use **Create > 3D > Grass tufts**, or
 `Mesh::grass_spots` in code.
@@ -212,7 +212,7 @@ with the component `Plant`, and every number can be changed afterwards:
 | `solid` | The trunk stops what runs into it. Bushes never do |
 | `toon` | Drawn like a cartoon, see [Cartoon look](#cartoon-look) |
 
-![Leafy trees in green, gold and pink, with firs behind them and bushes in front](../website/img/docs/plants.webp "Every plant here is a built-in one with other settings in the Inspector")
+![Leafy trees in green, gold and pink, with firs behind them and bushes in front](https://arealengine.com/img/docs/plants.webp "Every plant here is a built-in one with other settings in the Inspector")
 
 - What a scene file leaves out gets the usual value of that kind, so
   `"Plant": (kind: Leafy, seed: 3)` is a whole tree.
@@ -241,7 +241,7 @@ an **Off-roader**, a **Pickup**, a **Van**, an **Airplane**, a **Stunt plane**, 
 a **Jet**, a **Pirate ship**, a **Sailing ship**
 and a **Sloop**.
 
-![Stylized](../website/img/docs/vehicles-stylized.webp) ![Low poly](../website/img/docs/vehicles-low-poly.webp "Every car and ship is built in, here in both looks. Its shape is set in the Inspector.")
+![Stylized](https://arealengine.com/img/docs/vehicles-stylized.webp) ![Low poly](https://arealengine.com/img/docs/vehicles-low-poly.webp "Every car and ship is built in, here in both looks. Its shape is set in the Inspector.")
 
 A car is an object with the component `Car`:
 
@@ -266,7 +266,7 @@ An airplane is one with the component `Airplane`:
 | `stripes` | `None`, `One` or `Two` |
 | `solid` | Others run into it |
 
-![A trainer and a stunt plane, and a biplane and a jet in low poly](../website/img/docs/airplanes.webp "Every kind of airplane has both looks")
+![A trainer and a stunt plane, and a biplane and a jet in low poly](https://arealengine.com/img/docs/airplanes.webp "Every kind of airplane has both looks")
 
 And a ship is one with the component `Ship`:
 
@@ -351,7 +351,7 @@ These settings change the most:
   The car then drives to where Y points, and there are no springs.
 - The [Kart preset](projects.md#game-types) is a small game with all of this.
 
-![A blue sports car slides around a corner and leaves black marks and smoke](../website/img/docs/driving.webp "A drift with the handbrake, in the Kart preset")
+![A blue sports car slides around a corner and leaves black marks and smoke](https://arealengine.com/img/docs/driving.webp "A drift with the handbrake, in the Kart preset")
 
 There is no motor and no gears inside. The idea of a car that is simple to tune and fun to
 drive comes from [ArcadeCarPhysics](https://github.com/SergeyMakeev/ArcadeCarPhysics) by Sergey Makeev.
@@ -363,7 +363,7 @@ nights. Up to 256 of them shine in one picture, and a level can have many more:
 those out of sight do not count. A lamp costs time only where its light
 falls, so give it a **Range** no larger than you need. Lamps cast no shadows.
 
-![Stylized](../website/img/docs/lamps-stylized.webp) ![Low poly](../website/img/docs/lamps-low-poly.webp "A square full of lamps, in both looks.")
+![Stylized](https://arealengine.com/img/docs/lamps-stylized.webp) ![Low poly](https://arealengine.com/img/docs/lamps-low-poly.webp "A square full of lamps, in both looks.")
 
 ## Flying
 
@@ -426,7 +426,7 @@ These settings change the most:
   pitch with `entity:tune()`.
 - The [Flying preset](projects.md#game-types) is a small game with all of this.
 
-[![A white plane flies through a golden ring over the sea](../website/clips/docs/flying.webp "The Flying preset")](../website/clips/docs/flying.mp4)
+[![A white plane flies through a golden ring over the sea](https://arealengine.com/clips/docs/flying.webp "The Flying preset")](https://arealengine.com/clips/docs/flying.mp4)
 
 This is made for games, not for learning to fly a real plane. The idea comes from
 [Airplane_Tutorial](https://github.com/skiwee45/Airplane_Tutorial), which builds on
@@ -475,7 +475,7 @@ let blue = Material::toon(srgb(0.3, 0.7, 0.95))
 
 ## Snow and trails
 
-![A path of earth leads up a snowy hill between banks of snow and ice](../website/img/docs/snow.webp "Snow and ice on hills, with an edge of each along a path.")
+![A path of earth leads up a snowy hill between banks of snow and ice](https://arealengine.com/img/docs/snow.webp "Snow and ice on hills, with an edge of each along a path.")
 
 Add a `SnowTrail` component to a thing that moves over snow, at the height where
 it touches the ground. It leaves marks on every snowy surface below it:
@@ -487,7 +487,7 @@ it touches the ground. It leaves marks on every snowy surface below it:
 | `Skis` | Two thin lines |
 | `Treads` | Two bands with cross bars, as wheels and tank tracks leave them |
 
-[![Balls leave footprints, a groove, ski lines and tire treads in snow](../website/clips/trails.webp "Every kind of trail.")](../website/clips/trails.mp4)
+[![Balls leave footprints, a groove, ski lines and tire treads in snow](https://arealengine.com/clips/trails.webp "Every kind of trail.")](https://arealengine.com/clips/trails.mp4)
 
 `width` is the width of the whole trail and `depth` how deep it presses. Turn
 `active` off while the thing is in the air.
@@ -503,7 +503,7 @@ many seconds. **Trail depth** on the material sets how strong they look.
 Add a `Footsteps` component to a player or anything else that walks. It leaves
 prints and dust where its feet touch the ground, and both fit what is below them:
 
-![The same steps on different kinds of ground](../website/img/docs/footsteps.webp "The same steps on snow, sand, earth, grass, ice, wet stone and a snowy path")
+![The same steps on different kinds of ground](https://arealengine.com/img/docs/footsteps.webp "The same steps on snow, sand, earth, grass, ice, wet stone and a snowy path")
 
 | Ground | Prints | What flies up |
 | --- | --- | --- |
@@ -537,14 +537,14 @@ sprite below, and no prints. New projects with a player who walks have it alread
   the surface.
 - **Rings** spread from every `Presence` that touches the surface.
 
-![Clear water at a shore with foam along its edge](../website/img/docs/shore.webp "Foam, clear shallows and light on the ground.")
+![Clear water at a shore with foam along its edge](https://arealengine.com/img/docs/shore.webp "Foam, clear shallows and light on the ground.")
 
 When the camera dives below the surface, the picture changes on its own: things
 fade into the color of the water, red first, the picture sways, and beams of
 light fall in from where the sun stands. The surface seen from below shows the
 sky straight above and mirrors the water further out.
 
-[![The camera sinks slowly into a pond, and the water line rises through the picture](../website/clips/under_water.webp "Diving into the pond.")](../website/clips/under_water.mp4)
+[![The camera sinks slowly into a pond, and the water line rises through the picture](https://arealengine.com/clips/under_water.webp "Diving into the pond.")](https://arealengine.com/clips/under_water.mp4)
 
 The view under water works for water that lies flat. The nearest body of water to the camera is
 the one that counts.
@@ -575,7 +575,7 @@ Smooth things mirror what is around them:
 - **Puddles** on a ground material fills hollows on level ground with water.
 - Water mirrors what stands around it, and bends the view of what lies below.
 
-[![The camera moves around a polished floor that mirrors pillars and a golden ball](../website/clips/mirror.webp "A polished floor.")](../website/clips/mirror.mp4)
+[![The camera moves around a polished floor that mirrors pillars and a golden ball](https://arealengine.com/clips/mirror.webp "A polished floor.")](https://arealengine.com/clips/mirror.mp4)
 
 Things that mirror show up in each other too, but without what they mirror
 themselves. Outlines of a cartoon look are not part of reflections.
@@ -619,12 +619,12 @@ the same side. Then adjust it under **Clouds, stars and picture**:
   the scene gets its light and fog from the picture. Clouds can still move over
   it.
 
-![The same scene under every ready-made sky](../website/img/docs/skies.webp "The ready-made skies.")
+![The same scene under every ready-made sky](https://arealengine.com/img/docs/skies.webp "The ready-made skies.")
 
 Water and smooth things mirror the sky, clouds included. A script changes the sky
 while the game runs with `sky.set("Sunset")`, or `Sky.Set("Sunset")` in C#.
 
-[![The same landscape under one sky after another](../website/clips/skies.webp "Skies change the light of the whole scene.")](../website/clips/skies.mp4)
+[![The same landscape under one sky after another](https://arealengine.com/clips/skies.webp "Skies change the light of the whole scene.")](https://arealengine.com/clips/skies.mp4)
 
 ## Looks
 
@@ -633,7 +633,7 @@ A look changes the finished picture and gives a scene its mood. Pick one under
 Cinematic, Dreamy, Noir or Retro. Then adjust it with the sliders below:
 exposure, contrast, saturation, temperature, bloom, vignette, fade and film grain.
 
-![The same scene in every look](../website/img/docs/looks.webp "The ready-made looks.")
+![The same scene in every look](https://arealengine.com/img/docs/looks.webp "The ready-made looks.")
 
 **Bloom** lets bright places shine into their surroundings, such as snow in the
 sun, fire and lamps. **Bloom threshold** says how bright a place must be for that. The
@@ -670,7 +670,7 @@ In the scene's environment:
   gets in. **Occlusion radius** is how far away something can be and still darken a place. Zero strength turns it off and saves the work. Grass
   takes part: it gets darker next to a wall or a crate.
 
-![Without shadows and ambient occlusion](../website/img/docs/shade-without.webp) ![With both](../website/img/docs/shade-with.webp "Shadows and ambient occlusion hold things to the ground.")
+![Without shadows and ambient occlusion](https://arealengine.com/img/docs/shade-without.webp) ![With both](https://arealengine.com/img/docs/shade-with.webp "Shadows and ambient occlusion hold things to the ground.")
 
 A single object can do without a shadow: give it the component **Object shadow** and set
 **Casts** to **Nothing**, for example for a blade of grass, a marker or a thin cable. With **Only
@@ -680,7 +680,7 @@ graphics card, or a player who sees through the eyes of a figure still sees its 
 setting counts for everything inside of the object too, unless a part has its own. From a script:
 `object:set("ObjectShadow", { casts = "OnlyShadow" })`.
 
-![Three chests in the editor: one with its shadow, one without, and of the third one only the shadow is there](../website/img/docs/object-shadow.webp "As usual, with Nothing, and with Only shadow, which is selected here.")
+![Three chests in the editor: one with its shadow, one without, and of the third one only the shadow is there](https://arealengine.com/img/docs/object-shadow.webp "As usual, with Nothing, and with Only shadow, which is selected here.")
 
 Shadows of things that stand still are kept and not drawn anew for every
 picture. They cost next to nothing until the camera has walked on a bit. What
@@ -688,4 +688,4 @@ costs is a sun that moves all the time, and many things that do.
 
 On phones and old computers, use low shadow detail and turn ambient occlusion off.
 
-![All settings of a scene's environment: sky, shadows, surfaces and look](../website/img/docs/environment.webp "Everything on this page that belongs to the scene, in the inspector. It shows when nothing is selected.")
+![All settings of a scene's environment: sky, shadows, surfaces and look](https://arealengine.com/img/docs/environment.webp "Everything on this page that belongs to the scene, in the inspector. It shows when nothing is selected.")

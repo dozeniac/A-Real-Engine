@@ -5,7 +5,7 @@ lights the ceiling, and a red wall gives its color to the sofa next to it. Dust 
 air makes beams visible, and the eye gets used to dark corners. This guide shows how to
 give your own scenes that look.
 
-![A living room in the afternoon sun. Beams come through three windows onto a leather sofa](../website/img/docs/quiet-room.webp "The sun is the only strong light here. Everything in the shade is lit by what bounces off the floor and the walls.")
+![A living room in the afternoon sun. Beams come through three windows onto a leather sofa](https://arealengine.com/img/docs/quiet-room.webp "The sun is the only strong light here. Everything in the shade is lit by what bounces off the floor and the walls.")
 
 The room in these pictures is the demo **Quiet room**. Open the folder `games/quiet_room`
 of the source code in the editor to look at all of its settings.
@@ -20,9 +20,9 @@ The engine follows light on its way from surface to surface and remembers what a
 every place. That costs next to nothing while the game runs. The result is a file in the
 folder `light`, which belongs to the project.
 
-![The editor with the room open and the object Bounced light selected](../website/img/docs/bounced-light-editor.webp "The object Bounced light, its settings, and the button that bakes the light.")
+![The editor with the room open and the object Bounced light selected](https://arealengine.com/img/docs/bounced-light-editor.webp "The object Bounced light, its settings, and the button that bakes the light.")
 
-![Light from the sky alone](../website/img/docs/bounced-light-without.webp) ![With bounced light](../website/img/docs/bounced-light-with.webp "The same room. With bounced light, the sun on the floor also lights the walls.")
+![Light from the sky alone](https://arealengine.com/img/docs/bounced-light-without.webp) ![With bounced light](https://arealengine.com/img/docs/bounced-light-with.webp "The same room. With bounced light, the sun on the floor also lights the walls.")
 
 - **Quick** gives a rough first look in a moment.
 - **Spacing** is how far apart the places are at which light is known. Less shows finer
@@ -42,7 +42,7 @@ beams through windows and between trees, and a cone below a street lamp. 1 is a 
 hall, and 0.2 a clear morning. The beams follow the shadows, so something has to stand in
 the way of the light to part it.
 
-![Beams of light through the windows of a room](../website/img/docs/light-beams.webp "Volumetric light, with a few slow particles as dust.")
+![Beams of light through the windows of a room](https://arealengine.com/img/docs/light-beams.webp "Volumetric light, with a few slow particles as dust.")
 
 It needs a sky in the picture and the quality **Bloom**, so it is off on Low.
 The first eight lamps show in the air.
@@ -58,7 +58,7 @@ Under **Post-processing** in the scene's environment:
 - **Auto exposure** makes the picture brighter in dark places and darker in the sun, with a
   short delay, as when you come out of a cellar.
 
-![Books, a cup and a bowl on a marble table, with the room behind them out of focus](../website/img/docs/lens-blur.webp "Depth of field pulls the eye to the table.")
+![Books, a cup and a bowl on a marble table, with the room behind them out of focus](https://arealengine.com/img/docs/lens-blur.webp "Depth of field pulls the eye to the table.")
 
 ## What else makes it look real
 

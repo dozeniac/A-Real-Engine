@@ -6,9 +6,9 @@ click to select, drag to move, hold Ctrl for steps of 10.
 `games/coin_rush` has a score, menus, a choice of levels, settings, and a stick for
 fingers to look at.
 
-[![The menu of Coin rush: a selection moves over its buttons, a slider changes, and the game starts](../website/clips/docs/menu.webp "The menu of Coin rush, used with the arrow keys only.")](../website/clips/docs/menu.mp4)
+[![The menu of Coin rush: a selection moves over its buttons, a slider changes, and the game starts](https://arealengine.com/clips/docs/menu.webp "The menu of Coin rush, used with the arrow keys only.")](https://arealengine.com/clips/docs/menu.mp4)
 
-![The Create menu of the editor with the parts of an interface](../website/img/docs/create.webp "The parts in the Create menu.")
+![The Create menu of the editor with the parts of an interface](https://arealengine.com/img/docs/create.webp "The parts in the Create menu.")
 
 ## Ready-made parts
 
@@ -17,7 +17,7 @@ fields, windows and whole menus. Click one to add it, or drag it to its place in
 Game tab. They are also in **Create > Interface**. If a list is selected, a new part
 goes into it.
 
-![The Interface tab of the editor below the scene, with a picture of every part](../website/img/docs/parts.webp "The Interface tab. Click a part to add it.")
+![The Interface tab of the editor below the scene, with a picture of every part](https://arealengine.com/img/docs/parts.webp "The Interface tab. Click a part to add it.")
 
 | Group | Parts |
 | --- | --- |
@@ -42,7 +42,7 @@ Interface tab to choose one of six: Midnight, Daylight, Candy, Terminal, Parchme
 or Contrast. The colors, corners, fonts and the speed of movements below them can be
 changed, and the whole game follows at once.
 
-![The same parts in different themes, from a dark blue to a green terminal and yellow on black](../website/img/docs/themes.webp "The themes. Every game can change them.")
+![The same parts in different themes, from a dark blue to a green terminal and yellow on black](https://arealengine.com/img/docs/themes.webp "The themes. Every game can change them.")
 
 - **UiStyle** makes any element follow the theme. **Look** says as what: `Primary`
   is the button most players want, `Panel` a box, `Note` a text that matters less.
@@ -74,7 +74,7 @@ an interface looks the same on a phone and on a large monitor.
 The surrounding area is the screen, or the element it is inside of in the
 hierarchy.
 
-![The Game tab with a selected button of the interface and its settings](../website/img/docs/editor.webp "A button in the Game tab. Drag it to move it.")
+![The Game tab with a selected button of the interface and its settings](https://arealengine.com/img/docs/editor.webp "A button in the Game tab. Drag it to move it.")
 
 ## What it shows
 
@@ -90,7 +90,7 @@ hierarchy.
   [phosphoricons.com](https://phosphoricons.com). **Filled** is easier to see on
   top of a game, and so is an **Outline**.
 
-![A list of icons with a search field next to the settings of a button](../website/img/icon-picker.webp "Searching for an icon.")
+![A list of icons with a search field next to the settings of a button](https://arealengine.com/img/icon-picker.webp "Searching for an icon.")
 
 - **UiBar**: health, progress, or a slider that players can move.
 - **UiButton**: makes an element clickable. A normal button also has a UiPanel

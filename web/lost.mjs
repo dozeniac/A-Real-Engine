@@ -1,6 +1,6 @@
 // Takes the graphics card away from games in a Chrome of its own, and fails when
 // they do not go on afterwards, or do not say so when it goes away for good.
-//   node website/tools/serve.mjs, then
+//   node ../a-real-engine-website/tools/serve.mjs, then
 //   node web/lost.mjs [address] [folder for pictures] [names of games]
 import { inChrome, wait } from "./chrome.mjs";
 

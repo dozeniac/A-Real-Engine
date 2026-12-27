@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[3]
 TEXT = "A Real Engine"
 EDGE = 2
 
-font = ImageFont.truetype(str(ROOT / "website/tools/fonts/Ubuntu-Medium.ttf"), 72)
+font = ImageFont.truetype(str(ROOT / "crates/real_ui/fonts/Ubuntu-Medium.ttf"), 72)
 left, top, right, bottom = font.getbbox(TEXT)
 size = (right - left + 2 * EDGE, bottom - top + 2 * EDGE)
 picture = Image.new("L", size)

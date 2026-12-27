@@ -5,7 +5,7 @@ house, on Windows, on Linux and in browsers. One player is the **host**: that pl
 what happens, and the others are guests. The game goes directly from player to player (**peer to peer**, over
 WebRTC), so you need no server that runs it.
 
-![Two players on an island with crates and coins, as the host sees them](../website/img/docs/multiplayer-game.webp "Coin party, the small game that this guide explains.")
+![Two players on an island with crates and coins, as the host sees them](https://arealengine.com/img/docs/multiplayer-game.webp "Coin party, the small game that this guide explains.")
 
 Several players at one computer need nothing of this. How they share it is in
 [Keys, gamepads and fingers](input.md).
@@ -18,7 +18,7 @@ Several players at one computer need nothing of this. How they share it is in
 3. Press **Play**. The game starts in the editor and in one more window.
 4. Press **Host a game** in one of them, and **Join** in the other one.
 
-![The menu next to Play, with the number of players and the network between them](../website/img/docs/multiplayer-menu.webp "Up to four players on one computer, and a network as bad as you like.")
+![The menu next to Play, with the number of players and the network between them](https://arealengine.com/img/docs/multiplayer-menu.webp "Up to four players on one computer, and a network as bad as you like.")
 
 Everything the other windows print and every mistake in their scripts is in the console of the editor, with
 "Player 2:" in front. Stop closes them.
@@ -169,7 +169,7 @@ coturn, or use one that others offer. Then write the address of your lobby into 
 **Project** in the Inspector. The field is called **Lobby**. Put a web server with a certificate in front of it, so that the address begins with
 `wss://`: pages with `https://` may not talk to anything else. Start `real_lobby` with `--behind-proxy` then.
 
-![The settings of the project with the field Lobby](../website/img/docs/multiplayer-lobby.webp "Empty means the computer of the host.")
+![The settings of the project with the field Lobby](https://arealengine.com/img/docs/multiplayer-lobby.webp "Empty means the computer of the host.")
 
 Games in browsers always need such a lobby, because a browser cannot be one.
 

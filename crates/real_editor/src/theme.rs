@@ -60,8 +60,8 @@ pub const DISABLED: f32 = 0.38;
 
 const MEDIUM: &str = "medium";
 const FILL: &str = "phosphor-fill";
-const TEXT_FONT: &[u8] = include_bytes!("../../../website/tools/fonts/Ubuntu-Regular.ttf");
-const MEDIUM_FONT: &[u8] = include_bytes!("../../../website/tools/fonts/Ubuntu-Medium.ttf");
+const TEXT_FONT: &[u8] = include_bytes!("../fonts/Ubuntu-Regular.ttf");
+const MEDIUM_FONT: &[u8] = include_bytes!("../../real_ui/fonts/Ubuntu-Medium.ttf");
 
 pub fn font(size: f32) -> FontId {
     FontId::proportional(size)

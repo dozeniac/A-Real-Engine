@@ -4,8 +4,8 @@
 Scripts.csproj
 taskitty.json
 /shots
-# Served by the repository A-Real-Engine-Games, see website/tools/publish_games.py
-/website/play/*/game_bg.wasm
+# The website has a repository of its own. What is left of it here is not kept.
+/website
 # What .NET writes while it fetches the parts for browsers.
 /web/dotnet/obj/
 /web/dotnet/bin/

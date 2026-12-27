@@ -17,7 +17,7 @@ Every game type comes with short scripts to read and change.
 Select an object in the editor, press **Add script**, then **New script…**, and
 choose **JavaScript** or **TypeScript**.
 
-![The window for a new script, with a name and the choice between Lua, JavaScript, TypeScript, C# and nodes](../website/img/docs/new-javascript.webp "A new script in JavaScript.")
+![The window for a new script, with a name and the choice between Lua, JavaScript, TypeScript, C# and nodes](https://arealengine.com/img/docs/new-javascript.webp "A new script in JavaScript.")
 
 ```js
 export default class Player extends Script {

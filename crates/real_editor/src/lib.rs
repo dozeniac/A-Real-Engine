@@ -24,7 +24,7 @@ mod dress;
 mod editor;
 mod export;
 mod fields;
-#[rustfmt::skip] // Written by website/tools/gem.mjs.
+#[rustfmt::skip] // Written by tools/gem.mjs of A-Real-Engine-Website.
 mod gem;
 mod gizmo;
 mod ground;

@@ -10,7 +10,7 @@
     {
       "name": "website",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["website/tools/serve.mjs", "8090"],
+      "runtimeArgs": ["../a-real-engine-website/tools/serve.mjs", "8090"],
       "port": 8090
     }
   ]

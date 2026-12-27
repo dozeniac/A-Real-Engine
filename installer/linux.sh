@@ -49,7 +49,7 @@ fi
 # The licenses ask that their texts come along.
 node installer/licenses.mjs "$to/licenses.txt" x86_64-unknown-linux-gnu
 cp LICENSE "$to/license.txt"
-cp website/img/icon.png "$to/icon.png"
+cp installer/linux/icon.png "$to/icon.png"
 cp installer/linux/menu.sh installer/linux/README.txt "$to/"
 chmod 755 "$to/menu.sh"
 

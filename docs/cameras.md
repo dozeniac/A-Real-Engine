@@ -4,7 +4,7 @@ A camera can draw into an image instead of onto the screen. Show that image on a
 interface or on any material, and you have a security screen, a small map, a mirror in a
 car, a portal or the portrait of a hero.
 
-[![A race with a mirror at the top, a map with a red dot at the side, and a large screen beside the road](../website/clips/docs/race.webp "The mirror, the map and the screen beside the road each have a camera of their own.")](../website/clips/docs/race.mp4)
+[![A race with a mirror at the top, a map with a red dot at the side, and a large screen beside the road](https://arealengine.com/clips/docs/race.webp "The mirror, the map and the screen beside the road each have a camera of their own.")](https://arealengine.com/clips/docs/race.mp4)
 
 ## A screen in one minute
 
@@ -18,7 +18,7 @@ picture**. The image with that name is in every list of images, next to those of
 project. So for a second camera, change its name to `Gate`, and choose `camera:Gate` on the
 second screen.
 
-![The editor with the camera of the map selected, and the map on the game](../website/img/docs/camera-picture.webp "The camera of the map looks straight down and sees the layers 1 and 2.")
+![The editor with the camera of the map selected, and the map on the game](https://arealengine.com/img/docs/camera-picture.webp "The camera of the map looks straight down and sees the layers 1 and 2.")
 
 ## Where to show it
 

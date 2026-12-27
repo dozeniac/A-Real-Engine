@@ -5,7 +5,7 @@ no model file to look for: you change their size, colors and wear in the Inspect
 or from a script. The results are yours: use them in any game, free or
 sold, in every country.
 
-![Crates, a chest, a barrel, a door, a window, a torch and other things side by side](../website/img/docs/things.webp "All of these are built in, and are changed in the Inspector")
+![Crates, a chest, a barrel, a door, a window, a torch and other things side by side](https://arealengine.com/img/docs/things.webp "All of these are built in, and are changed in the Inspector")
 
 ## Add one
 
@@ -16,7 +16,7 @@ sold, in every country.
 **Vary** in the Inspector picks another seed: the same thing with other grain, cracks
 and stones.
 
-![The editor with a chest and its settings](../website/img/docs/things-editor.webp "A chest with an open lid and gold in it")
+![The editor with a chest and its settings](https://arealengine.com/img/docs/things-editor.webp "A chest with an open lid and gold in it")
 
 ## Things
 
@@ -67,7 +67,7 @@ is a whole chest.
 A `Block` is a platform of any size. Choose what it is made of and what lies on top. The same
 toppings lie on a `Rock`, a `Jetty`, a `Raft`, an `IceBlock` and the foot of a `Ruin`.
 
-![Blocks with different toppings, platforms of stone, earth, wood and ice, and in front a long platform with grass](../website/img/docs/toppings.webp "The platform in front is three blocks joined side by side")
+![Blocks with different toppings, platforms of stone, earth, wood and ice, and in front a long platform with grass](https://arealengine.com/img/docs/toppings.webp "The platform in front is three blocks joined side by side")
 
 | Setting | What it does |
 | --- | --- |
@@ -122,7 +122,7 @@ To let a crate fall, give it a `RigidBody`.
 
 ## Figures
 
-![An explorer, a hiker, a farmer, a wizard, a child and a crab](../website/img/docs/figures.webp "People get their clothes, hair and hats from settings")
+![An explorer, a hiker, a farmer, a wizard, a child and a crab](https://arealengine.com/img/docs/figures.webp "People get their clothes, hair and hats from settings")
 
 The component `Figure` has these kinds: `Person`, `Crab`, `Horse`, and `Chaser`, a ball with
 spikes that hides behind an iron mask.

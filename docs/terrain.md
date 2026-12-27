@@ -4,7 +4,7 @@ Ground made of volume can have caves, tunnels, arches and overhangs, and players
 can dig in it while the game runs. It is solid, it gets rock on its walls, sand
 near water and grass on flat tops by itself, and grass and flowers stand on it.
 
-![A river between cliffs with a rock arch, a cave with a torch, and a pickaxe in the hand of the player](../website/img/docs/terrain.webp "Cliffs, a cave and an arch from one of the starting shapes.")
+![A river between cliffs with a rock arch, a cave with a torch, and a pickaxe in the hand of the player](https://arealengine.com/img/docs/terrain.webp "Cliffs, a cave and an arch from one of the starting shapes.")
 
 ## Make ground
 
@@ -29,7 +29,7 @@ ground, the editor says so.
 Press **T**, or the shovel in the bar of tools. A ring on the ground shows what
 the brush reaches.
 
-![The editor with the bar of brushes and a ring on the ground where the brush digs](../website/img/docs/shape-ground.webp "Digging in the editor.")
+![The editor with the bar of brushes and a ring on the ground where the brush digs](https://arealengine.com/img/docs/shape-ground.webp "Digging in the editor.")
 
 | Key | Brush |
 | --- | --- |
@@ -64,7 +64,7 @@ blades are and which color the flowers have. Without it no blades stand there.
 
 ## Dig while the game runs
 
-![A hole in a cliff with dust and sparkling crystals around it](../website/img/docs/digging.webp "Gem digger: the hole was dug while playing.")
+![A hole in a cliff with dust and sparkling crystals around it](https://arealengine.com/img/docs/digging.webp "Gem digger: the hole was dug while playing.")
 
 In Lua:
 

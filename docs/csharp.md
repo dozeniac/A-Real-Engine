@@ -36,7 +36,7 @@ game type comes with short C# scripts to read and change.
 Select an object in the editor, press **Add script**, then **New script…**, and
 choose **C#**.
 
-![The window for a new script, with a name and the choice between Lua, JavaScript, TypeScript, C# and nodes](../website/img/docs/new-csharp.webp "A new script in C#.")
+![The window for a new script, with a name and the choice between Lua, JavaScript, TypeScript, C# and nodes](https://arealengine.com/img/docs/new-csharp.webp "A new script in C#.")
 
 ```csharp
 public class Player : Script
@@ -147,7 +147,7 @@ values.
 They are shown in the console with file and line. A script that fails rests on
 that object until it is changed; everything else goes on.
 
-![The console names the C# file, the line and what the compiler found](../website/img/docs/mistake-csharp.webp "A mistake that the compiler found.")
+![The console names the C# file, the line and what the compiler found](https://arealengine.com/img/docs/mistake-csharp.webp "A mistake that the compiler found.")
 
 - **An endless loop freezes the program**, and a function that calls itself
   forever ends it, both also in the editor. Unlike in Lua, that cannot be stopped.

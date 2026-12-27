@@ -2,7 +2,7 @@
 // fingers, and fails when a picture is black or the browser complains. The
 // compiler for shaders in browsers is stricter than the one on Windows, so run
 // this after every change to a shader.
-//   node website/tools/serve.mjs, then
+//   node ../a-real-engine-website/tools/serve.mjs, then
 //   node web/check.mjs [address] [folder for pictures] [first of eighteen free ports]
 // A game that is not on the website comes from web/build.ps1 and web/serve.mjs:
 //   node web/check.mjs http://localhost:8080 <folder> 9451 glyph_mine

@@ -1,7 +1,0 @@
-@use "mixins" as *;
-
-/* Physics */
-.physics { background: var(--fog); padding-block: var(--above) var(--below); }
-.physics img { width: 100%; }
-.physics .split > .zoom { @include cut-out("torn"); }
-@include from(laptop) { .physics .split { align-items: center; } }

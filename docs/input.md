@@ -10,7 +10,7 @@ if actions.pressed("Jump") then
 end
 ```
 
-![Two players on an island with crates, one with a keyboard and one with a gamepad](../website/img/docs/input-game.webp "One script moves both players.")
+![Two players on an island with crates, one with a keyboard and one with a gamepad](https://arealengine.com/img/docs/input-game.webp "One script moves both players.")
 
 ## The first action
 
@@ -22,7 +22,7 @@ Every project starts with actions such as Move, Look, Jump and Pause.
 3. Press the plus next to it, choose **Press a key or button…** and press the key.
 4. Ask for it in a script: `actions.pressed("Dash")`. The line to copy stands under the action.
 
-![The tab Input with the actions of a game and the keys of each one](../website/img/docs/input-tab.webp "Actions in the middle, and everything about the chosen one on the right.")
+![The tab Input with the actions of a game and the keys of each one](https://arealengine.com/img/docs/input-tab.webp "Actions in the middle, and everything about the chosen one on the right.")
 
 Everything is in one file of the project, `game.input.ron`, which is plain text.
 
@@ -120,7 +120,7 @@ A **processor** changes a value before the script gets it. They work from top to
 
 ## Players change their keys
 
-![A window with actions and their keys, one of them just changed](../website/img/docs/input-rebind.webp "Players choose a key and press the new one.")
+![A window with actions and their keys, one of them just changed](https://arealengine.com/img/docs/input-rebind.webp "Players choose a key and press the new one.")
 
 ```lua
 actions.rebind("Jump", { scheme = "Keyboard and mouse", on_conflict = "swap" })
@@ -185,7 +185,7 @@ keyboard, make a second map with other keys and ask for `Second player/Move`.
 Press **Watch** in the tab Input while the game runs. It shows devices and what is pressed on them, every action with its
 value, which of its bindings counts, and a list of what happened. An action that does nothing shows here why.
 
-![The tab Input while a game runs, with pressed keys and a list of events](../website/img/docs/input-watch.webp "W and Space are held: Move and Jump light up.")
+![The tab Input while a game runs, with pressed keys and a list of events](https://arealengine.com/img/docs/input-watch.webp "W and Space are held: Move and Jump light up.")
 
 ## Your own devices and rules, in Rust
 

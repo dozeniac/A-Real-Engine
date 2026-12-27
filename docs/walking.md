@@ -5,7 +5,7 @@ bridges and through open doors, and make room for each other. You say where to, 
 nothing has to be prepared: the engine works out by itself where they can walk, and
 again where something changes.
 
-[![Two crowds change places through a yard with walls, a door and a bridge](../website/clips/docs/crowd.webp "Whole crowds change places. The red door opens and closes.")](../website/clips/docs/crowd.mp4)
+[![Two crowds change places through a yard with walls, a door and a bridge](https://arealengine.com/clips/docs/crowd.webp "Whole crowds change places. The red door opens and closes.")](https://arealengine.com/clips/docs/crowd.mp4)
 
 ## A follower in one minute
 
@@ -22,7 +22,7 @@ a wall until the player is near. Its script is `scripts/slime.lua`.
 Press the button with the walker at the top right of the scene view. Everything blue is
 ground that figures can stand on, and the lines are where it ends.
 
-![The scene view with blue ground on two floors, a ramp, a ladder and a jump](../website/img/docs/walkable.webp "Blue ground on two floors. Pink are a ladder and a jump over the gap.")
+![The scene view with blue ground on two floors, a ramp, a ladder and a jump](https://arealengine.com/img/docs/walkable.webp "Blue ground on two floors. Pink are a ladder and a jump over the gap.")
 
 The layer keeps a distance to walls, because the middle of a figure cannot get closer.
 It is worked out for the selected NavAgent, or for the first one in the scene: a wide

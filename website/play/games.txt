@@ -1,9 +1,0 @@
-coin_rush 37960d6354c5c1cd
-platformer 1d6c38a27fe32c79
-glyph_mine ce5725ebb8e51b15
-hybrid cc05e1bafa9e38bc
-meltdown 14d42ce874843e68
-gem_digger f867cf8c99b45f36
-car_maker cfbf742cecce7fdc
-ship_maker 284f9acd00f7d629
-landscape 692b70edfec766f6

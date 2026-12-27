@@ -1,6 +1,6 @@
 //! The pictures and the frames of the clips in the guides, one part per
-//! guide. `python website/tools/docs_pictures.py` takes them and puts them
-//! into the website's folder.
+//! guide. `python tools/docs_pictures.py` of A-Real-Engine-Website takes
+//! them and puts them there.
 
 use std::path::Path;
 

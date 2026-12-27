@@ -4,7 +4,7 @@ Rock, walls and pillars can melt while the game runs. Where they are hit, they
 glow, run down and get holes that one can look and walk through. Then they cool
 down to scorched glass. The Melt Gun from the [library](library.md) does this, and your own scripts can.
 
-![A boulder that is melted open by a beam](../website/img/docs/melt-beam.webp "The heat beam opens a boulder with a crystal inside")
+![A boulder that is melted open by a beam](https://arealengine.com/img/docs/melt-beam.webp "The heat beam opens a boulder with a crystal inside")
 
 ## Rock and a gun in one minute
 
@@ -18,7 +18,7 @@ It needs a mesh. A model works too: add it to the topmost object of the model.
 Things are solid if they have a **Collider** or a **MeshCollider**, and then what is
 solid follows the holes.
 
-![The states of melting rock](../website/img/docs/melt-states.webp "Cold, glowing, running down, a crater, a hole, and cooled down")
+![The states of melting rock](https://arealengine.com/img/docs/melt-states.webp "Cold, glowing, running down, a crater, a hole, and cooled down")
 
 ## The Melt Gun
 
@@ -29,7 +29,7 @@ solid follows the holes.
 | **Plasma cannon** | Bolts that blast a crater at once |
 | **Thermite launcher** | Charges that stick where they land and burn their way in for six seconds |
 
-![The four ways of the Melt Gun](../website/img/docs/melt-weapons.webp "Heat beam, cutting laser, plasma cannon and thermite launcher")
+![The four ways of the Melt Gun](https://arealengine.com/img/docs/melt-weapons.webp "Heat beam, cutting laser, plasma cannon and thermite launcher")
 
 It is made of scripts, models, sounds and particles, which lie in the folder `library/melt-gun` of your project. So
 you can change all of it. Three of its files are for your scenes:
@@ -138,7 +138,7 @@ in the editor, or play it:
 cargo run -p real_demos --example meltdown
 ```
 
-![The quarry of Meltdown](../website/img/docs/melt-quarry.webp "Meltdown: the light of the crystals shows where they are")
+![The quarry of Meltdown](https://arealengine.com/img/docs/melt-quarry.webp "Meltdown: the light of the crystals shows where they are")
 
 ## Good to know
 

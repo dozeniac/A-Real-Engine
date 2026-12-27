@@ -1,6 +1,6 @@
 # A Real Engine
 
-[![A meadow with tall grass, bushes, pines, crates and barrels next to a pond, and snowy hills behind, drawn by the engine](website/img/landscape.webp)](https://arealengine.com)
+[![A meadow with tall grass, bushes, pines, crates and barrels next to a pond, and snowy hills behind, drawn by the engine](https://arealengine.com/img/landscape.webp)](https://arealengine.com)
 
 A game engine for 2D and 3D games, written in Rust. Build scenes in the editor,
 write the game in Lua, JavaScript, TypeScript or C#, or connect nodes without
@@ -24,11 +24,11 @@ All of these come from the engine.
 
 | | |
 |---|---|
-| ![Coin rush: an island with trees, coins and a hero](website/img/coin-rush-small.webp)<br>Coin rush, a whole small game with several levels. Soon back on the website | ![A 2D platformer with a cottage, trees and mountains in layers](website/img/platformer.webp)<br>The 2D platformer. Soon back on the website |
-| [![Glyph Mine: a dark mine with torches, a door, a crab and a hero, all made of letters](website/img/glyph-mine-small.webp)](https://arealengine.com/play/glyph_mine/)<br>Glyph Mine, a small game made of letters. [Play it](https://arealengine.com/play/glyph_mine/) | ![A world with a stream, a lane, a cottage and trees, open in the editor](website/img/worlds.webp)<br>A world built from a text file |
-| ![The editor with Coin rush open: hierarchy, scene view, inspector and files](website/img/editor.webp)<br>The editor | ![The hub, where a new project is put together from presets](website/img/hub.webp)<br>The hub makes a project from presets |
-| ![Paths of sand, earth, asphalt and snow in grass, each with another edge](website/img/roads.webp)<br>Paths and roads with edges of stones, snow and ice | ![Balls knocking over crates and treasure chests and a row of dominoes, with an explosion](website/img/knockdown.webp)<br>Physics and particles |
-| ![Fire, smoke, sparks, an explosion, magic, glitter, confetti and dust at night](website/img/particles.webp)<br>Ready-made particles | |
+| ![Coin rush: an island with trees, coins and a hero](https://arealengine.com/img/coin-rush-small.webp)<br>Coin rush, a whole small game with several levels. Soon back on the website | ![A 2D platformer with a cottage, trees and mountains in layers](https://arealengine.com/img/platformer.webp)<br>The 2D platformer. Soon back on the website |
+| [![Glyph Mine: a dark mine with torches, a door, a crab and a hero, all made of letters](https://arealengine.com/img/glyph-mine-small.webp)](https://arealengine.com/play/glyph_mine/)<br>Glyph Mine, a small game made of letters. [Play it](https://arealengine.com/play/glyph_mine/) | ![A world with a stream, a lane, a cottage and trees, open in the editor](https://arealengine.com/img/worlds.webp)<br>A world built from a text file |
+| ![The editor with Coin rush open: hierarchy, scene view, inspector and files](https://arealengine.com/img/editor.webp)<br>The editor | ![The hub, where a new project is put together from presets](https://arealengine.com/img/hub.webp)<br>The hub makes a project from presets |
+| ![Paths of sand, earth, asphalt and snow in grass, each with another edge](https://arealengine.com/img/roads.webp)<br>Paths and roads with edges of stones, snow and ice | ![Balls knocking over crates and treasure chests and a row of dominoes, with an explosion](https://arealengine.com/img/knockdown.webp)<br>Physics and particles |
+| ![Fire, smoke, sparks, an explosion, magic, glitter, confetti and dust at night](https://arealengine.com/img/particles.webp)<br>Ready-made particles | |
 
 ## Start
 

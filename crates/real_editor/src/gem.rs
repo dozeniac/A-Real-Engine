@@ -1,5 +1,5 @@
-//! Written by website/tools/gem.mjs, which has the shape of the gem. Change it
-//! there, then run `node website/tools/update.mjs`.
+//! Written by `tools/gem.mjs` of A-Real-Engine-Website, which has the shape of the gem.
+//! Change it there, then run `node tools/update.mjs`.
 
 use super::logo::{Face, Seam};
 

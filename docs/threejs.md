@@ -5,7 +5,7 @@ meshes, lights and cameras become objects of the engine, which draws them on
 computers, on phones and in browsers. There is no web page around it, and
 nothing to install.
 
-![A figure in a red sweater on a floating island with trees, flowers and gold coins](../website/img/docs/sky-garden.webp "Sky garden, a small game written for three.js.")
+![A figure in a red sweater on a floating island with trees, flowers and gold coins](https://arealengine.com/img/docs/sky-garden.webp "Sky garden, a small game written for three.js.")
 
 `games/three_js` is the game in the picture. `cargo run -p real_demos --example
 sky_garden` plays it.

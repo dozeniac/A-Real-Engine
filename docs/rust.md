@@ -5,7 +5,7 @@ the editor, or a project of the editor with some Rust in it. This guide shows
 both: first a small game from an empty folder, then an island with a flock of
 gulls.
 
-![A red marble on a small island with grass, coins around it and a pile of crates](../website/img/docs/marble.webp "The game that you write in the first half of this guide.")
+![A red marble on a small island with grass, coins around it and a pile of crates](https://arealengine.com/img/docs/marble.webp "The game that you write in the first half of this guide.")
 
 You should know the basics of Rust: structs, functions, borrowing. You do not need
 to know other engines.
@@ -497,7 +497,7 @@ The second game is a project of the editor: the island, the lighthouse, the mode
 and the prefabs are made by hand there. Rust adds what the engine does not have, a
 flock of gulls.
 
-![A lighthouse on a small island in the evening, with gulls flying around it](../website/img/docs/lighthouse.webp "The scene comes from the editor, the gulls from Rust.")
+![A lighthouse on a small island in the evening, with gulls flying around it](https://arealengine.com/img/docs/lighthouse.webp "The scene comes from the editor, the gulls from Rust.")
 
 It is finished in the engine's source code, in
 [games/lighthouse](https://github.com/sysoutch/A-Real-Engine/tree/main/games/lighthouse).
@@ -870,7 +870,7 @@ Start it from the folder of the crate:
 cargo run --example editor -- project
 ```
 
-![The editor plays the lighthouse. The inspector shows the component Flock with its birds, speed and radius](../website/img/docs/rust-editor.webp "The component Flock in the inspector, next to those of the engine.")
+![The editor plays the lighthouse. The inspector shows the component Flock with its birds, speed and radius](https://arealengine.com/img/docs/rust-editor.webp "The component Flock in the inspector, next to those of the engine.")
 
 **Add component** has `Flock` now, its fields can be changed, and **Play** runs your
 systems.

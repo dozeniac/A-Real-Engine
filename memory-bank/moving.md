@@ -37,10 +37,10 @@ Conversations with Claude do not come along. What it needs to know is in
 
 - Address: arealengine.com, registered. Host: the owner's own Vultr server.
   Nothing is set up on it yet.
-- Upload `website/` only, never `dist/`. About 40 MB; `website/tools/` is not
+- Upload `site/` of A-Real-Engine-Website only, never `dist/`. About 40 MB; `tools/` is not
   needed there. All files are static.
-- `website\tools\deploy.ps1` does it: `-Check` shows what would be sent,
-  `-Setup` also installs `website/tools/nginx.conf` and asks certbot for a
+- `tools\deploy.ps1` there does it: `-Check` shows what would be sent,
+  `-Setup` also installs `tools/nginx.conf` and asks certbot for a
   certificate. The server's name comes from the `AREALENGINE_DEPLOY` variable of
   your user, not from the repository. It refuses files that contain the
   Windows user name.

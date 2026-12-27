@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Online multiplayer: host, join and sync a game, peer to peer – A Real Engine</title>
+<meta name="description" content="Friends play over the network: one is the host, the others join with a code. A guide to A Real Engine, the free game engine for 2D and 3D.">
+<link rel="canonical" href="https://arealengine.com/docs/multiplayer.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="A Real Engine">
+<meta property="og:title" content="Online multiplayer: host, join and sync a game, peer to peer – A Real Engine">
+<meta property="og:description" content="Friends play over the network: one is the host, the others join with a code.">
+<meta property="og:url" content="https://arealengine.com/docs/multiplayer.html">
+<meta property="og:image" content="https://arealengine.com/img/share/docs-multiplayer.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Online multiplayer: host, join and sync a game, peer to peer, next to a picture from this guide.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Online multiplayer: host, join and sync a game, peer to peer – A Real Engine">
+<meta name="twitter:description" content="Friends play over the network: one is the host, the others join with a code.">
+<meta name="twitter:image" content="https://arealengine.com/img/share/docs-multiplayer.jpg">
+<link rel="alternate" type="text/markdown" title="For AI agents: start here" href="https://arealengine.com/agents.md">
+<link rel="alternate" type="text/markdown" title="Overview with links to all guides" href="https://arealengine.com/llms.md">
+<link rel="alternate" type="text/markdown" title="What is new in each version" href="https://arealengine.com/changelog.md">
+<link rel="alternate" type="text/markdown" href="multiplayer.md">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"A Real Engine","item":"https://arealengine.com/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://arealengine.com/docs/"},{"@type":"ListItem","position":3,"name":"Playing together","item":"https://arealengine.com/docs/multiplayer.html"}]},{"@type":"TechArticle","headline":"Online multiplayer: host, join and sync a game, peer to peer","description":"Friends play over the network: one is the host, the others join with a code.","url":"https://arealengine.com/docs/multiplayer.html","inLanguage":"en","dateModified":"2026-12-27","image":["https://arealengine.com/img/docs/multiplayer-game.webp","https://arealengine.com/img/docs/multiplayer-menu.webp","https://arealengine.com/img/docs/multiplayer-lobby.webp"],"author":{"@type":"Organization","@id":"https://arealengine.com/#maker","name":"URage","url":"https://urage.net/","logo":"https://arealengine.com/img/urage.webp"},"publisher":{"@type":"Organization","@id":"https://arealengine.com/#maker","name":"URage","url":"https://urage.net/","logo":"https://arealengine.com/img/urage.webp"},"about":{"@type":"SoftwareApplication","@id":"https://arealengine.com/#engine","name":"A Real Engine"}}]}</script>
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" href="../img/favicon.svg" sizes="any" type="image/svg+xml">
+<link rel="icon" href="../img/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="../img/icon-180.png">
+<link rel="stylesheet" href="../css/site.css">
+<script src="../js/site.js" defer></script>
+<script src="../js/pictures.js" defer></script>
+<script src="../js/motion.js" defer></script>
+</head>
+<body class="docs-page">
+<!-- Made by tools/update.mjs. Change the file in docs/ instead. -->
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <a class="name" href="../"><svg class="gem" aria-hidden="true" viewBox="0 0 64 64" width="32" height="32"><g fill="none" stroke-width="0.8"><path d="M42.93,16.89 46.05,9.55" style="stroke:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><path d="M13.38,14.73 16.28,21.05" style="stroke:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><path d="M15.71,20.65 29.96,22.01" style="stroke:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><path d="M29.19,22.12 43.46,16.37" style="stroke:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><path d="M42.82,16.22 54.3,28.92" style="stroke:hsl(calc(var(--gem-hue, 44) - 7) 85% 50%)"/><path d="M9.08,35.9 16.28,20.33" style="stroke:hsl(calc(var(--gem-hue, 44) - 0) 94% 85%)"/><path d="M9.77,37.1 32.17,39.23" style="stroke:hsl(calc(var(--gem-hue, 44) - 2) 89% 67%)"/><path d="M31.82,39.59 29.51,21.57" style="stroke:hsl(calc(var(--gem-hue, 44) - 2) 89% 67%)"/><path d="M31.4,39.34 53.99,30.26" style="stroke:hsl(calc(var(--gem-hue, 44) - 4) 87% 59%)"/><path d="M39.27,59.05 31.63,38.82" style="stroke:hsl(calc(var(--gem-hue, 44) - 9) 82% 41%)"/></g><polygon points="43.09,16.52 46.52,8.45 37.26,3.83 22.28,6.14 12.88,13.64 16.11,20.69 29.56,21.97" style="fill:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><polygon points="43.09,16.52 55.1,29.81 61,15.89 46.52,8.45" style="fill:hsl(calc(var(--gem-hue, 44) - 7) 85% 50%)"/><polygon points="12.88,13.64 3,24.84 8.58,36.99 16.11,20.69" style="fill:hsl(calc(var(--gem-hue, 44) - 0) 94% 85%)"/><polygon points="16.11,20.69 8.58,36.99 31.77,39.19 29.56,21.97" style="fill:hsl(calc(var(--gem-hue, 44) - 2) 89% 67%)"/><polygon points="29.56,21.97 31.77,39.19 55.1,29.81 43.09,16.52" style="fill:hsl(calc(var(--gem-hue, 44) - 4) 87% 59%)"/><polygon points="8.58,36.99 39.69,60.17 31.77,39.19" style="fill:hsl(calc(var(--gem-hue, 44) - 9) 82% 41%)"/><polygon points="31.77,39.19 39.69,60.17 55.1,29.81" style="fill:hsl(calc(var(--gem-hue, 44) - 12) 80% 32%)"/></svg>A Real Engine</a>
+  <nav aria-label="Main">
+    <a href="../#scripts">Scripts</a>
+    <a href="../#editor">Editor</a>
+    <a href="../#platforms">Platforms</a>
+    <a href="../#start">Get started</a>
+    <a href="../library/">Library</a>
+    <a href="./">Docs</a>
+    <a class="get" data-setup href="https://github.com/sysoutch/A-Real-Engine/releases/download/v0.5.0/a-real-engine-0.5.0-setup.exe" title="The newest version, for Windows"><span class="icon download" aria-hidden="true"></span>Download</a>
+  </nav>
+</header>
+<div class="wide docs">
+<aside aria-label="Guides">
+  <a href="projects.html">Starting a project</a>
+  <a href="assistant.html">Working with an assistant</a>
+  <a href="assistant-tools.html">The assistant's tools</a>
+  <a href="visual-scripting.html">Scripts without code</a>
+  <a href="scripting.html">Scripting in Lua</a>
+  <a href="javascript.html">Scripting in JavaScript and TypeScript</a>
+  <a href="threejs.html">Games written for three.js</a>
+  <a href="csharp.html">Scripting in C#</a>
+  <a href="rust.html">Games in Rust</a>
+  <a href="script-api.html">Script functions</a>
+  <a href="input.html">Keys, gamepads and fingers</a>
+  <a href="multiplayer.html" aria-current="page">Playing together</a>
+  <a href="models.html">3D models</a>
+  <a href="library.html">The library</a>
+  <a href="objects.html">Things and figures</a>
+  <a href="2d.html">2D games</a>
+  <a href="animation.html">Animation</a>
+  <a href="landscape.html">Landscapes</a>
+  <a href="realistic-light.html">Realistic light</a>
+  <a href="textures.html">Textures</a>
+  <a href="terrain.html">Ground to dig in</a>
+  <a href="melting.html">Rock that melts</a>
+  <a href="cameras.html">Cameras for screens and maps</a>
+  <a href="walking.html">Figures that find their way</a>
+  <a href="shaders.html">Shaders</a>
+  <a href="worlds.html">Worlds from text</a>
+  <a href="interface.html">User interfaces</a>
+  <a href="questions.html">Common questions</a>
+</aside>
+<main id="main"><article>
+<h1 id="playing-together">Playing together</h1>
+<p>Friends play your game together, each on a computer of their own: over the internet or in the same house, on Windows, on Linux and in browsers. One player is the <strong>host</strong>: that player's computer decides what happens, and the others are guests. The game goes directly from player to player (<strong>peer to peer</strong>, over WebRTC), so you need no server that runs it.</p>
+<figure style="max-width:960px"><a class="zoom" href="../img/docs/multiplayer-game.webp"><img src="../img/docs/multiplayer-game.webp" srcset="../img/docs/multiplayer-game-small.webp 1000w, ../img/docs/multiplayer-game.webp 1600w" sizes="(min-width: 1320px) 960px, (min-width: 1024px) 70vw, 94vw" width="1600" height="900" loading="lazy" alt="Two players on an island with crates and coins, as the host sees them"></a><figcaption>Coin party, the small game that this guide explains.</figcaption></figure>
+<p>Several players at one computer need nothing of this. How they share it is in <a href="input.html">Keys, gamepads and fingers</a>.</p>
+<h2 id="try-it-first">Try it first</h2>
+<ol><li>Get the project <code>games/coin_party</code> from the <a href="https://github.com/sysoutch/A-Real-Engine/tree/main/games/coin_party">code of the engine</a> and open it.</li><li>Press the button with the two people, next to Play, and choose <strong>2</strong> players.</li><li>Press <strong>Play</strong>. The game starts in the editor and in one more window.</li><li>Press <strong>Host a game</strong> in one of them, and <strong>Join</strong> in the other one.</li></ol>
+<figure style="max-width:640px"><a class="zoom" href="../img/docs/multiplayer-menu.webp"><img src="../img/docs/multiplayer-menu.webp" width="800" height="450" loading="lazy" alt="The menu next to Play, with the number of players and the network between them"></a><figcaption>Up to four players on one computer, and a network as bad as you like.</figcaption></figure>
+<p>Everything the other windows print and every mistake in their scripts is in the console of the editor, with &quot;Player 2:&quot; in front. Stop closes them.</p>
+<h2 id="open-and-join-a-game">Open and join a game</h2>
+<p>A script opens the game, and gets a short code for friends. Another one joins with it:</p>
+<div class="listing"><div class="code-head"><span>Lua</span></div><pre tabindex="0"><code><span class="k">function</span> Menu:on_click(button)
+	<span class="k">if</span> button.name == <span class="s">&quot;Host&quot;</span> <span class="k">then</span>
+		net.host({ name = <span class="s">&quot;Ada&quot;</span>, players = 6 })
+	<span class="k">elseif</span> button.name == <span class="s">&quot;Join&quot;</span> <span class="k">then</span>
+		net.join(find(<span class="s">&quot;Code&quot;</span>).text, { name = <span class="s">&quot;Ben&quot;</span> })
+	<span class="k">end</span>
+<span class="k">end</span>
+
+<span class="k">function</span> Menu:on_net(what, player, text)
+	<span class="k">if</span> what == <span class="s">&quot;hosting&quot;</span> <span class="k">then</span>
+		print(<span class="s">&quot;Friends join with &quot;</span> .. text)
+	<span class="k">elseif</span> what == <span class="s">&quot;ended&quot;</span> <span class="k">then</span>
+		print(<span class="s">&quot;It is over: &quot;</span> .. text)
+	<span class="k">end</span>
+<span class="k">end</span></code></pre></div>
+<p>All scripts hear <code>on_net</code>:</p>
+<div class="table" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th scope="col"><code>what</code></th><th scope="col">When</th><th scope="col"><code>player</code> and <code>text</code></th></tr></thead><tbody><tr><td><code>&quot;hosting&quot;</code></td><td>The game is open</td><td>1, and the code</td></tr><tr><td><code>&quot;joined&quot;</code></td><td>This computer takes part now</td><td>Its own number</td></tr><tr><td><code>&quot;player joined&quot;</code></td><td>Somebody else came</td><td>Their number and name</td></tr><tr><td><code>&quot;player left&quot;</code></td><td>Somebody else went</td><td>Their number and name</td></tr><tr><td><code>&quot;ended&quot;</code></td><td>It is over, or joining did not work</td><td>0, and why</td></tr></tbody></table></div>
+<p>Guests see the scene of the host. It begins anew for them when they join, and when the host loads another scene, they get that one too. <code>net.state()</code> says how it stands, <code>net.players()</code> who is there, and <code>net.set_open(false)</code> lets nobody else in, such as during a round.</p>
+<h2 id="objects-that-everybody-sees">Objects that everybody sees</h2>
+<p>Add the component <strong>Networked</strong> to objects that move or change, such as players, crates and doors. What always stays the same, such as the ground and the houses, does not need it.</p>
+<div class="table" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th scope="col">Field</th><th scope="col">What it does</th></tr></thead><tbody><tr><td><strong>Moved by</strong></td><td><strong>Player</strong>: the computer of the player it belongs to moves it. That feels quick, and is right for figures. <strong>Host</strong>: only the host moves it, for crates, enemies and balls. <strong>Nobody</strong>: every computer moves it by itself, and only messages and shared values are sent</td></tr><tr><td><strong>Animation</strong></td><td>Sends which animation is playing</td></tr><tr><td><strong>Smooth</strong></td><td>How many seconds behind the others see it. A little delay hides messages that come late (<strong>interpolation</strong>)</td></tr><tr><td><strong>Leaves with player</strong></td><td>It vanishes when its player leaves</td></tr></tbody></table></div>
+<p>Only the host makes and removes such objects: with <code>spawn</code> and <code>destroy</code>, as usual. They come and go at the guests by themselves. So the host brings a figure for everyone who joins, and says whose it is:</p>
+<div class="listing"><div class="code-head"><span>Lua</span></div><pre tabindex="0"><code><span class="k">function</span> Game:on_net(what, player)
+	<span class="k">if</span> what == <span class="s">&quot;player joined&quot;</span> <span class="k">and</span> net.is_host() <span class="k">then</span>
+		<span class="k">local</span> figure = spawn(<span class="s">&quot;prefabs/player.prefab.ron&quot;</span>, vec(0, 2, 0))
+		figure.player = player
+	<span class="k">end</span>
+<span class="k">end</span></code></pre></div>
+<p><code>net.is_host()</code> is also true while somebody plays alone, so you write the game once for both.</p>
+<h2 id="whose-figure-is-it">Whose figure is it?</h2>
+<p>Every computer has all the figures, and the script runs on each of them. It asks first whether the figure is its own:</p>
+<div class="listing"><div class="code-head"><span>Lua</span></div><pre tabindex="0"><code><span class="k">function</span> Player:fixed_update()
+	<span class="k">if</span> <span class="k">not</span> self.entity.is_mine <span class="k">then</span>
+		<span class="k">return</span>
+	<span class="k">end</span>
+	<span class="k">local</span> want = actions.vector(<span class="s">&quot;Move&quot;</span>)
+	self.entity.velocity = vec(want.x * 5, self.entity.velocity.y, -want.y * 5)
+<span class="k">end</span></code></pre></div>
+<p>The camera of each computer follows the figure that <code>is_mine</code>.</p>
+<h2 id="points-health-and-doors">Points, health and doors</h2>
+<p>Values that all have to know are shared by an object. Those who join later get them too:</p>
+<div class="listing"><div class="code-head"><span>Lua</span></div><pre tabindex="0"><code>figure:share(<span class="s">&quot;health&quot;</span>, 70)                     <span class="c">-- the host, or the player it belongs to</span>
+<span class="k">local</span> health = figure:shared(<span class="s">&quot;health&quot;</span>) <span class="k">or</span> 100  <span class="c">-- everyone</span></code></pre></div>
+<p>What happens only once is a message, such as a hit or a sound. The same object on the other computer hears it. From the host it goes to all, and from a guest to the host:</p>
+<div class="listing"><div class="code-head"><span>Lua</span></div><pre tabindex="0"><code><span class="k">function</span> Player:on_perform(action)
+	<span class="k">if</span> action == <span class="s">&quot;Attack&quot;</span> <span class="k">then</span>
+		self.entity:net_send(<span class="s">&quot;push&quot;</span>, self.ahead)
+	<span class="k">end</span>
+<span class="k">end</span>
+
+<span class="k">function</span> Player:on_net_message(name, value, player)
+	<span class="k">if</span> name == <span class="s">&quot;push&quot;</span> <span class="k">then</span>
+		self:push(value) <span class="c">-- the host pushes the crates</span>
+	<span class="k">end</span>
+<span class="k">end</span></code></pre></div>
+<p>The host does not hear its own messages, so it calls <code>self:push</code> directly. <code>scripts/player.lua</code> of Coin party shows both.</p>
+<p>Two hints that save time:</p>
+<ul><li>Let the <strong>host decide</strong> whatever only one can have, such as who took a coin. Two guests may touch it in the same moment.</li><li>Objects with Networked reach a guest a moment after the rest of the scene. Ask whether <code>find</code> found one.</li></ul>
+<h2 id="a-bad-network">A bad network</h2>
+<p>At your desk every message arrives at once. For a friend in another country it takes a while (<strong>latency</strong>, or ping), and on a phone some never arrive (<strong>packet loss</strong>). Choose such a network in the menu next to Play before you show your game to anybody. A script can do the same with <code>net.simulate(0.1, 0.02, 0.05)</code>: a tenth of a second later, up to 20 ms more by chance, and one of twenty lost.</p>
+<p>If others jump instead of walking, raise <strong>Smooth</strong> a little. If your own figure answers late, it is moved by the host: let the player move it.</p>
+<h2 id="find-each-other">Find each other</h2>
+<p>Two computers need a place to exchange the first messages: the <strong>lobby</strong>. After that they talk directly.</p>
+<p><strong>In the same house</strong>, the computer of the host is the lobby, and you have to set up nothing. Friends join with its address, which <code>net.address()</code> says there:</p>
+<div class="listing"><div class="code-head"><span>Lua</span></div><pre tabindex="0"><code>net.join(<span class="s">&quot;&quot;</span>, { lobby = <span class="s">&quot;192.168.1.20&quot;</span> })</code></pre></div>
+<p>Windows may ask the host once whether the game may use the network.</p>
+<p><strong>Over the internet</strong>, you run a small program on a server of yours, <code>real_lobby</code>. It only passes on the first messages, and keeps nothing. Build it from the code of the engine:</p>
+<div class="listing"><div class="code-head"><span>Command</span></div><pre tabindex="0"><code>cargo build --release -p real_lobby
+real_lobby --address 0.0.0.0:7780 --stun stun:stun.example.com:3478</code></pre></div>
+<p>A <strong>STUN</strong> server tells players which address their home has outside. You can run one yourself, such as coturn, or use one that others offer. Then write the address of your lobby into the project: click on empty ground, and open <strong>Project</strong> in the Inspector. The field is called <strong>Lobby</strong>. Put a web server with a certificate in front of it, so that the address begins with <code>wss://</code>: pages with <code>https://</code> may not talk to anything else. Start <code>real_lobby</code> with <code>--behind-proxy</code> then.</p>
+<figure style="max-width:576px"><a class="zoom" href="../img/docs/multiplayer-lobby.webp"><img src="../img/docs/multiplayer-lobby.webp" width="720" height="405" loading="lazy" alt="The settings of the project with the field Lobby"></a><figcaption>Empty means the computer of the host.</figcaption></figure>
+<p>Games in browsers always need such a lobby, because a browser cannot be one.</p>
+<h2 id="what-to-know">What to know</h2>
+<ul><li>When the host leaves, the game is over for all. Say so in <code>on_net</code>, where <code>&quot;ended&quot;</code> brings the reason.</li><li>Some networks, such as those of companies and some phones, let nobody through directly. Their players cannot take part yet: relays (<strong>TURN</strong>) are not supported.</li><li>Friends will play fair, strangers may not. With <strong>Moved by: Player</strong> a changed game can put its figure anywhere. Let the host move and check what matters.</li><li>The connection is always encrypted, and nothing that arrives is run as code.</li><li>Players see the network address of whom they play with, as in every game that goes directly from player to player.</li></ul>
+<p>Every function is in <a href="script-api.html">Script functions</a>. Pages written for three.js use what browsers have instead: <code>WebSocket</code>, <code>RTCPeerConnection</code> and <code>fetch</code>, see <a href="threejs.html">Games written for three.js</a>.</p>
+</article></main>
+</div>
+<div class="edge gems" aria-hidden="true"></div>
+<footer>
+  <div class="layer upper">
+    <div class="wide">
+      <div class="pocket" data-gems="../">
+        <p class="pocket-text" role="status">A Real Engine. As opposed to the other kind.</p>
+      </div>
+      <div class="about">
+        <p class="name"><svg class="gem" aria-hidden="true" viewBox="0 0 64 64" width="32" height="32"><g fill="none" stroke-width="0.8"><path d="M42.93,16.89 46.05,9.55" style="stroke:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><path d="M13.38,14.73 16.28,21.05" style="stroke:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><path d="M15.71,20.65 29.96,22.01" style="stroke:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><path d="M29.19,22.12 43.46,16.37" style="stroke:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><path d="M42.82,16.22 54.3,28.92" style="stroke:hsl(calc(var(--gem-hue, 44) - 7) 85% 50%)"/><path d="M9.08,35.9 16.28,20.33" style="stroke:hsl(calc(var(--gem-hue, 44) - 0) 94% 85%)"/><path d="M9.77,37.1 32.17,39.23" style="stroke:hsl(calc(var(--gem-hue, 44) - 2) 89% 67%)"/><path d="M31.82,39.59 29.51,21.57" style="stroke:hsl(calc(var(--gem-hue, 44) - 2) 89% 67%)"/><path d="M31.4,39.34 53.99,30.26" style="stroke:hsl(calc(var(--gem-hue, 44) - 4) 87% 59%)"/><path d="M39.27,59.05 31.63,38.82" style="stroke:hsl(calc(var(--gem-hue, 44) - 9) 82% 41%)"/></g><polygon points="43.09,16.52 46.52,8.45 37.26,3.83 22.28,6.14 12.88,13.64 16.11,20.69 29.56,21.97" style="fill:hsl(calc(var(--gem-hue, 44) - 1) 92% 76%)"/><polygon points="43.09,16.52 55.1,29.81 61,15.89 46.52,8.45" style="fill:hsl(calc(var(--gem-hue, 44) - 7) 85% 50%)"/><polygon points="12.88,13.64 3,24.84 8.58,36.99 16.11,20.69" style="fill:hsl(calc(var(--gem-hue, 44) - 0) 94% 85%)"/><polygon points="16.11,20.69 8.58,36.99 31.77,39.19 29.56,21.97" style="fill:hsl(calc(var(--gem-hue, 44) - 2) 89% 67%)"/><polygon points="29.56,21.97 31.77,39.19 55.1,29.81 43.09,16.52" style="fill:hsl(calc(var(--gem-hue, 44) - 4) 87% 59%)"/><polygon points="8.58,36.99 39.69,60.17 31.77,39.19" style="fill:hsl(calc(var(--gem-hue, 44) - 9) 82% 41%)"/><polygon points="31.77,39.19 39.69,60.17 55.1,29.81" style="fill:hsl(calc(var(--gem-hue, 44) - 12) 80% 32%)"/></svg>A Real Engine</p>
+        <p>Open source under the <a href="../license.txt">MIT license</a>. Use it for anything, also for games you sell.</p>
+        <p class="actions"><a class="button" href="../#start"><span class="icon download" aria-hidden="true"></span>Get the engine</a> <a class="button second" href="https://github.com/sysoutch/A-Real-Engine"><span class="icon github" aria-hidden="true"></span>GitHub</a> <a class="button second" href="https://urage.net/discord/"><span class="icon discord" aria-hidden="true"></span>Discord</a></p>
+      </div>
+    </div>
+  </div>
+  <div class="layer middle">
+    <div class="wide">
+      <nav class="veins" aria-label="Everything on this website">
+        <div class="vein">
+          <p class="label"><span class="icon cube" aria-hidden="true"></span>Engine</p>
+          <ul>
+            <li><a href="../#start">Download</a></li>
+            <li><a href="../#editor">Editor</a></li>
+            <li><a href="../#platforms">Platforms</a></li>
+            <li><a href="../changelog/">What is new</a></li>
+            <li><a href="../docs/questions.html">Common questions</a></li>
+          </ul>
+        </div>
+        <div class="vein">
+          <p class="label"><span class="icon map-pin" aria-hidden="true"></span>Guides</p>
+          <ul>
+            <li><a href="../docs/projects.html">Start a project</a></li>
+            <li><a href="../docs/assistant.html">Work with an assistant</a></li>
+            <li><a href="../docs/2d.html">2D games</a></li>
+            <li><a href="../docs/landscape.html">Landscapes</a></li>
+            <li><a href="../docs/models.html">3D models</a></li>
+            <li><a href="../docs/animation.html">Animation</a></li>
+            <li><a href="../docs/interface.html">User interfaces</a></li>
+            <li><a href="../docs/shaders.html">Shaders</a></li>
+            <li><a href="../docs/">All guides</a></li>
+          </ul>
+        </div>
+        <div class="vein">
+          <p class="label"><span class="icon code" aria-hidden="true"></span>Scripting</p>
+          <ul>
+            <li><a href="../docs/scripting.html">Lua</a></li>
+            <li><a href="../docs/javascript.html">JavaScript</a></li>
+            <li><a href="../docs/csharp.html">C#</a></li>
+            <li><a href="../docs/rust.html">Rust</a></li>
+            <li><a href="../docs/visual-scripting.html">Nodes, without code</a></li>
+            <li><a href="../docs/threejs.html">Games for three.js</a></li>
+            <li><a href="../docs/script-api.html">All functions</a></li>
+          </ul>
+        </div>
+        <div class="vein">
+          <p class="label"><span class="icon storefront" aria-hidden="true"></span>Library</p>
+          <ul>
+            <li><a href="../library/?kind=play">Ready to play</a></li>
+            <li><a href="../library/?kind=systems">Systems</a></li>
+            <li><a href="../library/?kind=models">Models</a></li>
+            <li><a href="../library/?kind=effects">Effects</a></li>
+            <li><a href="../library/?kind=materials">Materials</a></li>
+            <li><a href="../library/?kind=sounds">Sounds</a></li>
+            <li><a href="../library/?kind=music">Music</a></li>
+          </ul>
+        </div>
+        <div class="vein">
+          <p class="label"><span class="icon pad" aria-hidden="true"></span>Demo games</p>
+          <ul>
+            <li><a href="../play/coin_rush/">Coin rush</a></li>
+            <li><a href="../play/platformer/">Platformer</a></li>
+            <li><a href="../play/glyph_mine/">Glyph Mine</a></li>
+            <li><a href="../play/hybrid/">Hybrid</a></li>
+            <li><a href="../play/meltdown/">Meltdown</a></li>
+            <li><a href="../play/gem_digger/">Gem digger</a></li>
+            <li><a href="../play/car_maker/">Car maker</a></li>
+            <li><a href="../play/ship_maker/">Ship maker</a></li>
+            <li><a href="../play/landscape/">Landscape</a></li>
+          </ul>
+        </div>
+      </nav>
+    </div>
+  </div>
+  <div class="layer deep">
+    <div class="wide">
+      <a class="maker" href="https://urage.net/">
+        <img src="../img/urage-small.webp" width="72" height="72" alt="">
+        <span><span class="label">Made by URage</span>We got angry at other engines, so we built one.</span>
+      </a>
+      <div class="agents">
+        <p class="label"><span class="icon robot" aria-hidden="true"></span>For AI agents</p>
+        <p><a href="../agents/">Start here</a>, then see <a href="../changelog/">what is new</a>. The same as Markdown: <a href="../agents.md">agents.md</a>, <a href="../changelog.md">changelog.md</a> and <a href="../llms.md">llms.md</a>, which links every guide.</p>
+      </div>
+      <p class="small">All pictures and clips on this page come from the engine. Text in Ubuntu (<a href="../fonts/Ubuntu-license.txt">license</a>) and Hack (<a href="../fonts/Hack-Regular-license.txt">license</a>), headings in Bricolage Grotesque (<a href="../fonts/BricolageGrotesque-license.txt">license</a>), icons from Phosphor (<a href="../icons/Phosphor-license.txt">license</a>). No gems were harmed in the making of this website.</p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

@@ -572,7 +572,7 @@ Makes a new project from one of the editor's presets and opens it. The folder mu
 
 ## project_settings
 
-Shows the project's settings: name, the icon of the exported game (an image of the project, best square with 256 pixels or more), the scene the game starts with, pixel art, whether images on models are compressed on the graphics card (`compress_images`, a quarter of the memory) and which files are left out (`exact_images`, see image_exact), whether it is 2D, how many pictures a second the game draws at most (`most_frames`, and `most_frames_in_background` while another window is in front; 0 is no limit), whether the picture gets cheaper by itself where a computer cannot keep up (`auto_quality`), the fix for mouse jumps in browsers, whether a game in a phone's browser fills the screen from the first touch on (`full_screen_on_phones`), what the exported game shows before its first scene (`made_with`: `show`, `text`, `image` as an image of the project instead of the engine's logo, `background` as sRGB from 0 to 255, `seconds`), and the platforms. Changes them if `change` is given, and saves them. Pixel art applies when the project is opened again.
+Shows the project's settings: name, the icon of the exported game (an image of the project, best square with 256 pixels or more), the scene the game starts with, pixel art, whether images on models are compressed on the graphics card (`compress_images`, a quarter of the memory) and which files are left out (`exact_images`, see image_exact), whether it is 2D, how many pictures a second the game draws at most (`most_frames`, and `most_frames_in_background` while another window is in front; 0 is no limit), whether the picture gets cheaper by itself where a computer cannot keep up (`auto_quality`), the fix for mouse jumps in browsers, whether a game in a phone's browser fills the screen from the first touch on (`full_screen_on_phones`), what the exported game shows before its first scene (`made_with`: `show`, `text`, `image` as an image of the project instead of the engine's logo, `background` as sRGB from 0 to 255, `seconds`), the lobby through which players find each other over the internet (`lobby`, the address of a server that runs real_lobby; empty is the computer of the host), and the platforms. Changes them if `change` is given, and saves them. Pixel art applies when the project is opened again.
 
 - `change`: Only the fields to change, for example (name: "Racer", platforms: [Desktop, Web]).
 
@@ -1197,7 +1197,12 @@ Takes a picture and returns it. `scene` is the scene view with the editor's came
 
 ## game_start
 
-Starts the game inside the editor, from the open scene. The scene cannot be changed while it runs.
+Starts the game inside the editor, from the open scene. The scene cannot be changed while it runs. For a game over the network, `players` opens windows of their own for more players on this computer, which play the same scene and close with game_stop; what their scripts print is in console_read as `Player 2: …`. `delay`, `jitter` (seconds) and `loss` (0 to 1) make the network between them as bad as wanted. They stay set until they are given again.
+
+- `delay`: How long a message takes each way, such as 0.08.
+- `jitter`: By how much that changes, such as 0.02.
+- `loss`: The share of messages that gets lost, such as 0.02.
+- `players`: All players together. 1 is only the game in the editor.
 
 ## game_stop
 
@@ -1559,6 +1564,8 @@ the interface can open a door with a few clicks: **Add component**, **Events**, 
 | `on_perform(action, value, player)` | A player used an [action](https://arealengine.com/docs/input.md) that this object hears, such as "Jump" |
 | `on_action(action, phase, value, player)` | The same, for each step: `"started"`, `"performed"` and `"canceled"` |
 | `on_input(what, player, more)` | A device came or went, a player joined or left, or a key was changed |
+| `on_net(what, player, text)` | A [game over the network](https://arealengine.com/docs/multiplayer.md) was opened, joined or ended, or somebody came or left |
+| `on_net_message(name, value, player)` | The same object on another computer sent something |
 
 ## Platforms that move
 
@@ -2230,7 +2237,9 @@ The editor's console says so when a page uses something that has no effect here.
   and phones than in a browser, because scripts are not compiled there. Paint
   such images once and load them. A page may take up to a minute to begin.
 - **Things from npm** do not work, except single files that need only `three`.
-- `fetch` and other ways into the internet do not exist.
+- **The internet**: `fetch`, `WebSocket` and `RTCPeerConnection` with its data channels work, so games in
+  which players meet online do too. `fetch` only takes addresses with `http://` and `https://`, all data channels have to be made before
+  `createOffer()`, and relays (TURN) are not used.
 - Colors are a little different where light is very bright.
 
 ## Together with the engine
@@ -3519,6 +3528,18 @@ for how to write scripts. Arguments in brackets can be left out.
 - `nav.random(place, [distance], [options])`: Some place that can be reached from another one, at most `distance` (10) meters away, or nil. For figures that wander about. The options are those of nav.path
 - `nav.ray(from, to, [options])`: Walks straight from one place towards another and gives where a wall or an edge stops it, or nil if nothing does. The options are those of nav.path
 - `nav.ready()`: Whether everything is worked out. After changes, that takes a moment, and until then figures walk by what was there before
+- `net.address()`: The address of this computer in its own network, such as "192.168.1.20". Others there can join with it as `lobby`. Empty in browsers
+- `net.code()`: The code with which others join, or empty text
+- `net.host([options])`: Opens this game for others, who join with a code. This computer is the host then and decides what happens. Once it is open, `on_net("hosting", 1, code)` tells the code. Options: `name` of this player, `players` that can take part (8), and `lobby`, the address of the server where players find each other, if it is not that of the project's settings. Without any, this computer is the lobby, for players in the same network
+- `net.is_host()`: Whether this computer decides what happens: that of the host, and always while nobody plays together. So a game can be written once for both
+- `net.join([code], [options])`: Joins the game of somebody else, whose scene is shown then. `on_net("joined", player)` tells when that is done, and `on_net("ended", 0, reason)` if it does not work. Without a code, it is the newest open game in the same network. Options: `name` of this player and `lobby`, as in net.host. Without a server, `lobby` is the address of the host, which `net.address()` says there
+- `net.kick(player, [reason])`: Sends a player away. Only the host can do that
+- `net.leave()`: Ends playing together from this side. If this computer is the host, it ends for all
+- `net.player()`: The number of the player at this computer. The host is 1, also while nobody plays together
+- `net.players()`: All who play together: a list of tables with `id`, the number of the player, `name`, and `ping`, how many seconds a message takes to the host and back
+- `net.set_open(open)`: Whether others can still join the game of this host, such as only before a round begins
+- `net.simulate(delay, [jitter], [loss])`: Makes the network worse, to try how the game feels with a bad one: seconds that everything from this computer comes later, up to how many more by chance, and which part gets lost, from 0 to 1. Does nothing in browsers, which have tools of their own for it
+- `net.state()`: How it stands with playing together: "off", "connecting", "hosting" or "joined"
 - `particles.play(effect, place, [options])`: Shows `"fire"`, `"embers"`, `"smoke"`, `"sparks"`, `"explosion"`, `"snow"`, `"rain"`, `"splash"`, `"magic"`, `"glitter"`, `"confetti"` or `"dust"` once. Options: `scale`
 - `physics.at(place)`: A list of the objects with a collider around a point, for example under the mouse
 - `physics.near(place, radius, [ignore])`: A list of the objects with a collider that reach into a ball or circle
@@ -3600,12 +3621,14 @@ for how to write scripts. Arguments in brackets can be left out.
 - `object.held_at (read only)`: Where the finger or the mouse is that holds this button, seen from its middle: X to the right and Y up, with 1 at its edges and more outside, or nil when nothing holds it. For a stick on a touch screen
 - `object.hovered (read only)`: Whether the mouse is over this button or slider, or keys or a gamepad chose it. For buttons that show it in their own way
 - `object.icon`: The name of a UiIcon, such as `"heart"`, or `""` for none
+- `object.is_mine (read only)`: Whether this computer moves the object and decides about it. Always true while nobody plays together. Scripts that move something ask this first
 - `object.mass (read only)`: The mass in kilograms, or nil without a RigidBody
 - `object.name`: The name from the editor
 - `object.on`: Whether a UiToggle, such as a switch, a checkbox or a tab, is on
 - `object.opacity`: 0 to 1, for an interface element and everything inside
 - `object.parent`: The object it belongs to, or nil
 - `object.picture`: Which picture of a Text2d is shown, counted from 0, if its text holds several
+- `object.player`: The number of the player that an object with Networked belongs to, normally 1, the host. Only the host can change it. That player's computer moves the object then
 - `object.playing (read only)`: Whether the object's AudioSource makes a sound now
 - `object.position`: The place inside its parent. Change it as a whole: writing to `position.x` only changes a copy
 - `object.riding (read only)`: What an object rides, or nil
@@ -3644,6 +3667,7 @@ for how to write scripts. Arguments in brackets can be left out.
 - `object:keep()`: Keeps the object and everything inside when another scene is loaded
 - `object:let_go([part])`: Ends what `reach` started, for one hand or foot or for all of them
 - `object:look_at(place)`: Turns towards a place in the world
+- `object:net_send(name, [value], [options])`: Sends a message to the same object on the other computers, whose scripts hear it as `on_net_message(name, value, player)`. The host reaches all others, and they reach only the host, which can check it and pass it on. Options: `to`, the number of a single player, and `quick`: it may get lost, but never holds up newer ones, for what is sent all the time
 - `object:pause_walking(on)`: Stands still, or walks on to the same goal
 - `object:play(animation, [options])`: Changes to an animation of the object or of what belongs to it. Does nothing if it is playing already. Options: `fade` in seconds, `speed`, `loop` and `restart`
 - `object:play_over(animation, [options])`: Plays an animation on top of the current one, such as waving while walking. Options: `part` (only move this part of the model and what hangs on it), `fade`, `speed` and `loop`
@@ -3656,6 +3680,8 @@ for how to write scripts. Arguments in brackets can be left out.
 - `object:set_force(force)`: Pushes a body all the time, until it is changed
 - `object:set_shader(name, [value])`: Changes a value of the shader file that the object's material names, only for this object and everything inside it: `object:set_shader("fill", 0.5)`. Takes a number, a vector, a list of numbers, or for colors also `"#c2410c"`. Without a value it is as the material says again
 - `object:set_variable(name, [value])`: Changes a variable of a script made of nodes on the object: `door:set_variable("is open", true)`
+- `object:share(name, value)`: Keeps a value of an object the same for all players, such as its health, also for those who join later. The host and the player that the object belongs to can change it. `object:shared(name)` reads it
+- `object:shared(name)`: The value that `object:share` keeps for all players, or nil
 - `object:stop_over()`: Ends what `play_over` started
 - `object:stop_walking()`: Ends what walk_to began, and what its NavAgent follows
 - `object:teleport(place)`: Moves a body somewhere else without touching what is in between, and stops it
@@ -3760,6 +3786,18 @@ nav.path(from: Vector, to: Vector, options?: { agent?: Entity; radius?: number; 
 nav.random(place: Vector, distance?: number | null, options?: { agent?: Entity; radius?: number; height?: number; step?: number }): Vector | null
 nav.ray(from: Vector, to: Vector, options?: { agent?: Entity; radius?: number; height?: number; step?: number }): Vector | null
 nav.ready(): boolean
+net.address(): string
+net.code(): string
+net.host(options?: { name?: string; players?: number; lobby?: string }): void
+net.isHost(): boolean
+net.join(code?: string | null, options?: { name?: string; lobby?: string }): void
+net.kick(player: number, reason?: string): void
+net.leave(): void
+net.player(): number
+net.players(): { id: number; name: string; ping: number }[]
+net.setOpen(open: boolean): void
+net.simulate(delay: number, jitter?: number, loss?: number): void
+net.state(): "off" | "connecting" | "hosting" | "joined"
 particles.play(effect: string, place: Vector, options?: { scale?: number }): void
 physics.at(place: Vector): Entity[]
 physics.near(place: Vector, radius: number, ignore?: Entity | null): Entity[]
@@ -3839,12 +3877,14 @@ object.held: boolean // read only
 object.heldAt: Vector | null // read only
 object.hovered: boolean // read only
 object.icon: string
+object.isMine: boolean // read only
 object.mass: number | null // read only
 object.name: string
 object.on: boolean
 object.opacity: number
 object.parent: Entity | null
 object.picture: number
+object.player: number
 object.playing: boolean // read only
 object.position: Vector
 object.riding: Entity | null // read only
@@ -3881,6 +3921,7 @@ object.ignoreAction(action?: string | null): void
 object.keep(): void
 object.letGo(part?: string): void
 object.lookAt(place: Vector): void
+object.netSend(name: string, value?: any, options?: { to?: number; quick?: boolean }): void
 object.pauseWalking(on: boolean): void
 object.play(animation: string, options?: { fade?: number; speed?: number; loop?: boolean; restart?: boolean }): void
 object.playOver(animation: string, options?: { part?: string; fade?: number; speed?: number; loop?: boolean }): void
@@ -3893,6 +3934,8 @@ object.set(component: string, changes?: Record<string, unknown>): void
 object.setForce(force: Vector): void
 object.setShader(name: string, value?: number | Vector | number[] | string | null): void
 object.setVariable(name: string, value?: any): void
+object.share(name: string, value: any): void
+object.shared(name: string): any
 object.stopOver(): void
 object.stopWalking(): void
 object.teleport(place: Vector): void
@@ -4124,6 +4167,194 @@ A device of your own reports its controls with `actions.reporter()`, which can a
 
 `input.key_pressed("e")` and the other functions of `input` are still there, for tools and quick
 tries. They do not know about menus, other devices or what players chose.
+
+---
+
+# Playing together
+
+Friends play your game together, each on a computer of their own: over the internet or in the same
+house, on Windows, on Linux and in browsers. One player is the **host**: that player's computer decides
+what happens, and the others are guests. The game goes directly from player to player (**peer to peer**, over
+WebRTC), so you need no server that runs it.
+
+![Two players on an island with crates and coins, as the host sees them](https://arealengine.com/img/docs/multiplayer-game.webp "Coin party, the small game that this guide explains.")
+
+Several players at one computer need nothing of this. How they share it is in
+[Keys, gamepads and fingers](https://arealengine.com/docs/input.md).
+
+## Try it first
+
+1. Get the project `games/coin_party` from the [code of the engine](https://github.com/sysoutch/A-Real-Engine/tree/main/games/coin_party)
+   and open it.
+2. Press the button with the two people, next to Play, and choose **2** players.
+3. Press **Play**. The game starts in the editor and in one more window.
+4. Press **Host a game** in one of them, and **Join** in the other one.
+
+![The menu next to Play, with the number of players and the network between them](https://arealengine.com/img/docs/multiplayer-menu.webp "Up to four players on one computer, and a network as bad as you like.")
+
+Everything the other windows print and every mistake in their scripts is in the console of the editor, with
+"Player 2:" in front. Stop closes them.
+
+## Open and join a game
+
+A script opens the game, and gets a short code for friends. Another one joins with it:
+
+```lua
+function Menu:on_click(button)
+	if button.name == "Host" then
+		net.host({ name = "Ada", players = 6 })
+	elseif button.name == "Join" then
+		net.join(find("Code").text, { name = "Ben" })
+	end
+end
+
+function Menu:on_net(what, player, text)
+	if what == "hosting" then
+		print("Friends join with " .. text)
+	elseif what == "ended" then
+		print("It is over: " .. text)
+	end
+end
+```
+
+All scripts hear `on_net`:
+
+| `what` | When | `player` and `text` |
+| --- | --- | --- |
+| `"hosting"` | The game is open | 1, and the code |
+| `"joined"` | This computer takes part now | Its own number |
+| `"player joined"` | Somebody else came | Their number and name |
+| `"player left"` | Somebody else went | Their number and name |
+| `"ended"` | It is over, or joining did not work | 0, and why |
+
+Guests see the scene of the host. It begins anew for them when they join, and when the host loads another scene, they
+get that one too. `net.state()` says how it stands, `net.players()` who is there, and `net.set_open(false)`
+lets nobody else in, such as during a round.
+
+## Objects that everybody sees
+
+Add the component **Networked** to objects that move or change, such as players, crates and doors. What always
+stays the same, such as the ground and the houses, does not need it.
+
+| Field | What it does |
+| --- | --- |
+| **Moved by** | **Player**: the computer of the player it belongs to moves it. That feels quick, and is right for figures. **Host**: only the host moves it, for crates, enemies and balls. **Nobody**: every computer moves it by itself, and only messages and shared values are sent |
+| **Animation** | Sends which animation is playing |
+| **Smooth** | How many seconds behind the others see it. A little delay hides messages that come late (**interpolation**) |
+| **Leaves with player** | It vanishes when its player leaves |
+
+Only the host makes and removes such objects: with `spawn` and `destroy`, as usual. They come and go at the guests
+by themselves. So the host brings a figure for everyone who joins, and says whose it is:
+
+```lua
+function Game:on_net(what, player)
+	if what == "player joined" and net.is_host() then
+		local figure = spawn("prefabs/player.prefab.ron", vec(0, 2, 0))
+		figure.player = player
+	end
+end
+```
+
+`net.is_host()` is also true while somebody plays alone, so you write the game once for both.
+
+## Whose figure is it?
+
+Every computer has all the figures, and the script runs on each of them. It asks first whether the figure is its own:
+
+```lua
+function Player:fixed_update()
+	if not self.entity.is_mine then
+		return
+	end
+	local want = actions.vector("Move")
+	self.entity.velocity = vec(want.x * 5, self.entity.velocity.y, -want.y * 5)
+end
+```
+
+The camera of each computer follows the figure that `is_mine`.
+
+## Points, health and doors
+
+Values that all have to know are shared by an object. Those who join later get them too:
+
+```lua
+figure:share("health", 70)                     -- the host, or the player it belongs to
+local health = figure:shared("health") or 100  -- everyone
+```
+
+What happens only once is a message, such as a hit or a sound. The same object on the other computer hears it. From
+the host it goes to all, and from a guest to the host:
+
+```lua
+function Player:on_perform(action)
+	if action == "Attack" then
+		self.entity:net_send("push", self.ahead)
+	end
+end
+
+function Player:on_net_message(name, value, player)
+	if name == "push" then
+		self:push(value) -- the host pushes the crates
+	end
+end
+```
+
+The host does not hear its own messages, so it calls `self:push` directly. `scripts/player.lua` of Coin party shows both.
+
+Two hints that save time:
+
+- Let the **host decide** whatever only one can have, such as who took a coin. Two guests may touch it in the same moment.
+- Objects with Networked reach a guest a moment after the rest of the scene. Ask whether `find` found one.
+
+## A bad network
+
+At your desk every message arrives at once. For a friend in another country it takes a while (**latency**, or ping), and
+on a phone some never arrive (**packet loss**). Choose such a network in the menu next to Play before you
+show your game to anybody. A script can do the same with `net.simulate(0.1, 0.02, 0.05)`: a tenth of a second later,
+up to 20 ms more by chance, and one of twenty lost.
+
+If others jump instead of walking, raise **Smooth** a little. If your own figure answers late, it is moved by the host: let the player move it.
+
+## Find each other
+
+Two computers need a place to exchange the first messages: the **lobby**. After that they talk directly.
+
+**In the same house**, the computer of the host is the lobby, and you have to set up nothing. Friends join with its
+address, which `net.address()` says there:
+
+```lua
+net.join("", { lobby = "192.168.1.20" })
+```
+
+Windows may ask the host once whether the game may use the network.
+
+**Over the internet**, you run a small program on a server of yours, `real_lobby`. It only passes on the first messages, and
+keeps nothing. Build it from the code of the engine:
+
+```
+cargo build --release -p real_lobby
+real_lobby --address 0.0.0.0:7780 --stun stun:stun.example.com:3478
+```
+
+A **STUN** server tells players which address their home has outside. You can run one yourself, such as
+coturn, or use one that others offer. Then write the address of your lobby into the project: click on empty ground, and open
+**Project** in the Inspector. The field is called **Lobby**. Put a web server with a certificate in front of it, so that the address begins with
+`wss://`: pages with `https://` may not talk to anything else. Start `real_lobby` with `--behind-proxy` then.
+
+![The settings of the project with the field Lobby](https://arealengine.com/img/docs/multiplayer-lobby.webp "Empty means the computer of the host.")
+
+Games in browsers always need such a lobby, because a browser cannot be one.
+
+## What to know
+
+- When the host leaves, the game is over for all. Say so in `on_net`, where `"ended"` brings the reason.
+- Some networks, such as those of companies and some phones, let nobody through directly. Their players cannot take part yet: relays (**TURN**) are not supported.
+- Friends will play fair, strangers may not. With **Moved by: Player** a changed game can put its figure anywhere. Let the host move and check what matters.
+- The connection is always encrypted, and nothing that arrives is run as code.
+- Players see the network address of whom they play with, as in every game that goes directly from player to player.
+
+Every function is in [Script functions](https://arealengine.com/docs/script-api.md). Pages written for three.js use what
+browsers have instead: `WebSocket`, `RTCPeerConnection` and `fetch`, see [Games written for three.js](https://arealengine.com/docs/threejs.md).
 
 ---
 
@@ -7450,7 +7681,7 @@ roads that are ready to use. It is small enough to read.
 
 ## What is missing?
 
-The engine is young. There are no apps for phones and no games over the network.
+The engine is young. There are no apps for phones yet, no view that shows what costs time in a game, and no editor for animations.
 
 ## What does the editor need?
 

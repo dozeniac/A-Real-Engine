@@ -7,7 +7,7 @@ WebRTC), so you need no server that runs it.
 
 ![Two players on an island with crates and coins, as the host sees them](../website/img/docs/multiplayer-game.webp "Coin party, the small game that this guide explains.")
 
-Several players at *one* computer need nothing of this. How they share it is in
+Several players at one computer need nothing of this. How they share it is in
 [Keys, gamepads and fingers](input.md).
 
 ## Try it first

@@ -92,6 +92,18 @@ for how to write scripts. Arguments in brackets can be left out.
 - `nav.random(place, [distance], [options])`: Some place that can be reached from another one, at most `distance` (10) meters away, or nil. For figures that wander about. The options are those of nav.path
 - `nav.ray(from, to, [options])`: Walks straight from one place towards another and gives where a wall or an edge stops it, or nil if nothing does. The options are those of nav.path
 - `nav.ready()`: Whether everything is worked out. After changes, that takes a moment, and until then figures walk by what was there before
+- `net.address()`: The address of this computer in its own network, such as "192.168.1.20". Others there can join with it as `lobby`. Empty in browsers
+- `net.code()`: The code with which others join, or empty text
+- `net.host([options])`: Opens this game for others, who join with a code. This computer is the host then and decides what happens. Once it is open, `on_net("hosting", 1, code)` tells the code. Options: `name` of this player, `players` that can take part (8), and `lobby`, the address of the server where players find each other, if it is not that of the project's settings. Without any, this computer is the lobby, for players in the same network
+- `net.is_host()`: Whether this computer decides what happens: that of the host, and always while nobody plays together. So a game can be written once for both
+- `net.join([code], [options])`: Joins the game of somebody else, whose scene is shown then. `on_net("joined", player)` tells when that is done, and `on_net("ended", 0, reason)` if it does not work. Without a code, it is the newest open game in the same network. Options: `name` of this player and `lobby`, as in net.host. Without a server, `lobby` is the address of the host, which `net.address()` says there
+- `net.kick(player, [reason])`: Sends a player away. Only the host can do that
+- `net.leave()`: Ends playing together from this side. If this computer is the host, it ends for all
+- `net.player()`: The number of the player at this computer. The host is 1, also while nobody plays together
+- `net.players()`: All who play together: a list of tables with `id`, the number of the player, `name`, and `ping`, how many seconds a message takes to the host and back
+- `net.set_open(open)`: Whether others can still join the game of this host, such as only before a round begins
+- `net.simulate(delay, [jitter], [loss])`: Makes the network worse, to try how the game feels with a bad one: seconds that everything from this computer comes later, up to how many more by chance, and which part gets lost, from 0 to 1. Does nothing in browsers, which have tools of their own for it
+- `net.state()`: How it stands with playing together: "off", "connecting", "hosting" or "joined"
 - `particles.play(effect, place, [options])`: Shows `"fire"`, `"embers"`, `"smoke"`, `"sparks"`, `"explosion"`, `"snow"`, `"rain"`, `"splash"`, `"magic"`, `"glitter"`, `"confetti"` or `"dust"` once. Options: `scale`
 - `physics.at(place)`: A list of the objects with a collider around a point, for example under the mouse
 - `physics.near(place, radius, [ignore])`: A list of the objects with a collider that reach into a ball or circle
@@ -173,12 +185,14 @@ for how to write scripts. Arguments in brackets can be left out.
 - `object.held_at (read only)`: Where the finger or the mouse is that holds this button, seen from its middle: X to the right and Y up, with 1 at its edges and more outside, or nil when nothing holds it. For a stick on a touch screen
 - `object.hovered (read only)`: Whether the mouse is over this button or slider, or keys or a gamepad chose it. For buttons that show it in their own way
 - `object.icon`: The name of a UiIcon, such as `"heart"`, or `""` for none
+- `object.is_mine (read only)`: Whether this computer moves the object and decides about it. Always true while nobody plays together. Scripts that move something ask this first
 - `object.mass (read only)`: The mass in kilograms, or nil without a RigidBody
 - `object.name`: The name from the editor
 - `object.on`: Whether a UiToggle, such as a switch, a checkbox or a tab, is on
 - `object.opacity`: 0 to 1, for an interface element and everything inside
 - `object.parent`: The object it belongs to, or nil
 - `object.picture`: Which picture of a Text2d is shown, counted from 0, if its text holds several
+- `object.player`: The number of the player that an object with Networked belongs to, normally 1, the host. Only the host can change it. That player's computer moves the object then
 - `object.playing (read only)`: Whether the object's AudioSource makes a sound now
 - `object.position`: The place inside its parent. Change it as a whole: writing to `position.x` only changes a copy
 - `object.riding (read only)`: What an object rides, or nil
@@ -217,6 +231,7 @@ for how to write scripts. Arguments in brackets can be left out.
 - `object:keep()`: Keeps the object and everything inside when another scene is loaded
 - `object:let_go([part])`: Ends what `reach` started, for one hand or foot or for all of them
 - `object:look_at(place)`: Turns towards a place in the world
+- `object:net_send(name, [value], [options])`: Sends a message to the same object on the other computers, whose scripts hear it as `on_net_message(name, value, player)`. The host reaches all others, and they reach only the host, which can check it and pass it on. Options: `to`, the number of a single player, and `quick`: it may get lost, but never holds up newer ones, for what is sent all the time
 - `object:pause_walking(on)`: Stands still, or walks on to the same goal
 - `object:play(animation, [options])`: Changes to an animation of the object or of what belongs to it. Does nothing if it is playing already. Options: `fade` in seconds, `speed`, `loop` and `restart`
 - `object:play_over(animation, [options])`: Plays an animation on top of the current one, such as waving while walking. Options: `part` (only move this part of the model and what hangs on it), `fade`, `speed` and `loop`
@@ -229,6 +244,8 @@ for how to write scripts. Arguments in brackets can be left out.
 - `object:set_force(force)`: Pushes a body all the time, until it is changed
 - `object:set_shader(name, [value])`: Changes a value of the shader file that the object's material names, only for this object and everything inside it: `object:set_shader("fill", 0.5)`. Takes a number, a vector, a list of numbers, or for colors also `"#c2410c"`. Without a value it is as the material says again
 - `object:set_variable(name, [value])`: Changes a variable of a script made of nodes on the object: `door:set_variable("is open", true)`
+- `object:share(name, value)`: Keeps a value of an object the same for all players, such as its health, also for those who join later. The host and the player that the object belongs to can change it. `object:shared(name)` reads it
+- `object:shared(name)`: The value that `object:share` keeps for all players, or nil
 - `object:stop_over()`: Ends what `play_over` started
 - `object:stop_walking()`: Ends what walk_to began, and what its NavAgent follows
 - `object:teleport(place)`: Moves a body somewhere else without touching what is in between, and stops it
@@ -333,6 +350,18 @@ nav.path(from: Vector, to: Vector, options?: { agent?: Entity; radius?: number; 
 nav.random(place: Vector, distance?: number | null, options?: { agent?: Entity; radius?: number; height?: number; step?: number }): Vector | null
 nav.ray(from: Vector, to: Vector, options?: { agent?: Entity; radius?: number; height?: number; step?: number }): Vector | null
 nav.ready(): boolean
+net.address(): string
+net.code(): string
+net.host(options?: { name?: string; players?: number; lobby?: string }): void
+net.isHost(): boolean
+net.join(code?: string | null, options?: { name?: string; lobby?: string }): void
+net.kick(player: number, reason?: string): void
+net.leave(): void
+net.player(): number
+net.players(): { id: number; name: string; ping: number }[]
+net.setOpen(open: boolean): void
+net.simulate(delay: number, jitter?: number, loss?: number): void
+net.state(): "off" | "connecting" | "hosting" | "joined"
 particles.play(effect: string, place: Vector, options?: { scale?: number }): void
 physics.at(place: Vector): Entity[]
 physics.near(place: Vector, radius: number, ignore?: Entity | null): Entity[]
@@ -412,12 +441,14 @@ object.held: boolean // read only
 object.heldAt: Vector | null // read only
 object.hovered: boolean // read only
 object.icon: string
+object.isMine: boolean // read only
 object.mass: number | null // read only
 object.name: string
 object.on: boolean
 object.opacity: number
 object.parent: Entity | null
 object.picture: number
+object.player: number
 object.playing: boolean // read only
 object.position: Vector
 object.riding: Entity | null // read only
@@ -454,6 +485,7 @@ object.ignoreAction(action?: string | null): void
 object.keep(): void
 object.letGo(part?: string): void
 object.lookAt(place: Vector): void
+object.netSend(name: string, value?: any, options?: { to?: number; quick?: boolean }): void
 object.pauseWalking(on: boolean): void
 object.play(animation: string, options?: { fade?: number; speed?: number; loop?: boolean; restart?: boolean }): void
 object.playOver(animation: string, options?: { part?: string; fade?: number; speed?: number; loop?: boolean }): void
@@ -466,6 +498,8 @@ object.set(component: string, changes?: Record<string, unknown>): void
 object.setForce(force: Vector): void
 object.setShader(name: string, value?: number | Vector | number[] | string | null): void
 object.setVariable(name: string, value?: any): void
+object.share(name: string, value: any): void
+object.shared(name: string): any
 object.stopOver(): void
 object.stopWalking(): void
 object.teleport(place: Vector): void

@@ -189,7 +189,9 @@ The editor's console says so when a page uses something that has no effect here.
   and phones than in a browser, because scripts are not compiled there. Paint
   such images once and load them. A page may take up to a minute to begin.
 - **Things from npm** do not work, except single files that need only `three`.
-- `fetch` and other ways into the internet do not exist.
+- **The internet**: `fetch`, `WebSocket` and `RTCPeerConnection` with its data channels work, so games in
+  which players meet online do too. `fetch` only takes addresses with `http://` and `https://`, all data channels have to be made before
+  `createOffer()`, and relays (TURN) are not used.
 - Colors are a little different where light is very bright.
 
 ## Together with the engine

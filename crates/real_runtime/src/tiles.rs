@@ -347,6 +347,8 @@ mod tests {
             for _ in 0..90 {
                 app.tick(1.0 / 60.0);
             }
+            // The ground is worked out in the background, which takes longer on a busy computer.
+            app.world.resource_mut::<real_nav::Nav>().finish();
             let Data::Map(way) = call(app, "nav.path", &ends) else {
                 panic!("there is no ground");
             };

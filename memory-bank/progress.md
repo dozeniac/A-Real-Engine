@@ -3,9 +3,15 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-27: One slider for smooth, pixel art and ASCII
+
+- Taskitty 310. The two cards "One model, smooth or as pixel art" and "Models as letters" of the front page are one: three pictures of the same scene on top of each other, with two lines to drag. A line that meets the other pushes it along. `js/pictures.js` takes any slider with one or two lines, `made.py` draws the three pictures.
+- The test `deep_calls_have_the_room_that_the_thread_has` failed on GitHub's Linux. The test was wrong, not the engine: Linux gives a new thread the larger stack of one that has ended.
+- Checked in Chrome at 1280, 2560, 768 and as a phone: dragging with mouse and finger, pushing, keys, the large window, and the slider with one line. Not checked: a real phone, Firefox, Safari.
+
 ## 2026-12-27: The website's games with input actions and the canvas fix
 
-- Taskitty 309. All games of the website are built again. Not uploaded yet: `python website/tools/publish_games.py`, then a deploy.
+- Taskitty 309. All games of the website are built again. Uploaded and deployed; checked on the live site too, like the redirect of assets.arealengine.com.
 - Checked in Chrome as a phone, with WebGPU and WebGL: every game starts, takes two fingers and complains about nothing. Hybrid also walks and pauses with keys. Not checked: a real phone, Firefox, Safari.
 
 ## 2026-12-27: One page for the library

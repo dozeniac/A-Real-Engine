@@ -1,20 +1,27 @@
-"""Draws pictures of the front page anew: the things of the Platformer, once
-smooth and once in pixel art, and the letters of Glyph Mine below the models they
-were made from.
-    python website/tools/made.py [<photos>]
-<photos> is what `cargo run -p real_demos --example letter_pictures -- <photos>`
-wrote. Without it only the first picture is made. Afterwards, run small.py."""
-import sys
+"""Draws the picture of the front page that shows the things of the Platformer
+three times: smooth, in pixel art and as ASCII. They lie on top of each other
+there, so everything has to be at the same place in all of them.
+    python website/tools/made.py
+Afterwards, run small.py and update.mjs."""
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 root = Path(__file__).resolve().parent.parent.parent
 things = root / "crates/real_demos/src/platformer/pictures"
-art = root / "games/glyph_mine/art"
 images = root / "website/img"
-SIZE = (1600, 900)
-KEYS = "0123456789abcdefghijklmnopqrstuvwxyz"
+SIZE = (1600, 760)
+GROUND = 650
+SKY = "#8ccff2"
+# Name, where its middle is, how large, how far in front.
+SCENE = [("hut", 285, 0.88, 0), ("tree", 815, 0.86, 0), ("palm", 1345, 0.92, 0),
+         ("chest", 590, 1.7, 55), ("crab", 1075, 1.9, 55), ("barrel", 1450, 1.3, 55)]
+
+# Every letter covers this many pixels, and is picked by how light it is there.
+CELL = (8, 16)
+LETTERS = ":;clodxkO0KXNM"
+NIGHT = "#10142c"
 
 
 def thing(name, scale, in_pixels):
@@ -27,60 +34,47 @@ def thing(name, scale, in_pixels):
     return smooth.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
 
 
-def pictures():
-    """Two pictures that lie on top of each other on the page."""
-    for in_pixels, file in ((False, "models-smooth"), (True, "models-pixels")):
-        whole = Image.new("RGBA", SIZE, "#8ccff2")
-        ground = 730
-        # Name, where its middle is, how large, how far in front.
-        for name, x, scale, front in [("hut", 260, 0.86, 0), ("tree", 810, 0.82, 0), ("palm", 1370, 0.94, 0),
-                                      ("chest", 590, 2.0, 55), ("crab", 1105, 2.2, 55)]:
-            one = thing(name, scale, in_pixels)
-            whole.alpha_composite(one, (round(x - one.width / 2), ground + front - one.height))
-        whole.convert("RGB").save(images / f"{file}.webp", quality=88, method=6)
+def scene(in_pixels):
+    """All things at their places, with nothing behind them."""
+    whole = Image.new("RGBA", SIZE)
+    for name, x, scale, front in SCENE:
+        one = thing(name, scale, in_pixels)
+        whole.alpha_composite(one, (round(x - one.width / 2), GROUND + front - one.height))
+    return whole
 
 
-def letters(name, index=0):
-    """Rows of letters with their colors, from the art of the game."""
-    palette, found = [], []
-    for line in (art / f"{name}.txt").read_text(encoding="utf8").splitlines():
-        if line.startswith("palette"):
-            palette = line.split()[1:]
-        elif line.startswith("picture"):
-            found.append([])
-        else:
-            half = (len(line) - 3) // 2
-            found[-1].append((line[1:1 + half], line[2 + half:2 + 2 * half]))
-    return palette, found[index]
+def in_letters(picture):
+    """The same picture made of colored letters."""
+    columns, rows = SIZE[0] // CELL[0], SIZE[1] // CELL[1]
+    # Colors count as much as they cover, so that edges do not get dark.
+    cells = np.asarray(picture.convert("RGBa").resize((columns, rows), Image.BOX), dtype=float)
+    covered = cells[..., 3:] / 255
+    colors = cells[..., :3] / np.maximum(covered, 0.01)
+    light = colors @ (0.299, 0.587, 0.114) / 255
+    seen = covered[..., 0] > 0.4
+    low, high = np.percentile(light[seen], (3, 97))
+    # What is dark still needs letters that can be seen on the night behind it.
+    light = np.clip((light - low) / (high - low), 0, 1) ** 0.6
+    # The letter already says how light it is, so the color stays strong.
+    strong = colors * (225 / np.maximum(colors.max(axis=2, keepdims=True), 60))
+    colors = np.clip(strong * (0.72 + 0.45 * light[..., None]), 0, 255).astype(int)
 
-
-def models(photos):
-    whole = Image.new("RGBA", SIZE, "#10142c")
+    whole = Image.new("RGB", SIZE, NIGHT)
     draw = ImageDraw.Draw(whole)
-    face = ImageFont.truetype(str(root / "website/tools/fonts/Hack-Regular.ttf"), 42)
-    wide, high = face.getlength("0"), 45
-    for name, x, index in [("hero_side", 270, 3), ("crab", 800, 0), ("crate", 1330, 0)]:
-        path = next(photos.glob(f"{name}.*.png"))
-        columns, rows = map(int, path.stem.split(".")[1].split("x"))
-        photo = Image.open(path).convert("RGBA")
-        wide_one, high_one = photo.width // columns, photo.height // rows
-        left = index * wide_one
-        photo = photo.crop((left, 0, left + wide_one, high_one))
-        photo = photo.crop(photo.getbbox())
-        scale = min(360 / photo.width, 340 / photo.height)
-        photo = photo.resize((round(photo.width * scale), round(photo.height * scale)), Image.LANCZOS)
-        whole.alpha_composite(photo, (round(x - photo.width / 2), 410 - photo.height))
-        palette, lines = letters(name, index)
-        lines = [line for line in lines if line[0].strip()]
-        top = 850 - len(lines) * high
-        for row, (line, keys) in enumerate(lines):
-            for column, (letter, key) in enumerate(zip(line, keys)):
-                if letter != " " and key != " ":
-                    at = (x + (column - len(line) / 2) * wide, top + row * high)
-                    draw.text(at, letter, font=face, fill=palette[KEYS.index(key)])
-    whole.convert("RGB").save(images / "models-to-letters.webp", quality=88, method=6)
+    face = ImageFont.truetype(str(root / "website/tools/fonts/Hack-Regular.ttf"), 14)
+    for row, column in zip(*np.nonzero(seen)):
+        letter = LETTERS[round(light[row, column] * (len(LETTERS) - 1))]
+        middle = ((column + 0.5) * CELL[0], (row + 0.5) * CELL[1])
+        draw.text(middle, letter, font=face, fill=tuple(colors[row, column]), anchor="mm")
+    return whole
 
 
-pictures()
-if sys.argv[1:]:
-    models(Path(sys.argv[1]))
+def on_sky(picture):
+    whole = Image.new("RGBA", SIZE, SKY)
+    whole.alpha_composite(picture)
+    return whole.convert("RGB")
+
+
+smooth = scene(False)
+for name, picture in [("smooth", on_sky(smooth)), ("pixels", on_sky(scene(True))), ("ascii", in_letters(smooth))]:
+    picture.save(images / f"models-{name}.webp", quality=88, method=6)

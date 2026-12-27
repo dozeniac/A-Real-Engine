@@ -1,7 +1,7 @@
-// Pictures to look at closely. Two pictures of the same view lie on top of each
-// other, with a line between them that can be dragged. And a click on a picture
-// opens it large in a window on the page. Without this file, the line stays in
-// the middle, and the links lead to the files.
+// Pictures to look at closely. Two or three pictures of the same view lie on
+// top of each other, with lines between them that can be dragged. And a click on a picture
+// opens it large in a window on the page. Without this file, the lines stay
+// where they are, and the links lead to the files.
 
 const SWIPE = 48;
 const SHOWN = "a.zoom, a.editor-picture, .compare";
@@ -16,34 +16,52 @@ function pictureButton(icon, label, className = "") {
   return button;
 }
 
-// The line follows the mouse or the finger. The slider that lies below it, and
+// A line follows the mouse or the finger. The slider that lies below it, and
 // that nobody sees, does the same for the keyboard and for screen readers.
+const LINES = ["--at", "--at-second"];
 function compare(box) {
-  const slider = box.querySelector("input");
+  const lines = [...box.querySelectorAll(".line")];
+  const sliders = [...box.querySelectorAll("input")];
+  const places = sliders.map((slider) => Number(slider.value));
   let hint = null;
-  const move = (share) => {
+  // A line that meets another one pushes it along.
+  const move = (moved, share) => {
     hint?.cancel();
     const at = Math.max(0, Math.min(100, share));
-    box.style.setProperty("--at", `${at}%`);
-    slider.value = at;
+    sliders.forEach((slider, index) => {
+      if (index === moved) places[index] = at;
+      else places[index] = index < moved ? Math.min(places[index], at) : Math.max(places[index], at);
+      box.style.setProperty(LINES[index], `${places[index]}%`);
+      slider.value = places[index];
+    });
   };
-  const follow = (event) => {
+  const shareOf = (event) => {
     const { left, width } = box.getBoundingClientRect();
-    move((event.clientX - left) / width * 100);
+    return (event.clientX - left) / width * 100;
   };
-  slider.addEventListener("input", () => move(Number(slider.value)));
+  // Where two lines lie on each other, the one that can go there.
+  const nearest = (share) => {
+    const far = places.map((place) => Math.abs(place - share));
+    const near = Math.min(...far);
+    return share < places[far.indexOf(near)] ? far.indexOf(near) : far.lastIndexOf(near);
+  };
+  sliders.forEach((slider, index) => slider.addEventListener("input", () => move(index, Number(slider.value))));
 
+  let line = 0;
+  const follow = (event) => move(line, shareOf(event));
   let held = null;
   let from = null;
   box.addEventListener("pointerdown", (event) => {
     if (event.button || event.target.closest("button")) return;
     held = event.pointerId;
     from = event;
+    line = nearest(shareOf(event));
     // A finger may be about to scroll the page: then nothing should jump.
     if (event.pointerType === "touch") return;
     event.preventDefault();
     box.setPointerCapture(held);
-    slider.focus({ preventScroll: true, focusVisible: false });
+    lines[line].classList.add("held");
+    sliders[line].focus({ preventScroll: true, focusVisible: false });
     follow(event);
   });
   box.addEventListener("pointermove", (event) => {
@@ -51,23 +69,26 @@ function compare(box) {
     const [x, y] = [Math.abs(event.clientX - from.clientX), Math.abs(event.clientY - from.clientY)];
     if (event.pointerType === "touch" && !box.classList.contains("held") && (x < 6 || x < y)) return;
     box.classList.add("held");
+    lines[line].classList.add("held");
     follow(event);
   });
   const letGo = (event) => {
     if (event.pointerId !== held) return;
     held = null;
     box.classList.remove("held");
+    lines[line].classList.remove("held");
     if (event.type === "pointerup") follow(event);
   };
   box.addEventListener("pointerup", letGo);
   box.addEventListener("pointercancel", letGo);
 
-  // It moves once by itself, to show that it can.
+  // They move once by themselves, to show that they can.
   const watcher = new IntersectionObserver(([{ isIntersecting }]) => {
     if (!isIntersecting) return;
     watcher.disconnect();
-    if (stillPlease.matches || slider.value !== "50") return;
-    hint = box.animate(["50%", "66%", "36%", "50%"].map((at) => ({ "--at": at })), { duration: 2200, delay: 300, easing: "ease-in-out" });
+    if (stillPlease.matches || sliders.some((slider) => slider.value !== slider.defaultValue)) return;
+    const steps = [0, 16, -14, 0].map((by) => Object.fromEntries(places.map((place, index) => [LINES[index], `${place + by}%`])));
+    hint = box.animate(steps, { duration: 2200, delay: 300, easing: "ease-in-out" });
   }, { threshold: 0.7 });
   watcher.observe(box);
 }

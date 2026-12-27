@@ -1,33 +1,40 @@
 @use "mixins" as *;
 
-/* Two pictures of the same view on top of each other. The second one begins at
-   the line, which js/pictures.js moves. */
+/* Two or three pictures of the same view on top of each other. Each one after
+   the first begins at a line, which js/pictures.js moves. */
 @property --at { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
+@property --at-second { syntax: "<percentage>"; inherits: true; initial-value: 67%; }
 .compare {
   position: relative; overflow: hidden; aspect-ratio: var(--shape); border-radius: var(--radius); background: var(--ink);
-  cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; transition: --at 180ms var(--ease);
+  cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; transition: --at 180ms var(--ease), --at-second 180ms var(--ease);
 }
 .compare.held { transition: none; }
 .compare .half { position: absolute; inset: 0; }
 .compare .later { clip-path: inset(0 0 0 var(--at)); }
+.compare.three { --at: 33%; }
+.compare .middle { clip-path: inset(0 calc(100% - var(--at-second)) 0 var(--at)); }
+.compare.three .later { clip-path: inset(0 0 0 var(--at-second)); }
 .compare .half img { display: block; width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; border-radius: 0; pointer-events: none; }
 .compare .half span { position: absolute; left: 16px; bottom: 16px; max-width: calc(50% - 32px); padding: 6px 12px; border-radius: 8px; background: rgb(16 24 32 / 0.82); color: #fff; font-size: 16px; line-height: 1.3; }
 .compare .later span { left: auto; right: 16px; }
 .compare .line { position: absolute; inset-block: 0; left: var(--at); width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 0 1px rgb(16 24 32 / 0.28); pointer-events: none; }
+.compare .line.second { left: var(--at-second); }
 .compare .line b { position: absolute; top: 50%; left: 50%; width: 24px; height: 24px; margin: -12px; background: var(--ink); }
 .compare .line::before { content: ""; position: absolute; top: 50%; left: 50%; width: 48px; height: 48px; margin: -24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 14px rgb(16 24 32 / 0.4); transition: transform 200ms var(--ease); }
 @include mouse { .compare:hover .line::before { transform: scale(1.1); } }
-.compare.held .line::before { transform: scale(0.92); }
+.compare .line.held::before { transform: scale(0.92); }
 /* Where the edge of a picture is torn, nothing may lie on it. */
 :is(.clips, .made) .compare { --in: 16px; @include from(tablet) { --in: 28px; } .half span { left: var(--in); bottom: var(--in); } .later span { left: auto; right: var(--in); } .compare-open { top: var(--in); right: var(--in); } }
 /* Only the keyboard and screen readers use it. */
 .compare input { position: absolute; inset: auto 0 0; width: 100%; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
-.compare:has(input:focus-visible) .line::before { box-shadow: 0 0 0 4px var(--ink), 0 0 0 7px var(--button); }
+.compare .line:has(+ input:focus-visible)::before { box-shadow: 0 0 0 4px var(--ink), 0 0 0 7px var(--button); }
 .compare-open { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: rgb(16 24 32 / 0.72); color: #fff; cursor: pointer; transition: background-color 160ms linear; }
 .compare-open .icon { width: 22px; height: 22px; }
 @include mouse { .compare-open:hover { background: rgb(16 24 32 / 0.94); } }
 .compare-open:focus-visible { outline-color: var(--button); }
-@media (max-width: 600px) { .compare .half span { left: 10px; bottom: 10px; max-width: calc(50% - 20px); padding: 4px 9px; font-size: 14px; } .compare .later span { left: auto; right: 10px; } }
+@media (max-width: 600px) { .compare .half span { left: var(--in, 10px); bottom: var(--in, 10px); max-width: calc(50% - 20px); padding: 4px 9px; font-size: 14px; } .compare .later span { left: auto; right: var(--in, 10px); } }
+/* The label in the middle stays in the middle of what is seen of its picture. */
+.compare .half.middle span { left: calc((var(--at) + var(--at-second)) / 2); max-width: 32%; transform: translateX(-50%); white-space: nowrap; }
 
 /* The window for a picture that was clicked. */
 html:has(.viewer[open]) { overflow: hidden; body { padding-right: var(--scrollbar, 0); } }

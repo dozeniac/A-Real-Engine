@@ -111,8 +111,8 @@ cargo fmt --check
 - The card while the editor starts and the loading screen of projects: `cargo run -p real_editor -- --shot <folder> opening`.
 - The sprites of the Platformer: `python crates/real_demos/tools/platformer_pictures.py`.
   The letters of Glyph Mine: `cargo run -p real_demos --example letter_pictures -- <photos>`, `python
-  games/tools/glyph_mine/sheet.py <photos>`, then `build.py`. Both are also in two pictures of the front page:
-  `python website/tools/made.py <photos>`.
+  games/tools/glyph_mine/sheet.py <photos>`, then `build.py`. The things of the Platformer are also on the front page, smooth, as pixel art and as ASCII, in a slider:
+  `python website/tools/made.py`, then `small.py` and `update.mjs`.
 - Fields of scripts, for objects and events, set with the mouse and played: `cargo run -p real_editor -- --shot <folder> fields`.
   `"fields web"` exports a small game with a script in every language for browsers, and `node web/fields.mjs <folder>/web <pictures>` plays it in Chrome.
   An editor takes the player `web_player` that lies next to it, else the first `dist/web_player` in the folders above it. With a shared `target` folder that can be an older one of another checkout.

@@ -641,27 +641,24 @@
       <li data-song="hybrid"><span class="song">Hybrid</span><span class="kind">Lo-fi</span><span class="length">1:08</span></li>
       </ul>
     </div>
-    <div class="made">
-      <figure>
-        <div class="compare" style="--shape:1600/900">
-          <div class="half"><img src="img/models-smooth.webp" srcset="img/models-smooth-small.webp 1000w, img/models-smooth.webp 1600w" sizes="(min-width: 768px) 47vw, 94vw" width="1600" height="900" loading="lazy" alt="A hut, a chest, a tree, a crab and a palm"><span>Smooth</span></div>
-          <div class="half later"><img src="img/models-pixels.webp" srcset="img/models-pixels-small.webp 1000w, img/models-pixels.webp 1600w" sizes="(min-width: 768px) 47vw, 94vw" width="1600" height="900" loading="lazy" alt="The same things as pixel art"><span>Pixel art</span></div>
-          <i class="line" aria-hidden="true"><b class="icon both-ways"></b></i>
-          <input type="range" value="50" aria-label="Move the line: Smooth on the left, pixel art on the right">
+    <figure class="made">
+      <div class="compare three" style="--shape:1600/760">
+        <div class="half"><img src="img/models-smooth.webp" srcset="img/models-smooth-small.webp 1000w, img/models-smooth.webp 1600w" sizes="(min-width: 1320px) 1240px, 94vw" width="1600" height="760" loading="lazy" alt="A hut, a chest, a tree, a crab, a palm and a barrel"><span aria-hidden="true">Smooth</span></div>
+        <div class="half middle"><img src="img/models-pixels.webp" srcset="img/models-pixels-small.webp 1000w, img/models-pixels.webp 1600w" sizes="(min-width: 1320px) 1240px, 94vw" width="1600" height="760" loading="lazy" alt="The same things as pixel art"><span aria-hidden="true">Pixel art</span></div>
+        <div class="half later"><img src="img/models-ascii.webp" srcset="img/models-ascii-small.webp 1000w, img/models-ascii.webp 1600w" sizes="(min-width: 1320px) 1240px, 94vw" width="1600" height="760" loading="lazy" alt="The same things made of colored letters"><span aria-hidden="true">ASCII</span></div>
+        <i class="line" aria-hidden="true"><b class="icon both-ways"></b></i>
+        <input type="range" value="33" aria-label="Move the line between smooth and pixel art">
+        <i class="line second" aria-hidden="true"><b class="icon both-ways"></b></i>
+        <input type="range" value="67" aria-label="Move the line between pixel art and ASCII">
+      </div>
+      <figcaption>
+        <h3>One model, smooth, as pixel art or as ASCII</h3>
+        <div>
+          <p>All of these are 3D models. The editor takes pictures of them for 2D games, smooth or as pixel art, and with ASCII a game is drawn with letters. Drag the lines to compare.</p>
+          <p><a href="docs/objects.html">About things and figures</a> <a href="https://urage.net/tools/art/image-to-ascii/">Turn your own picture into ASCII</a></p>
         </div>
-        <figcaption>
-          <h3>One model, smooth or as pixel art</h3>
-          <p>Chests, crabs and doors are built in, and you change them in the Inspector. The 2D level shows pictures of them. <a href="docs/objects.html">About things and figures</a></p>
-        </figcaption>
-      </figure>
-      <figure>
-        <a class="zoom" href="img/models-to-letters.webp"><img src="img/models-to-letters.webp" width="1600" height="900" loading="lazy" alt="The hero, a red crab and a crate as models, and below each of them the same thing made of colored letters."></a>
-        <figcaption>
-          <h3>Models as letters</h3>
-          <p>The same hero, crabs and crates became the letters that walk through Glyph Mine. For your own pictures, Image To Ascii does it in the browser. <a href="https://urage.net/tools/art/image-to-ascii/">Try Image To Ascii</a></p>
-        </figcaption>
-      </figure>
-    </div>
+      </figcaption>
+    </figure>
     <p class="more">Also by URage: <a href="https://bottlefield.io/">Bottlefield</a>, a shooter with drinks, <a href="https://urage.net/games/desktop/find-the-sock/">Find the Sock</a>, <a href="https://urage.net/addons/blender/">add-ons for Blender</a>, a <a href="https://urage.net/tools/art/pixel-art-converter/">Pixel Art Converter</a> and <a href="https://urage.net/tools/">more tools for the browser</a>.</p>
   </div>
 </section>

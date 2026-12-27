@@ -1,6 +1,6 @@
 @use "mixins" as *;
 
-/* Made with the tools of URage: songs to listen to, and two pictures */
+/* Made with the tools of URage: songs to listen to, and models in several looks */
 .tools { background: var(--paper); padding-block: var(--above) var(--below); }
 .tools .text h3 { margin-top: 16px; }
 .tools .text h2 + p { color: var(--ink-soft); }
@@ -25,10 +25,15 @@
   content: ""; position: absolute; inset: auto 0 -1px; height: 3px; background: var(--link);
   transform: scaleX(var(--heard, 0)); transform-origin: left;
 }
-.made { display: grid; gap: 48px; margin-top: 64px; }
-.made figure { min-width: 0; }
-.made :is(.zoom, .compare) { width: 100%; border-radius: var(--round); @include cut-out("brush"); }
-.made h3 { margin: 20px 0 4px; font: 600 24px/1.25 var(--display); letter-spacing: -0.015em; }
+.made { margin: 64px 0 0; }
+.made .compare { width: 100%; border-radius: var(--round); @include cut-out("brush"); }
+.made figcaption { display: grid; gap: 4px 48px; margin-top: 24px; @include from(laptop) { grid-template-columns: 1fr 1fr; } }
+.made h3 { margin: 0; font: 600 24px/1.25 var(--display); letter-spacing: -0.015em; text-wrap: balance; }
+.made p { color: var(--ink-soft); max-width: 38em; }
+.made a { display: inline-block; margin-right: 20px; }
+/* Its edge is cut deeper than others, and ASCII is as dark as what lies on it. */
+.made .compare { --in: 22px; @include from(tablet) { --in: 48px; } @include from(desktop) { --in: 60px; } }
+.compare.three :is(.later span, .compare-open) { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.34); }
 /* Bars that jump while a song plays. */
 .songs .bars { display: inline-flex; align-items: end; gap: 3px; height: 16px; margin-left: 12px; vertical-align: -1px; }
 .songs .bars i { width: 3px; height: 100%; border-radius: 1px; background: var(--link); transform-origin: bottom; animation: bar 620ms ease-in-out infinite alternate; }
@@ -38,6 +43,4 @@
 @keyframes bar { from { transform: scaleY(0.2); } to { transform: none; } }
 .made p { color: var(--ink-soft); max-width: 34em; }
 .tools .more { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
-@include from(tablet) { .made { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; } }
 @include from(laptop) { .tools .split { align-items: center; } }
-@include from(desktop) { .made { gap: 48px; } }

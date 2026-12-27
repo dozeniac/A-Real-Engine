@@ -113,6 +113,16 @@ fn scripts_move_objects_and_talk_to_each_other() {
 }
 
 #[test]
+fn reading_a_file_may_take_longer_than_a_frame() {
+    let slow = "const began = Date.now(); while (Date.now() - began < 1300) {}
+        export default class A extends Script { start() { note('read'); } }";
+    let mut app = app(&[("slow.js", slow)]);
+    add(&mut app, "a", "slow.js");
+    app.tick(0.1);
+    assert_eq!(notes(&mut app), ["read"]);
+}
+
+#[test]
 fn a_broken_script_stops_alone_until_it_is_fixed() {
     let class = |body: &str| format!("export default class A extends Script {{ {body} }}");
     let good = class("update() { this.entity.position = this.entity.position.plus(vec(1)); }");

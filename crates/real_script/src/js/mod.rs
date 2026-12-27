@@ -327,6 +327,8 @@ const MAX_TIME: Duration = Duration::from_secs(1);
 /// For a picture of a page. Browsers let them take as long as they want, and
 /// some break a model or make an image in the middle of a game.
 const MAX_TIME_OF_PAGE: Duration = Duration::from_secs(10);
+/// For reading files and what they do on their own. Large ones take seconds.
+const MAX_TIME_OF_READING: Duration = Duration::from_secs(10);
 /// For what makes a whole world at once.
 const MAX_TIME_OF_START: Duration = Duration::from_secs(60);
 /// Pictures of a page that may take as long as its start.
@@ -390,11 +392,13 @@ impl Runtime {
         }
         let _before = Before(LENT.replace((&raw mut lent).cast()));
         let starts = matches!(data.first(), Some(Data::Text(method)) if method == "start");
+        let reads = matches!(name, "create" | "reload" | "properties");
         let begins = name == "page" && self.pictures < FIRST_PICTURES;
         self.host
             .wait_for(match (starts || begins || self.is_loading, name) {
                 (true, _) => MAX_TIME_OF_START,
                 (_, "page") => MAX_TIME_OF_PAGE,
+                _ if reads => MAX_TIME_OF_READING,
                 _ => MAX_TIME,
             });
         self.host.call(name, data)
@@ -525,7 +529,7 @@ impl Runtime {
             Ok(_) => Err("This script has a mistake, see the console.".to_string()),
             Err(problem) => {
                 log::error!("{file}: {problem}");
-                self.enter(world, "blame", &[problem.into()])?;
+                self.enter(world, "blame", &[problem.into(), true.into()])?;
                 Err("It was stopped, see the console.".into())
             }
         };

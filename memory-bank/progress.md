@@ -3,6 +3,14 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-27: Bottlefield starts faster, and large scripts always start
+
+- Taskitty 256. The Yard begins after 9 to 13 s instead of 34. Its repository paints the textures in Chrome when the project is built
+  (`tools/real-engine/paint.mjs` there). What is left is the game building its map in JavaScript.
+- Found on the way: a script that takes longer than a second to read was stopped, and nobody said so. The game then stayed black,
+  in about every third start. Reading may take ten seconds now, and being stopped is always reported.
+- Checked: twelve starts in a row, a test with a slow file, an endless loop in an imported file. Not checked: browsers.
+
 ## 2026-12-27: Things that stand still are joined (static batching)
 
 - Taskitty 120, REND-32, `render/joined.rs`. Why it is made this way is in `decisions.md`.

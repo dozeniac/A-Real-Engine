@@ -1047,10 +1047,13 @@ return {
   },
 
   /** The engine stopped whatever was running. Returns where to go on. */
-  blame(problem) {
+  blame(problem, isKnown) {
     if (current) {
       fail(current, problem);
       current.stopped = true;
+    } else if (!isKnown) {
+      // No script ran yet, but one was being read.
+      call(ops.report, [loading[0] ?? "", describe(problem)]);
     }
     current = null;
     adopting = null;

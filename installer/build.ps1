@@ -31,10 +31,13 @@ try {
         # Windows does not have Microsoft's runtime library (VCRUNTIME140.dll)
         # unless some other program brought it, so it goes into the programs.
         $env:RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$env:USERPROFILE=home --remap-path-prefix=$root=engine"
+        # The same for libraries in C, whose compiler has a switch of its own for it.
+        $env:CC_SHELL_ESCAPED_FLAGS = '1'
+        $env:CFLAGS_x86_64_pc_windows_msvc = "'/d1trimfile:$env:USERPROFILE\'"
         try {
             cargo build --release -p real_editor -p real_runtime -p real_mcp --target-dir $target
             if ($LASTEXITCODE) { throw 'the build failed' }
-        } finally { Remove-Item Env:RUSTFLAGS }
+        } finally { Remove-Item Env:RUSTFLAGS, Env:CC_SHELL_ESCAPED_FLAGS, Env:CFLAGS_x86_64_pc_windows_msvc }
         if ($OnlyPrograms) { return }
         # The player for browsers. It checks for the user name itself.
         & (Join-Path $root 'web\build.ps1') -Player

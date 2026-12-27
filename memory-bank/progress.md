@@ -3,6 +3,13 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+
+## 2026-12-27: The installer names nobody's folders again
+
+- The new library for encryption (aws-lc, for networking) is partly in C, and its error messages held the folder it was built in, with
+  the Windows user name. `installer/build.ps1` tells Microsoft's compiler to leave it out (`/d1trimfile`), as `players.sh` does on Linux.
+- Checked: the whole installer built and packed on this computer. Not checked: on GitHub, which needs a push.
+
 ## 2026-12-27: Playing together over the network
 
 - Taskitty 31. One player is the host, the others join with a code, directly from player to player. Component `Networked`, `net.*` in all languages,

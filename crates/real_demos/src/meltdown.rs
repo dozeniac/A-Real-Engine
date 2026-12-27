@@ -1,5 +1,5 @@
 //! The project in `games/meltdown`: a quarry where crystals are locked up in
-//! rock, and four weapons that melt it. Its files are built into the program,
+//! rock, and the Melt Gun of the asset library. Its files are built into the program,
 //! so it also runs in a browser.
 
 use real_engine::prelude::*;
@@ -12,6 +12,36 @@ macro_rules! project {
 
 const FILES: &[(&str, &[u8])] = project![
     "project.ron",
+    "library/melt-gun/beam.glb",
+    "library/melt-gun/beam.wgsl",
+    "library/melt-gun/beam_core.material.ron",
+    "library/melt-gun/beam_halo.material.ron",
+    "library/melt-gun/blast.prefab.ron",
+    "library/melt-gun/bolt.prefab.ron",
+    "library/melt-gun/burning.lua",
+    "library/melt-gun/burning.prefab.ron",
+    "library/melt-gun/burning.wav",
+    "library/melt-gun/charge.material.ron",
+    "library/melt-gun/charge.prefab.ron",
+    "library/melt-gun/fire.lua",
+    "library/melt-gun/flash.lua",
+    "library/melt-gun/flash.prefab.ron",
+    "library/melt-gun/gun.material.ron",
+    "library/melt-gun/gun.wgsl",
+    "library/melt-gun/heat_beam.glb",
+    "library/melt-gun/heat_beam.prefab.ron",
+    "library/melt-gun/heat_beam.wav",
+    "library/melt-gun/kinds.lua",
+    "library/melt-gun/laser.glb",
+    "library/melt-gun/laser.prefab.ron",
+    "library/melt-gun/laser.wav",
+    "library/melt-gun/plasma.glb",
+    "library/melt-gun/plasma.wav",
+    "library/melt-gun/shot.lua",
+    "library/melt-gun/thermite.glb",
+    "library/melt-gun/thermite.wav",
+    "library/melt-gun/tools.lua",
+    "library/melt-gun/weapon.prefab.ron",
     "materials/crystal.material.ron",
     "materials/quarry.material.ron",
     "materials/stone.material.ron",
@@ -116,6 +146,79 @@ mod tests {
         });
         assert!(done, "{} are left", left(&mut app));
         println!("two crystals after {time:.1} seconds");
+    }
+
+    /// The Melt Gun of the asset library as a machine: it fires ahead, or where the
+    /// turret of the guide `melting.md` tells it to.
+    #[test]
+    fn every_gun_melts_rock() {
+        for kind in ["heat beam", "laser", "plasma", "thermite"] {
+            let mut app = App::new();
+            app.insert_resource(real_audio::Audio::silent());
+            game(&mut app);
+            app.tick(crate::STEP);
+            let turret = r#"
+                local Turret = {}
+                function Turret:update()
+                    local target = find("Target")
+                    local gun = self.entity:script("fire")
+                    gun:aim_at(target.world_position)
+                    gun:hold(target.world_position:distance(self.entity.world_position) < 12)
+                end
+                return Turret
+            "#;
+            let mut files = app.world.resource_mut::<real_script::ScriptFiles>();
+            files.set("turret.lua", turret);
+            let settings = match kind {
+                "heat beam" | "plasma" => r#""aim": Text("forward"), "firing": Bool(true)"#,
+                _ => r#""by_player": Bool(false)"#,
+            };
+            let turret = match settings.contains("by_player") {
+                true => r#"(file: "turret.lua"),"#,
+                false => "",
+            };
+            let scene = real_scene::Scene::from_ron(&format!(
+                r#"(version: 1, entities: [
+                    (name: Some("Machine"), components: {{
+                        "Transform": (translation: (0.0, 50.0, 0.0)),
+                        "Scripts": [{turret} (file: "library/melt-gun/fire.lua", values: {{
+                            "kind": Text("{kind}"), {settings},
+                        }})],
+                    }}),
+                    (name: Some("Target"), components: {{
+                        "Transform": (translation: (0.0, 50.0, -6.0)),
+                        "MeshRenderer": (mesh: "sphere"), "Collider": (shape: Sphere(radius: 0.5)),
+                        "Meltable": (detail: 40),
+                    }}),
+                ])"#
+            ));
+            real_scene::spawn(&mut app.world, &scene.unwrap()).unwrap();
+            let [gun, rock] = ["Machine", "Target"].map(|wanted| {
+                let mut all = app.world.query::<(Entity, &Name)>();
+                let mut all = all.iter(&app.world);
+                all.find(|(_, name)| name.as_str() == wanted).unwrap().0
+            });
+            let wait = |app: &mut App, seconds: f32| {
+                for _ in 0..(seconds / crate::STEP) as u32 {
+                    app.tick(crate::STEP);
+                }
+            };
+            let lights = |app: &mut App| {
+                let mut lights = app.world.query::<&PointLight>();
+                lights.iter(&app.world).count()
+            };
+            wait(&mut app, 3.0);
+            let before = lights(&mut app);
+            app.world.despawn(gun);
+            wait(&mut app, 1.0);
+            let gone = real_melt::gone(&mut app.world, rock);
+            println!("{kind}: {:.0} % gone", gone * 100.0);
+            assert!(gone > 0.004, "{kind} {gone}");
+            // Nothing is left of it once the gun is gone and its fire is out.
+            wait(&mut app, 14.0);
+            let after = lights(&mut app);
+            assert!(after < before, "{kind}: {before} lights, then {after}");
+        }
     }
 
     /// The menu of `pause.lua`, which Gem digger has too.

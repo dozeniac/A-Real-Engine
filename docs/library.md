@@ -64,6 +64,9 @@ runs down and gets holes that one can see and walk through.
   instead of the stand.
 - In the Inspector of the gun, below **Scripts**, choose what it starts with and whether it shows its crosshair and buttons.
 
+- All of it is made of scripts, models and sounds in the folder `library/melt-gun`, so you can change how it
+  shoots, sounds and looks. `weapon.prefab.ron` is only the gun, for turrets and enemies.
+
 [Rock that melts](melting.md) tells more about it.
 
 ## What is yours

@@ -7,7 +7,6 @@ use crate::camera::Ray;
 use crate::library::Place;
 use crate::templates::{Angle, Camera, Game, Kind as Dimension, Recipe};
 use real_engine::prelude::*;
-use real_runtime::MeltWeapon;
 
 const DESKTOP: (u32, u32) = (1280, 720);
 const PHONES: [(u32, u32); 2] = [(1688, 780), (780, 1688)];
@@ -141,11 +140,14 @@ fn fire(robot: &mut Robot, on: bool) {
         .set_mouse(MouseButton::Left, on);
 }
 
-/// The name of what holds the weapon.
+/// The name of what holds the gun.
 fn holder(robot: &mut Robot) -> Option<String> {
     let world = &mut robot.workspace().shown().app.world;
-    let mut weapons = world.query_filtered::<&ChildOf, With<MeltWeapon>>();
-    let parent = weapons.iter(world).next()?.parent();
+    let mut held = world.query::<(&Name, &ChildOf)>();
+    let gun = held
+        .iter(world)
+        .find(|(name, _)| name.as_str() == "Melt Gun in hand");
+    let parent = gun?.1.parent();
     Some(world.get::<Name>(parent)?.as_str().to_string())
 }
 

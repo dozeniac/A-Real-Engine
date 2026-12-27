@@ -126,6 +126,7 @@ cargo fmt --check
   `python games/tools/quiet_room/build.py [images]` writes its models, materials and scene, and with `images` also its
   textures. After that, or after changing `render/bounce`, find out its light anew: `cargo run --release -p real_editor --
   --light games/quiet_room scenes/main.scene.ron`. The button for it in the editor: `cargo run --release -p real_editor -- --shot <folder> light`.
+- The Melt Gun of the library is in `games/tools/library/melt_gun` and `melt_gun.py`, its models and sounds come from `cargo run -p real_props --example melt_gun`. Meltdown gets the same files from its builder.
 - Meltdown shows rock that melts: `cargo run -p real_demos --example meltdown -- --shot
   <folder>`. `python games/tools/meltdown/build.py` writes its scene. All states of melting:
   `cargo run -p real_melt --example states -- <folder> high`.

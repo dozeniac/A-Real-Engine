@@ -72,7 +72,7 @@ After that, when a game needs it: impostors and baked light (REND-24), phones.
 - [ ] REND-14 Debug lines and shapes
 - [x] REND-15 Custom shaders and materials: shader files of the project, see `docs/shaders.md`
 - [x] REND-40 Ground made of volume, to dig in, see `docs/terrain.md`
-- [x] REND-41 Rock that melts, and four weapons that melt it, see `docs/melting.md` (Taskitty 162)
+- [x] REND-41 Rock that melts, see `docs/melting.md` (Taskitty 162). The gun that does it is in the asset library since 27 December 2026 (296)
   - [ ] REND-42 Melting, what is missing: holes in saved games, colliders of falling things that follow their holes, large loose pieces that fall, weapons that dig in ground made of volume
 - [x] REND-41 Trees and bushes made by the engine, and a toon look
 - [x] REND-16 Render to image, used for automated visual checks
@@ -98,6 +98,8 @@ After that, when a game needs it: impostors and baked light (REND-24), phones.
   - [x] REND-45 A camera like a real one: lens blur, eyes that adapt, light through thin things (Taskitty 289)
   - [ ] REND-46 Smoothing over time, sharper mirror images of rough things, skin and hair (Taskitty 120)
   - [x] REND-47 The renderer and the shaders in folders, one file for each job (Taskitty 295)
+- [x] REND-48 The Melt Gun is a system of the asset library, not part of the engine (Taskitty 296)
+- [x] REND-49 Games with their own shaders run with WebGL again: at most 16 textures in one program, and the renderer counts them (Taskitty 301)
   - [x] REND-34 Many lamps: 256 in one picture instead of 8, sorted into slices of the space around the camera
   - [ ] REND-35 Culling on the graphics card with indirect draws (not in WebGL2)
   - [x] REND-37 A quick first start with WebGL: smaller programs for the ground and the water (Taskitty 154)

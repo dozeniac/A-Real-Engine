@@ -1,4 +1,4 @@
-"""Writes our own entries of the asset library, all of them made of numbers.
+"""Writes our own entries of the asset library.
 
     python games/tools/library/build.py <folder of A-Real-Engine-Assets>
 
@@ -10,12 +10,17 @@ import shutil
 import sys
 from pathlib import Path
 
+import melt_gun
+from parts import around_x, around_y, around_z, lit, mesh, part, prefab, script, sensor
+
 HERE = Path(__file__).parent
 GAMES = HERE.parents[1]
 REPOSITORY = HERE.parents[2]
 AUTHOR = "A Real Engine"
 ENGINE = "0.5.0"
 SOUNDS = GAMES / "glyph_mine/sounds"
+# Counts up with each change that people should get.
+VERSIONS = {"melt-gun": 2}
 
 FLAME = (
     '(settings: (rate: 46, prewarm: 1.5, max_particles: 120, autoplay: %s, shape: Cone(angle: 0.12, radius: 0.2), '
@@ -39,72 +44,6 @@ SMOKE = (
     "color: [(0, (%s, 0)), (0.1, (%s, %s)), (0.5, (0.3, 0.3, 0.32, 0.3)), (1, (0.48, 0.48, 0.5, 0))], "
     "brightness: (min: 0.7, max: 1.1), soft: 0.6))"
 )
-
-
-def part(name, parent=0, at=None, turn=None, scale=None, prefab=None, **components):
-    """An object. `turn` is a quaternion, `at` and `scale` are three numbers."""
-    place = []
-    if at:
-        place.append(f"translation: ({', '.join(map(str, at))})")
-    if turn:
-        place.append(f"rotation: ({', '.join(map(str, turn))})")
-    if scale:
-        place.append(f"scale: ({', '.join(map(str, scale))})")
-    if place:
-        components = {"Transform": f"({', '.join(place)})", **components}
-    return name, parent, prefab, components
-
-
-def prefab(*parts):
-    lines = ["(", "    version: 1,", "    entities: ["]
-    for index, (name, parent, file, components) in enumerate(parts):
-        lines += ["        (", f"            name: Some({json.dumps(name)}),"]
-        if index:
-            lines.append(f"            parent: Some({parent}),")
-        if file:
-            lines.append(f"            prefab: Some({json.dumps(file)}),")
-        if components:
-            lines.append("            components: {")
-            lines += [f"                {json.dumps(key)}: {value}," for key, value in components.items()]
-            lines.append("            },")
-        lines.append("        ),")
-    return "\n".join(lines + ["    ],", ")", ""])
-
-
-def around_y(degrees):
-    import math
-
-    half = math.radians(degrees) / 2
-    return (0, round(math.sin(half), 4), 0, round(math.cos(half), 4))
-
-
-def around_x(degrees):
-    _, sine, _, cosine = around_y(degrees)
-    return (sine, 0, 0, cosine)
-
-
-def around_z(degrees):
-    _, sine, _, cosine = around_y(degrees)
-    return (0, 0, sine, cosine)
-
-
-def mesh(shape, material):
-    return f"(mesh: {json.dumps(shape)}, material: {json.dumps(material)})"
-
-
-def script(entry, name, values=""):
-    more = f", values: {{{values}}}" if values else ""
-    return f'[(file: "library/{entry}/{name}.lua"{more})]'
-
-
-def sensor(size, offset=(0, 0, 0)):
-    size, offset = (", ".join(map(str, one)) for one in (size, offset))
-    return f"(shape: Box(size: ({size})), offset: ({offset}), sensor: true)"
-
-
-def lit(color, metal=0.0, rough=0.6, glow=(0, 0, 0)):
-    r, g, b = color
-    return f"(surface: Lit, color: ({r}, {g}, {b}, 1), emissive: ({', '.join(map(str, glow))}), params: ({metal}, {rough}, 0, 0))\n"
 
 
 ENTRIES = {}
@@ -235,48 +174,12 @@ def ready():
 
 # ---------------------------------------------------------------- systems
 
-GLASS = "(0.02, 0.03, 0.05, 0.55)"
-# The ways of the gun, as in scripts/melt_gun.lua: icon and color.
-WAYS = [("fire", (0.4, 0.7, 1, 1)), ("line-segment", (1, 0.28, 0.22, 1)), ("atom", (0.62, 0.45, 1, 1)), ("bomb", (1, 0.6, 0.2, 1))]
-
-
-def melt_gun():
-    def rock(name, at, turn, size):
-        return part(name, at=at, turn=around_y(turn), scale=size, MeshRenderer=mesh("rock", "rock"), MeshCollider="()", Meltable="()")
-
-    screen = [part("Melt Gun screen", UiElement="(fill: (1, 1))"),
-              part("Crosshair", 0, UiElement="(anchor: Center)", UiIcon='(name: "plus", size: 22, outline: 2)'),
-              part("Way", 0, UiElement="(anchor: Bottom, position: (0, -84))", UiText='(text: "Heat beam", size: 20, outline: 2)'),
-              part("Ways", 0, UiElement="(anchor: Bottom, position: (0, -16))", UiList="(direction: Right, gap: 8)")]
-    for index, (icon, color) in enumerate(WAYS):
-        color = f"({', '.join(map(str, color))})"
-        screen.append(part(f"Way {index + 1}", 3, UiElement="(size: (60, 60))",
-                           UiPanel=f"(color: {GLASS}, corner: 16, border: 2, border_color: {color})",
-                           UiIcon=f'(name: "{icon}", filled: true, size: 28, color: {color})', UiButton="(keyboard: false)"))
-        screen.append(part("Key", len(screen) - 1, UiElement="(anchor: TopLeft, position: (7, 3))",
-                           UiText=f'(text: "{index + 1}", size: 13, color: (0.75, 0.8, 0.88, 1))'))
-    touch = len(screen)
-    screen += [part("Touch", 0, UiElement="(fill: (1, 1), visible: false)"),
-               part("Melt fire", touch, UiElement="(anchor: Right, position: (-28, 0), size: (112, 112))",
-                    UiPanel=f"(color: {GLASS}, corner: 56)", UiIcon='(name: "fire", filled: true, size: 50)', UiButton="(keyboard: false)")]
+def systems():
     entry("melt-gun", "Systems", "Melt Gun",
           "Rock glows, runs down and gets holes to walk through. Take the gun from its stand: heat beam, laser, plasma or thermite. "
           "Works in both camera views, with mouse, gamepad and fingers.",
-          ["gun", "weapon", "melt", "laser", "plasma", "destruction", "shooter", "rock"], "melt-gun.prefab.ron", {
-              "melt-gun.prefab.ron": prefab(
-                  part("Melt Gun", Collider=sensor((1.9, 2.4, 1.9), (0, 1.2, 0)), Scripts=script("melt-gun", "stand")),
-                  part("Stand", Prop="(kind: Block, size: (0.8, 0.85, 0.8), body: Stone, top: Slabs, moss: 0.2)"),
-                  part("Shown gun", at=(0, 1.35, 0), turn=around_y(-60), scale=(3.2, 3.2, 3.2), MeshRenderer=mesh("heat beam", "heat beam")),
-                  part("Glow", at=(0, 1.7, -0.4), PointLight="(color: (0.4, 0.7, 1), intensity: 5, range: 4)"),
-                  rock("Large rock", (-1.35, -0.08, 1.3), 20, (2.0, 2.1, 1.9)),
-                  rock("Rock", (1.35, -0.06, 0.9), 130, (1.3, 1.25, 1.3))),
-              "gun.prefab.ron": prefab(
-                  part("Melt Gun in hand", MeshRenderer=mesh("heat beam", "heat beam"), MeltWeapon="()", Scripts=script("melt-gun", "gun"))),
-              "screen.prefab.ron": prefab(*screen),
-              "stand.lua": HERE / "scripts/melt_stand.lua",
-              "gun.lua": HERE / "scripts/melt_gun.lua",
-              "taken.wav": SOUNDS / "light.wav",
-          })
+          ["gun", "weapon", "melt", "laser", "plasma", "destruction", "shooter", "rock"], "melt-gun.prefab.ron",
+          {**melt_gun.firing(), **melt_gun.holding(), "taken.wav": SOUNDS / "light.wav"})
 
 
 # ---------------------------------------------------------------- things
@@ -594,9 +497,9 @@ def heard():
         entry(id, "Music", name, about, ["song", *tags], f"{short}.ogg", {f"{short}.ogg": file})
 
 
-def about_text(kind, name, about, tags, main, needs):
+def about_text(id, kind, name, about, tags, main, needs):
     lines = [f"name: {json.dumps(name)}", f"about: {json.dumps(about)}", f"kind: {kind}", f"tags: {json.dumps(list(tags))}",
-             f'author: "{AUTHOR}"', 'license: "CC0-1.0"', "version: 1", f'engine: "{ENGINE}"', f"main: {json.dumps(main)}"]
+             f'author: "{AUTHOR}"', 'license: "CC0-1.0"', f"version: {VERSIONS.get(id, 1)}", f'engine: "{ENGINE}"', f"main: {json.dumps(main)}"]
     if needs:
         lines.append(f"needs: {json.dumps(list(needs))}")
     return "(\n" + "".join(f"    {line},\n" for line in lines) + ")\n"
@@ -605,7 +508,7 @@ def about_text(kind, name, about, tags, main, needs):
 def main(folder):
     if not (folder / "LICENSE-CC0.txt").exists():
         sys.exit(f"{folder} is not the repository of the assets")
-    for make in (ready, melt_gun, things, nature, figures, vehicles, effects, materials, heard):
+    for make in (ready, systems, things, nature, figures, vehicles, effects, materials, heard):
         make()
     for id, (kind, name, about, tags, main_file, files, needs) in ENTRIES.items():
         home = folder / "entries" / id
@@ -616,7 +519,7 @@ def main(folder):
                 if old.suffix != ".jpg":
                     old.unlink()
         home.mkdir(parents=True, exist_ok=True)
-        (home / "entry.ron").write_text(about_text(kind, name, about, tags, main_file, needs), encoding="utf8", newline="\n")
+        (home / "entry.ron").write_text(about_text(id, kind, name, about, tags, main_file, needs), encoding="utf8", newline="\n")
         for file, content in files.items():
             if isinstance(content, Path):
                 shutil.copyfile(content, home / file)

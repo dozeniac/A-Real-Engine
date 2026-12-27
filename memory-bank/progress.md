@@ -3,6 +3,23 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-27: The Melt Gun is out of the engine
+
+- The component `MeltWeapon`, its shapes, sounds and effects, the four entries of the Create menu, the tool `melt_weapon` and `melt.fire`, `hold`, `aim` and `target` are gone (Taskitty 296, REND-48).
+  The gun is an entry of the library, made of Lua, two shaders, models, sounds and particles: `games/tools/library/melt_gun.py` and the folder next to it. Its script `fire` does what the component did.
+  Meltdown has the same files. Melting itself stays: `Meltable`, `real_melt`, `melt.heat`, `blast`, `ray` and so on.
+- For it, `melt.heat` can say how much heat arrives at the second place, and `melt.blast` can throw hot pieces, in all languages. The checker of the library knows parts of models and scripts named by `require`.
+- Scenes with a `MeltWeapon` still open. The console says that the gun is in the library now.
+- Checked: all tests, clippy, fmt; each of the four ways on a rock, two of them as the turret of the guide; pictures of Meltdown beside those from before; the entry in two new projects, seen
+  from behind, from above and through the eyes, with mouse and fingers; Meltdown in Chrome with WebGPU and WebGL. Not checked: how it sounds, real phones.
+
+## 2026-12-27: Own shaders run with WebGL again
+
+- Bounced light had brought one texture too many: with a shader file of a game, a program read 17, and WebGL2 has 16, so the game stopped (Taskitty 301, REND-49). Never released.
+  The random numbers of the shaders now lie in the first rows of the texture of the bones. The renderer counts its textures when it starts, so every test finds one too many.
+- Checked: all tests; 104 pictures of eight demos, the same except for flying particles and Meltdown's new gun; the speed of grass and ground, the same within a few percent; Meltdown, the custom shaders,
+  Coin rush, Hybrid and Gem digger in Chrome with WebGPU and WebGL. Not checked: real phones.
+
 ## 2026-12-27: The renderer in folders
 
 - `render/gpu.rs` and `render/shader.wgsl`, each over 5,000 lines, are now the folders `render/gpu` and `render/shaders`, one file for each job (Taskitty 295, REND-47). The longest
@@ -10,7 +27,7 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
   `architecture.md` for what is where.
 - Checked: all tests, clippy, fmt; pictures of eight demos before and after, which are the same except where they differ from one run to the next anyway; the same draws, triangles and
   speed with 3,600 objects; Coin rush, Gem digger, Meltdown, Glyph Mine and Hybrid in Chrome with WebGPU and WebGL; the old shader compiler of Windows. Not checked: the other games in a browser, real phones.
-- Next, as agreed: the Melt Gun into the library (296), the clean-up of models into a crate of its own (297), smaller games through parts that can be left out (298), then fields of scripts (293).
+- Next, as agreed: the clean-up of models into a crate of its own (297), smaller games through parts that can be left out (298), then fields of scripts (293).
 
 ## 2026-12-27: Texture generator, and real terms
 

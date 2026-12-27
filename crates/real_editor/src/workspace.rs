@@ -573,9 +573,6 @@ impl Workspace {
             }
             Action::Create(name, parent) => {
                 let node = objects::find(name).node(&self.registry());
-                // Weapons belong into a hand.
-                let is_weapon = node.components.contains_key("MeltWeapon");
-                let parent = parent.or_else(|| self.eyes().filter(|_| is_weapon));
                 let id = self.place(node, parent);
                 // The camera looks at a point a little above the ground, and
                 // what grows there or covers it should not float.
@@ -804,16 +801,6 @@ impl Workspace {
         }
         self.say(text.clone());
         Some(text)
-    }
-
-    /// The first camera of the scene that players look through in 3D.
-    pub fn eyes(&self) -> Option<Id> {
-        let ids = self.document.ids().iter().copied();
-        ids.into_iter().find(|id| {
-            let node = self.document.get(*id);
-            let camera = node.and_then(|node| node.components.get("Camera"));
-            camera.is_some_and(|camera| !camera.get_ron().contains("Orthographic"))
-        })
     }
 
     /// Adds an object where the camera looks, or at its parent.

@@ -1,28 +1,46 @@
-//! The sounds of the weapons, made from filtered noise and soft tones.
+//! The sounds of the guns, made from filtered noise and soft tones.
 //! What goes on for as long as a trigger is held repeats without a seam: its
 //! tones have whole waves in it, and its noise runs through the filters in a
 //! circle.
 
 use std::f32::consts::TAU;
 
-use real_audio::Sound;
-
-const RATE: u32 = 44_100;
+const RATE: u32 = 22_050;
 /// Length of the sounds that repeat, in seconds. Tones in them are multiples
 /// of a quarter Hz.
 const ROUND: f32 = 4.0;
 
-pub(super) const BURNING: &str = "burning thermite";
+/// What a sound is made of, from -1 to 1.
+type Samples = Vec<f32>;
 
-pub(super) fn all() -> [(&'static str, Sound); 5] {
+/// By the names of their files.
+pub fn all() -> [(&'static str, Samples); 5] {
     [
-        ("heat beam", heat_beam()),
-        ("cutting laser", laser()),
-        ("plasma shot", plasma()),
-        ("thermite shot", thermite()),
-        (BURNING, burning()),
+        ("heat_beam", heat_beam()),
+        ("laser", laser()),
+        ("plasma", plasma()),
+        ("thermite", thermite()),
+        ("burning", burning()),
     ]
-    .map(|(name, samples)| (name, Sound::from_samples(RATE, &samples)))
+}
+
+/// As a `.wav` with one channel and 16 bits.
+pub fn wav(samples: &[f32]) -> Vec<u8> {
+    let bytes = samples.len() as u32 * 2;
+    let mut file = Vec::with_capacity(44 + bytes as usize);
+    file.extend(b"RIFF");
+    file.extend((36 + bytes).to_le_bytes());
+    file.extend(b"WAVEfmt ");
+    file.extend(16u32.to_le_bytes());
+    file.extend([1u16, 1].map(u16::to_le_bytes).as_flattened());
+    file.extend([RATE, RATE * 2].map(u32::to_le_bytes).as_flattened());
+    file.extend([2u16, 16].map(u16::to_le_bytes).as_flattened());
+    file.extend(b"data");
+    file.extend(bytes.to_le_bytes());
+    for sample in samples {
+        file.extend(((sample * 32767.0) as i16).to_le_bytes());
+    }
+    file
 }
 
 /// A gas flame under pressure: a deep roar, and a little air above it.
@@ -176,37 +194,4 @@ fn level(mut sound: Vec<f32>, volume: f32) -> Vec<f32> {
     let gain = volume / loudest.max(1e-6);
     sound.iter_mut().for_each(|v| *v *= gain);
     sound
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The largest jump from one sample to the next. Crackling is made of them.
-    fn jump(sound: &[f32]) -> f32 {
-        let pairs = sound.windows(2).map(|pair| (pair[1] - pair[0]).abs());
-        pairs.fold(0.0, f32::max)
-    }
-
-    #[test]
-    fn nothing_crackles() {
-        for sound in [heat_beam(), laser(), burning()] {
-            let loudest = sound.iter().fold(0.0f32, |most, v| most.max(v.abs()));
-            assert!(loudest <= 0.31 && jump(&sound) < loudest * 0.5);
-            // Where it starts again is as smooth as everywhere else.
-            let seam = (sound[0] - sound[sound.len() - 1]).abs();
-            assert!(seam <= jump(&sound));
-        }
-        for sound in [plasma(), thermite()] {
-            assert!(jump(&sound) < 0.12);
-            assert!(sound[0].abs() < 0.001 && sound[sound.len() - 1].abs() < 0.001);
-        }
-        if let Ok(folder) = std::env::var("SOUNDS_TO") {
-            let all = [heat_beam(), laser(), plasma(), thermite(), burning()];
-            for (number, sound) in all.iter().enumerate() {
-                let bytes: Vec<u8> = sound.iter().flat_map(|v| v.to_le_bytes()).collect();
-                std::fs::write(format!("{folder}/{number}.f32"), bytes).unwrap();
-            }
-        }
-    }
 }

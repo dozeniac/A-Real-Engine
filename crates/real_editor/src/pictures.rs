@@ -710,8 +710,7 @@ fn worlds_tour(robot: &mut Robot, folder: &Path) -> Result<(), String> {
     robot.save_picture(&folder.join("worlds.png"))
 }
 
-/// Rock that melts and the weapons for it: in the menu, in the scene, in the
-/// inspector, and in the hand while the game runs.
+/// Rock that melts, in the scene, in the inspector and in the menu.
 fn melting_tour(robot: &mut Robot, folder: &Path) -> Result<(), String> {
     let project = folder.join(format!("project-{}-melting", std::process::id()));
     let recipe = Recipe::new("Melting", Kind::ThreeD, Game::Empty);
@@ -721,23 +720,10 @@ fn melting_tour(robot: &mut Robot, folder: &Path) -> Result<(), String> {
     robot.workspace().run(Action::Create("Meltable rock", None));
     robot.wait(60);
     robot.save_picture(&folder.join("1-rock.png"))?;
-    for (number, name) in [(2, "Heat beam"), (3, "Plasma cannon")] {
-        robot.workspace().run(Action::Create(name, None));
-        robot.wait(30);
-        robot.save_picture(&folder.join(format!("{number}-weapon.png")))?;
-        if number == 2 {
-            robot.workspace().start();
-            robot.wait(60);
-            robot.save_picture(&folder.join("4-game.png"))?;
-            robot.workspace().stop();
-            robot.wait(2);
-            robot.workspace().run(Action::Delete);
-        }
-    }
     let menu = robot.spot("menu Create")?;
     robot.click(menu);
     robot.wait(8);
-    robot.save_picture(&folder.join("5-menu.png"))
+    robot.save_picture(&folder.join("2-menu.png"))
 }
 
 /// Every plant of the menu, its settings, and the same place as a cartoon.

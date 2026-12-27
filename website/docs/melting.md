@@ -2,16 +2,16 @@
 
 Rock, walls and pillars can melt while the game runs. Where they are hit, they
 glow, run down and get holes that one can look and walk through. Then they cool
-down to scorched glass. Ready-made weapons do this, and your own scripts can.
+down to scorched glass. The Melt Gun from the [library](library.md) does this, and your own scripts can.
 
 ![A boulder that is melted open by a beam](../img/docs/melt-beam.webp "The heat beam opens a boulder with a crystal inside")
 
-## Rock and a weapon in one minute
+## Rock and a gun in one minute
 
 1. Choose **Create > Melting > Meltable rock**. It appears on the ground.
-2. Choose **Create > Melting > Heat beam**. It goes into the hand of the scene's
-   camera by itself. Any camera will do, a first-person preset is the most fun.
-3. Press Play, look at the rock and hold the left mouse button.
+2. Open the **Library** tab, choose **Systems** and add the **Melt Gun**. It lies on a stand. The game needs
+   an object named **Player**, which the game types of new projects have.
+3. Press Play, walk to the stand, look at the rock and hold the left mouse button.
 
 To make something of your own melt, select it and add the component **Meltable**.
 It needs a mesh. A model works too: add it to the topmost object of the model.
@@ -20,31 +20,35 @@ solid follows the holes.
 
 ![The states of melting rock](../img/docs/melt-states.webp "Cold, glowing, running down, a crater, a hole, and cooled down")
 
-## The weapons
+## The Melt Gun
 
-| Weapon | What it does |
+| Way | What it does |
 | --- | --- |
 | **Heat beam** | A wide beam that heats rock until it runs |
 | **Cutting laser** | A thin beam that cuts deep |
 | **Plasma cannon** | Bolts that blast a crater at once |
 | **Thermite launcher** | Charges that stick where they land and burn their way in for six seconds |
 
-![The weapons](../img/docs/melt-weapons.webp "Heat beam, cutting laser, plasma cannon and thermite launcher")
+![The four ways of the Melt Gun](../img/docs/melt-weapons.webp "Heat beam, cutting laser, plasma cannon and thermite launcher")
 
-They bring their beam, sparks, smoke, light and sounds. The component
-**MeltWeapon** has their settings:
+It is made of scripts, models, sounds and particles, which lie in the folder `library/melt-gun` of your project. So
+you can change all of it. Three of its files are for your scenes:
 
-- **Kind**: which of the four it is.
-- **On click**: the left mouse button and the right trigger of a gamepad fire.
+- `melt-gun.prefab.ron` is the stand with the gun.
+- `gun.prefab.ron` is the gun in the hand of the player, with a crosshair and buttons for fingers.
+- `weapon.prefab.ron` is only the gun, for a hand, a machine or an enemy of your own.
+
+The script `fire.lua` on the gun has these settings in the Inspector:
+
+- **Kind**: `heat beam`, `laser`, `plasma` or `thermite`.
+- **By player**: the left mouse button and the right trigger of a gamepad fire.
 - **Firing**: fires all the time, for machines.
-- **Aim**: at the middle of the screen, at the mouse, or forward, where the weapon
-  itself points.
+- **Aim**: `view` for the middle of the screen, `mouse`, or `forward`, where the gun itself points.
 - **Power** and **Size**: how quickly things melt, and how large the holes get.
-- **Range**, **Color** and **Volume**.
-- **Muzzle**: where shots begin, if you give the weapon a model of your own.
+- **Range**, **Volume** and **Color**. With all zeros, the color is the usual one.
+- **Muzzle**: where shots begin, if you give the gun a model of your own.
 
-How it looks in the hand is up to its **Mesh renderer**: choose the mesh and the material
-with the name of the weapon there, or your own.
+The model is the part named **Gun**. Give that part another name, and the script leaves your own model as it is.
 
 ## What melts, and how
 
@@ -65,7 +69,7 @@ the engine. Other materials melt too, and keep their colors where they were not 
 
 ## In scripts
 
-Heat something without a weapon, for example around a torch or a lava pool:
+Heat something without the gun, for example around a torch or a lava pool:
 
 ```lua
 function Torch:update(dt)
@@ -75,11 +79,12 @@ end
 ```
 
 Rock softens at a heat of 1.5, and nothing gets hotter than 3. With a second place
-at the end, `melt.heat(from, 0.2, 9 * dt, to)` heats along a line. An explosion cuts
-its crater at once:
+at the end, `melt.heat(from, 0.2, 9 * dt, to)` heats along a line. One more number says how much
+of the heat arrives there, from 0 to 1. An explosion cuts its crater at once, and can throw hot pieces:
 
 ```lua
 melt.blast(place, 1.2)
+melt.blast(hit.point, 1.2, 1, hit.normal * 6) -- its power, and where the pieces fly
 ```
 
 Ask what happened:
@@ -95,27 +100,28 @@ says how hot it is there, `melt.is_hot()` whether anything still glows, and
 `melt.ray(origin, direction)` what a look through the holes meets. `melt.reset()` makes
 everything whole again.
 
-Weapons listen to scripts as well. This turret burns whoever comes near, and the
-rock in between:
+Other scripts can use the gun as well. This turret burns whoever comes near, and the
+rock in between. It is the prefab `weapon.prefab.ron`, with **By player** turned off and this script added:
 
 ```lua
 function Turret:update()
     local player = find("Player")
-    local near = player.position:distance(self.entity.position) < 12
-    melt.aim(self.entity, player.position)
-    melt.hold(self.entity, near)
+    local gun = self.entity:script("fire")
+    gun:aim_at(player.world_position)
+    gun:hold(player.world_position:distance(self.entity.world_position) < 12)
 end
 ```
 
-`melt.fire(weapon)` shoots once, and `melt.target(weapon)` says what it hits. For
-phones, give fingers a button: `melt.hold(weapon, button.held)`. In C# the same
-functions are in `Melt`, such as `Melt.Blast(place, 1.2f)`. In JavaScript two words are
-written together, as in `melt.isHot()`. All of them are in the
-[script functions](script-api.md).
+`gun:choose("laser")` changes its kind, `gun:shoot()` shoots once, `gun.target` says what it hits, and `gun:clear()`
+takes away what still flies and burns, which goes well with `melt.reset()`. For phones, give fingers a button:
+`gun:hold(button.held)`.
+
+In C# the functions are in `Melt`, such as `Melt.Blast(place, 1.2f)`. In JavaScript two words are
+written together, as in `melt.isHot()`. All of them are in the [script functions](script-api.md).
 
 ## In Rust
 
-The crate is `real_melt`, and the weapons are in `real_runtime`:
+The crate is `real_melt`:
 
 ```rust
 let hole = real_melt::Heat { melt: 1.5, ..real_melt::Heat::ball(place, 0.6, 2.0) };
@@ -125,7 +131,7 @@ real_melt::heat(world, &hole);
 ## Meltdown
 
 `games/meltdown` is a small game with all of this: a quarry, five crystals locked up
-in rock, and all the weapons. It works with a mouse, a gamepad and fingers. Open it
+in rock, and the Melt Gun in the player's hands. It works with a mouse, a gamepad and fingers. Open it
 in the editor, or play it:
 
 ```

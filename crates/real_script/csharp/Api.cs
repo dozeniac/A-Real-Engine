@@ -264,18 +264,15 @@ public static class Save
     public static Data Read(string name) => Host.Function("save.read", name);
 }
 
-/// <summary>What a <see cref="Melt"/> weapon hits. Object is null when nobody owns the place, and Melts is true for something Meltable.</summary>
-public sealed record MeltTarget(Entity Object, Vector Point, Vector Normal, float Distance, bool Melts);
-
-/// <summary>Objects with a Meltable, which get hot, glow, run down and get holes, and objects with a MeltWeapon that do this. Rock softens at a heat of 1.5, and nothing gets hotter than 3.</summary>
+/// <summary>Objects with a Meltable, which get hot, glow, run down and get holes. Rock softens at a heat of 1.5, and nothing gets hotter than 3.</summary>
 public static class Melt
 {
-    /// <summary>Heats everything Meltable around a place, or along a line to a second place. For something that goes on, multiply the heat with the seconds that passed. Gives whether anything was there.</summary>
-    public static bool Heat(Vector place, float radius, float heat, Vector? to = null) =>
-        Host.Function("melt.heat", place, radius, heat, to).Bool;
-    /// <summary>Cuts a glowing crater into everything Meltable around a place at once. Gives whether anything was there.</summary>
-    public static bool Blast(Vector place, float radius, float? power = null) =>
-        Host.Function("melt.blast", place, radius, power).Bool;
+    /// <summary>Heats everything Meltable around a place, or along a line to a second place, where share of the heat arrives, from 0 to 1. For something that goes on, multiply the heat with the seconds that passed. Gives whether anything was there.</summary>
+    public static bool Heat(Vector place, float radius, float heat, Vector? to = null, float? share = null) =>
+        Host.Function("melt.heat", place, radius, heat, to, share).Bool;
+    /// <summary>Cuts a glowing crater into everything Meltable around a place at once. With a direction in toss, such as hit.Normal * 6, hot pieces fly off at that speed. Gives whether anything was there.</summary>
+    public static bool Blast(Vector place, float radius, float? power = null, Vector? toss = null) =>
+        Host.Function("melt.blast", place, radius, power, toss).Bool;
     /// <summary>The first Meltable thing in a direction, seen through its holes, or null.</summary>
     public static RayHit Ray(Vector origin, Vector direction, float? distance = null)
     {
@@ -290,20 +287,6 @@ public static class Melt
     public static bool IsHot(Entity thing = null) => Host.Function("melt.is_hot", thing).Bool;
     /// <summary>Makes an object whole and cold again, or everything.</summary>
     public static void Reset(Entity thing = null) => Host.Function("melt.reset", thing);
-    /// <summary>Lets an object with a MeltWeapon shoot once.</summary>
-    public static void Fire(Entity weapon) => Host.Function("melt.fire", weapon);
-    /// <summary>Holds the trigger of an object with a MeltWeapon, or lets it go.</summary>
-    public static void Hold(Entity weapon, bool on) => Host.Function("melt.hold", weapon, on);
-    /// <summary>Lets a weapon shoot at a place, for enemies and machines. Without a place it aims by its own setting again.</summary>
-    public static void Aim(Entity weapon, Vector? place = null) => Host.Function("melt.aim", weapon, place);
-    /// <summary>What a weapon that fires hits right now, or null.</summary>
-    public static MeltTarget Target(Entity weapon)
-    {
-        var hit = Host.Function("melt.target", weapon);
-        if (hit.IsNil) return null;
-        var thing = hit["object"];
-        return new MeltTarget(thing.IsNil ? null : thing.Entity, hit["point"].Vector, hit["normal"].Vector, hit["distance"].Number, hit["melts"].Bool);
-    }
 }
 
 /// <summary>The ground of a Terrain, which can be dug while the game runs. Kinds of ground are "auto", "grass", "sand", "rock", "earth" and "bare".</summary>

@@ -1,4 +1,5 @@
-"""Writes the scene, the prefab and the materials of games/meltdown.
+"""Writes the scene, the prefab and the materials of games/meltdown, and brings its
+gun, which is the Melt Gun of the asset library: `games/tools/library/melt_gun.py`.
 
     python games/tools/meltdown/build.py
 
@@ -8,7 +9,12 @@ The ground, terrain/quarry.terrain, is written by a test of the demo:
 """
 import json
 import math
+import shutil
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "library"))
+import melt_gun
 
 GAME = Path(__file__).parents[2] / "meltdown"
 GLASS = "(0.02, 0.03, 0.05, 0.55)"
@@ -137,8 +143,9 @@ def main():
               CharacterController="()", Scripts=script("walk"))
     camera = scene.add("Camera", at=(0, 1.8, 11.5), Camera="()",
                        AudioListener="(ignore_z: false, pan_strength: 0.8)", Scripts=script("first_person"))
-    scene.add("Weapon", camera, at=(0.2, -0.17, -0.42),
-              MeshRenderer='(mesh: "heat beam", material: "heat beam")', MeltWeapon="()", Scripts=script("weapon"))
+    weapon = scene.add("Weapon", camera, at=(0.2, -0.17, -0.42),
+                       Scripts=f'[(file: "scripts/weapon.lua"), (file: "{melt_gun.HOME}/fire.lua")]')
+    scene.add("Gun", weapon, MeshRenderer=melt_gun.GUN)
     # The player's own arms, which hold on to it.
     scene.add("Arms", camera, at=(0.1, -1.09, -0.2), scale=0.8,
               Figure="(arms_only: true, shirt: (0.16, 0.18, 0.21))",
@@ -202,6 +209,18 @@ def materials():
         (GAME / f"materials/{name}.material.ron").write_text(text, encoding="utf-8", newline="\n")
 
 
+def gun():
+    home = GAME / melt_gun.HOME
+    shutil.rmtree(home, ignore_errors=True)
+    home.mkdir(parents=True)
+    for name, content in melt_gun.firing().items():
+        if isinstance(content, Path):
+            shutil.copyfile(content, home / name)
+        else:
+            (home / name).write_text(content, encoding="utf-8", newline="\n")
+
+
 crystal()
 materials()
+gun()
 main()

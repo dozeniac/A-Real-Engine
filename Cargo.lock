@@ -3394,6 +3394,7 @@ dependencies = [
  "real_animation",
  "real_audio",
  "real_engine",
+ "real_melt",
  "real_nav",
  "real_particles",
  "real_paths",

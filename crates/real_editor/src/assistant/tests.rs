@@ -1545,11 +1545,6 @@ fn figures_find_their_way() {
 #[test]
 fn things_are_made_to_melt() {
     let (_folder, mut hands) = empty_project("melting");
-    let made = hands.ok(
-        "melt_weapon",
-        json!({ "kind": "laser", "aim": "mouse", "color": [0, 1, 0] }),
-    );
-    assert!(made.contains("melt_make"), "{made}");
     hands.ok(
         "objects_create",
         json!({ "objects": [{ "name": "Wall", "kind": "Cube" }, { "name": "Pillar", "kind": "Cylinder" },
@@ -1564,8 +1559,6 @@ fn things_are_made_to_melt() {
     );
     // Only what was not solid yet.
     assert_eq!(made.matches("MeshCollider").count(), 1, "{made}");
-    let gun = hands.ok("object_get", json!({ "object": "Cutting laser" }));
-    assert!(gun.contains("Mouse") && gun.contains("Some("), "{gun}");
     let wall = hands.ok("object_get", json!({ "object": "Wall" }));
     assert!(wall.contains("0.5") && wall.contains("Meltable"), "{wall}");
 }

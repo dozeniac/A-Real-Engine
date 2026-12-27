@@ -1,73 +1,34 @@
-//! Things that melt and the weapons for it: in scene files, solid, and for
-//! scripts.
+//! Things that melt: in scene files, solid, and for scripts. The Melt Gun of the
+//! asset library is made of scripts that use this.
 
-pub(crate) mod effects;
-mod gun;
-mod sounds;
-mod weapon;
+mod pieces;
 
 use std::sync::Arc;
 
-use real_audio::Sound;
 use real_engine::prelude::*;
 use real_melt::{Carved, Heat, MeltPart, Meltable, Shape};
 use real_physics::{BodyKind, Collider, PhysicsSet, RigidBody};
 use real_scene::{Hint, Registry};
-use real_script::{map, Args, Data, ScriptApi};
-
-use weapon::Working;
-pub use weapon::{Aim, MeltWeapon, MeltWeaponKind, Target};
+use real_script::{map, Args, ScriptApi};
 
 pub(crate) fn plugin(app: &mut App) {
     app.add_plugin(real_melt::plugin);
-    app.add_plugin(weapon::plugin);
+    app.add_plugin(pieces::plugin);
     register(&mut app.world.resource_mut());
     functions(&mut app.world.resource_mut());
     app.add_systems(Stage::FixedPost, make_solid.before(PhysicsSet::Step));
 }
 
-/// The four guns, with their materials and sounds.
-pub(crate) fn add_builtin_assets(world: &mut World) {
-    let image = world.resource_mut::<Assets<Image>>().add(gun::glow_image());
-    for kind in MeltWeaponKind::ALL {
-        let mesh = gun::gun(kind);
-        world
-            .resource_mut::<Assets<Mesh>>()
-            .add_named(kind.name(), mesh);
-        let mut material = Material::lit(Vec4::ONE);
-        material.params = Vec4::new(0.35, 0.42, 1.0, 0.0);
-        material.emissive = kind.color().truncate() * 1.7;
-        material.emissive_texture = Some(image);
-        world
-            .resource_mut::<Assets<Material>>()
-            .add_named(kind.name(), material);
-    }
-    let mut charge = Material::lit(srgb(0.25, 0.13, 0.06));
-    charge.emissive = Vec3::new(3.0, 1.1, 0.2);
-    world
-        .resource_mut::<Assets<Material>>()
-        .add_named("charge", charge);
-    for (name, sound) in sounds::all() {
-        world.resource_mut::<Assets<Sound>>().add_named(name, sound);
-    }
-}
-
 fn register(registry: &mut Registry) {
     registry
         .register::<Meltable>("Meltable")
-        .register::<MeltWeapon>("MeltWeapon")
         .hint("Meltable.detail", Hint::Range(16.0, 128.0))
         .hint("Meltable.hardness", Hint::Range(0.1, 10.0))
         .hint("Meltable.cooling", Hint::Range(0.1, 5.0))
         .hint("Meltable.spreading", Hint::Range(0.0, 3.0))
         .hint("Meltable.dripping", Hint::Range(0.0, 3.0))
         .hint("Meltable.inside", Hint::Color)
-        .hint("Meltable.glow", Hint::Range(0.0, 3.0))
-        .hint("MeltWeapon.power", Hint::Range(0.1, 5.0))
-        .hint("MeltWeapon.size", Hint::Range(0.2, 4.0))
-        .hint("MeltWeapon.range", Hint::Range(1.0, 200.0))
-        .hint("MeltWeapon.color", Hint::Color)
-        .hint("MeltWeapon.volume", Hint::Range(0.0, 1.0));
+        .hint("Meltable.glow", Hint::Range(0.0, 3.0));
 }
 
 /// What was solid before rock was gone, to be put back.
@@ -188,44 +149,28 @@ fn radius(args: Args, index: usize) -> Result<f32, String> {
     }
 }
 
-fn weapon_of(world: &World, args: Args) -> Result<Entity, String> {
-    let entity = args
-        .maybe_entity(0)?
-        .ok_or("the first value has to be a weapon")?;
-    match world.get::<MeltWeapon>(entity) {
-        Some(_) => Ok(entity),
-        None => Err("this object has no MeltWeapon".into()),
-    }
-}
+/// How many pieces a blast throws on a fast computer.
+const PIECES: f32 = 8.0;
 
-/// What is remembered about a weapon between frames.
-fn with_working<R>(world: &mut World, entity: Entity, work: impl FnOnce(&mut Working) -> R) -> R {
-    let mut weapon = world.entity_mut(entity);
-    if !weapon.contains::<Working>() {
-        weapon.insert(Working::default());
-    }
-    work(&mut weapon.get_mut::<Working>().expect("was just added"))
-}
-
-fn found(target: Target) -> Data {
-    map([
-        ("object", target.object.map_or(Data::Nil, Data::Entity)),
-        ("point", target.at.into()),
-        ("normal", target.normal.into()),
-        ("distance", target.distance.into()),
-        ("melts", target.melts.into()),
-    ])
+/// Cuts a crater at once, and leaves it glowing.
+fn blast(world: &mut World, at: Vec3, radius: f32, power: f32) -> bool {
+    let heat = Heat {
+        melt: 1.3 * power.max(0.0),
+        ..Heat::ball(at, radius, 3.0 * power.max(0.0))
+    };
+    real_melt::heat(world, &heat)
 }
 
 fn functions(api: &mut ScriptApi) {
     api.function(
         "melt.heat",
-        "place, radius, heat, [to]",
-        "Heats everything Meltable around a place, or along a line to a second place. Rock softens at 1.5 and nothing gets hotter than 3. For something that goes on, multiply the heat with the seconds that passed. Gives whether anything was there",
+        "place, radius, heat, [to], [share]",
+        "Heats everything Meltable around a place, or along a line to a second place, where `share` of the heat arrives, from 0 to 1. Rock softens at 1.5 and nothing gets hotter than 3. For something that goes on, multiply the heat with the seconds that passed. Gives whether anything was there",
         |world, args| {
             let from = args.vector(0)?;
             let heat = Heat {
                 to: args.maybe_vector(3)?.unwrap_or(from),
+                end: args.maybe_number(4)?.unwrap_or(1.0).clamp(0.0, 1.0),
                 ..Heat::ball(from, radius(args, 1)?, args.number(2)?)
             };
             Ok(real_melt::heat(world, &heat))
@@ -233,11 +178,18 @@ fn functions(api: &mut ScriptApi) {
     )
     .function(
         "melt.blast",
-        "place, radius, [power]",
-        "Cuts a glowing crater into everything Meltable around a place at once. Gives whether anything was there",
+        "place, radius, [power], [toss]",
+        "Cuts a glowing crater into everything Meltable around a place at once. With a direction in `toss`, such as `hit.normal * 6`, hot pieces fly off at that speed. Gives whether anything was there",
         |world, args| {
             let power = args.maybe_number(2)?.unwrap_or(1.0);
-            Ok(weapon::blast_rock(world, args.vector(0)?, radius(args, 1)?, power))
+            let (at, radius) = (args.vector(0)?, radius(args, 1)?);
+            let was_there = blast(world, at, radius, power);
+            if let Some(toss) = args.maybe_vector(3)?.filter(|_| was_there) {
+                let count = PIECES * crate::share(world);
+                let from = at + toss.normalize_or_zero() * radius * 0.45;
+                pieces::throw(world, from, toss, radius * 0.1, count);
+            }
+            Ok(was_there)
         },
     )
     .function(
@@ -288,53 +240,7 @@ fn functions(api: &mut ScriptApi) {
         |world, args| {
             let entity = args.maybe_entity(0)?;
             real_melt::restore(world, entity);
-            if entity.is_none() {
-                weapon::stop_shots(world);
-            }
             Ok(())
-        },
-    )
-    .function(
-        "melt.fire",
-        "weapon",
-        "Lets an object with a MeltWeapon shoot once",
-        |world, args| {
-            let entity = weapon_of(world, args)?;
-            with_working(world, entity, |working| working.shots = (working.shots + 1).min(4));
-            Ok(())
-        },
-    )
-    .function(
-        "melt.hold",
-        "weapon, on",
-        "Holds the trigger of an object with a MeltWeapon, or lets it go. The same as its setting `firing`",
-        |world, args| {
-            let entity = weapon_of(world, args)?;
-            let on = args.flag(1)?;
-            if let Some(mut weapon) = world.get_mut::<MeltWeapon>(entity) {
-                weapon.firing = on;
-            }
-            Ok(())
-        },
-    )
-    .function(
-        "melt.aim",
-        "weapon, [place]",
-        "Lets a weapon shoot at a place, for enemies and machines. Without a place it aims by its own setting again",
-        |world, args| {
-            let entity = weapon_of(world, args)?;
-            let place = args.maybe_vector(1)?;
-            with_working(world, entity, |working| working.aim_at = place);
-            Ok(())
-        },
-    )
-    .function(
-        "melt.target",
-        "weapon",
-        "What a weapon that fires hits right now, or nil: a table with `object`, `point`, `normal`, `distance` and `melts`, which is true for something Meltable",
-        |world, args| {
-            let entity = weapon_of(world, args)?;
-            Ok(with_working(world, entity, |working| working.target).map(found))
         },
     );
 }
@@ -343,6 +249,7 @@ fn functions(api: &mut ScriptApi) {
 mod tests {
     use super::*;
     use real_scene::Scene;
+    use real_script::Data;
 
     fn game(scene: &str) -> App {
         let mut app = App::new();
@@ -450,124 +357,79 @@ mod tests {
         assert_eq!(count(&mut app), 1);
     }
 
-    #[test]
-    fn every_weapon_melts_rock() {
-        for kind in ["HeatBeam", "Laser", "Plasma", "Thermite"] {
-            let mut app = game(&format!(
-                r#"(version: 1, entities: [
-                    (name: Some("Camera"), components: {{"Camera": ()}}),
-                    (name: Some("Gun"), parent: Some(0), components: {{
-                        "Transform": (translation: (0.2, -0.2, -0.5)),
-                        "MeltWeapon": (kind: {kind}),
-                    }}),
-                    (name: Some("Rock"), components: {{
-                        "Transform": (translation: (0.0, 0.0, -6.0)),
-                        "MeshRenderer": (mesh: "sphere"), "Collider": (shape: Sphere(radius: 0.5)),
-                        "Meltable": (detail: 40),
-                    }}),
-                ])"#
-            ));
-            let (gun, rock) = (named(&mut app, "Gun"), named(&mut app, "Rock"));
-            wait(&mut app, 0.5);
-            assert_eq!(call(&mut app, "melt.gone", &[rock.into()]), 0.0.into());
-            call(&mut app, "melt.hold", &[gun.into(), true.into()]);
-            wait(&mut app, 2.5);
-            let target = call(&mut app, "melt.target", &[gun.into()]);
-            call(&mut app, "melt.hold", &[gun.into(), false.into()]);
-            wait(&mut app, 2.0);
-            let Data::Number(gone) = call(&mut app, "melt.gone", &[rock.into()]) else {
-                panic!("no number");
-            };
-            println!("{kind}: {:.0} % gone, then {target:?}", gone * 100.0);
-            assert!(gone > 0.004, "{kind} {gone}");
-
-            // Whole again, and no shot that still burns changes that.
-            call(&mut app, "melt.fire", &[gun.into()]);
-            wait(&mut app, 0.7);
-            call(&mut app, "melt.reset", &[]);
-            wait(&mut app, 2.0);
-            let gone = call(&mut app, "melt.gone", &[rock.into()]);
-            assert_eq!(gone, 0.0.into(), "{kind}");
-
-            // Nothing is left of it once the weapon is gone.
-            app.world.despawn(gun);
-            wait(&mut app, 14.0);
-            assert!(app
-                .world
-                .query::<&PointLight>()
-                .iter(&app.world)
-                .next()
-                .is_none());
-        }
-    }
-
-    /// The same script in all languages: shoots, looks what it hits, and stops.
+    /// The same script in all languages: cuts, looks what is left, and mends it.
     #[test]
     #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
-    fn scripts_shoot_in_every_language() {
+    fn scripts_melt_in_every_language() {
         use real_script::{Script, ScriptFiles, Scripts};
         let lua = r#"
-            local Gunner = {}
-            function Gunner:start()
-                self.rock = find("Rock")
-                melt.hold(self.entity, true)
-            end
-            function Gunner:update(dt)
-                local hit = melt.target(self.entity)
-                if hit and hit.melts and hit.object == self.rock and melt.gone(self.rock) > 0.004 then
-                    melt.hold(self.entity, false)
-                    assert(melt.is_hot(self.rock) and melt.temperature(hit.point) > 0)
-                    melt.reset(self.rock)
-                    self.entity.name = "done " .. melt.gone(self.rock)
+            local Torch = {}
+            function Torch:update(dt)
+                local rock, hit = find("Rock"), melt.ray(vec(), vec(0, 0, -1), 20)
+                if self.done or not hit or hit.object ~= rock then return end
+                melt.heat(hit.point, 0.3, 9 * dt, hit.point - hit.normal, 0.5)
+                if not self.cut then
+                    self.cut = melt.blast(hit.point, 0.4, 1, hit.normal * 6)
+                elseif melt.gone(rock) > 0.004 then
+                    assert(melt.is_hot(rock) and melt.temperature(hit.point) > 0)
+                    melt.reset(rock)
+                    self.entity.name = "done " .. melt.gone(rock)
+                    self.done = true
                 end
             end
-            return Gunner
+            return Torch
         "#;
         let ts = r#"
-            export default class Gunner extends Script {
-                rock: Entity | null = null;
-                start(): void {
-                    this.rock = find("Rock");
-                    melt.hold(this.entity, true);
-                }
+            export default class Torch extends Script {
+                cut = false;
+                done = false;
                 update(dt: number): void {
-                    const hit = melt.target(this.entity);
-                    if (!hit || !hit.melts || hit.object !== this.rock || melt.gone(this.rock) <= 0.004) return;
-                    melt.hold(this.entity, false);
-                    if (!melt.isHot(this.rock) || melt.temperature(hit.point) <= 0) throw new Error("cold");
-                    melt.reset(this.rock);
-                    this.entity.name = "done " + melt.gone(this.rock);
+                    const rock = find("Rock")!, hit = melt.ray(vec(), vec(0, 0, -1), 20);
+                    if (this.done || !hit || hit.object !== rock) return;
+                    melt.heat(hit.point, 0.3, 9 * dt, hit.point.minus(hit.normal), 0.5);
+                    if (!this.cut) {
+                        this.cut = melt.blast(hit.point, 0.4, 1, hit.normal.times(6));
+                    } else if (melt.gone(rock) > 0.004) {
+                        if (!melt.isHot(rock) || melt.temperature(hit.point) <= 0) throw new Error("cold");
+                        melt.reset(rock);
+                        this.entity.name = "done " + melt.gone(rock);
+                        this.done = true;
+                    }
                 }
             }
         "#;
         let cs = r#"
-            public class Gunner : Script
+            public class Torch : Script
             {
-                Entity rock;
-                public override void Start()
-                {
-                    rock = Find("Rock");
-                    Melt.Hold(Entity, true);
-                }
+                bool cut, done;
                 public override void Update(float dt)
                 {
-                    var hit = Melt.Target(Entity);
-                    if (hit == null || !hit.Melts || hit.Object != rock || Melt.Gone(rock) <= 0.004f) return;
-                    Melt.Hold(Entity, false);
-                    if (!Melt.IsHot(rock) || Melt.Temperature(hit.Point) <= 0) throw new Exception("cold");
-                    Melt.Reset(rock);
-                    Entity.Name = "done " + Melt.Gone(rock);
+                    var rock = Find("Rock");
+                    var hit = Melt.Ray(new Vector(), new Vector(0, 0, -1), 20);
+                    if (done || hit == null || hit.Object != rock) return;
+                    Melt.Heat(hit.Point, 0.3f, 9 * dt, hit.Point - hit.Normal, 0.5f);
+                    if (!cut)
+                    {
+                        cut = Melt.Blast(hit.Point, 0.4f, 1, hit.Normal * 6);
+                    }
+                    else if (Melt.Gone(rock) > 0.004f)
+                    {
+                        if (!Melt.IsHot(rock) || Melt.Temperature(hit.Point) <= 0) throw new Exception("cold");
+                        Melt.Reset(rock);
+                        Entity.Name = "done " + Melt.Gone(rock);
+                        done = true;
+                    }
                 }
             }
         "#;
-        for (file, text) in [("gunner.lua", lua), ("gunner.ts", ts), ("gunner.cs", cs)] {
+        for (file, text) in [("torch.lua", lua), ("torch.ts", ts), ("torch.cs", cs)] {
             if file.ends_with(".cs") && !real_script::dotnet::can_compile() {
                 eprintln!("C# skipped, because there is no .NET SDK");
                 continue;
             }
             let mut app = game(
                 r#"(version: 1, entities: [
-                    (name: Some("Gun"), components: {"MeltWeapon": (aim: Forward)}),
+                    (name: Some("Torch")),
                     (name: Some("Rock"), components: {
                         "Transform": (translation: (0.0, 0.0, -6.0)),
                         "MeshRenderer": (mesh: "sphere"), "Collider": (shape: Sphere(radius: 0.5)),
@@ -575,15 +437,18 @@ mod tests {
                     }),
                 ])"#,
             );
-            let gun = named(&mut app, "Gun");
+            let torch = named(&mut app, "Torch");
             wait(&mut app, 0.5);
             app.world.resource_mut::<ScriptFiles>().set(file, text);
             let scripts = Scripts(vec![Script::new(file)]);
-            app.world.entity_mut(gun).insert(scripts);
-            wait(&mut app, 5.0);
+            app.world.entity_mut(torch).insert(scripts);
+            wait(&mut app, 3.0);
             // Lua writes 0.0.
-            let name = app.world.get::<Name>(gun).unwrap().as_str();
+            let name = app.world.get::<Name>(torch).unwrap().as_str();
             assert!(["done 0", "done 0.0"].contains(&name), "{file}: {name}");
+            // The blast threw hot pieces, which fall.
+            let mut bodies = app.world.query::<&RigidBody>();
+            assert!(bodies.iter(&app.world).count() > 0, "{file}");
         }
     }
 }

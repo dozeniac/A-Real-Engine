@@ -27,7 +27,7 @@ pub(crate) const WAITING_TAKES: f32 = 3.0;
 /// Components that a picture of an object leaves out, besides all of the
 /// interface: they light it differently, are not there to be seen, or only do
 /// something while a game runs.
-const LEFT_OUT: [&str; 34] = [
+const LEFT_OUT: [&str; 33] = [
     "AnimationStates",
     "AudioListener",
     "AudioSource",
@@ -43,7 +43,6 @@ const LEFT_OUT: [&str; 34] = [
     "Footsteps",
     "Light2d",
     "Limbs",
-    "MeltWeapon",
     "MeshCollider",
     "Mount",
     "NavAgent",

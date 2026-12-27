@@ -1,16 +1,18 @@
 local Controls = require("controls")
 
--- One weapon in the hand that turns into any of the four.
+-- One weapon in the hand that turns into any of the four. `fire.lua` of the Melt Gun,
+-- from the asset library, does the rest.
 local Weapon = { number = 1 }
 
 local KINDS = {
-	{ kind = "HeatBeam", look = "heat beam", name = "Heat beam" },
-	{ kind = "Laser", look = "cutting laser", name = "Cutting laser" },
-	{ kind = "Plasma", look = "plasma cannon", name = "Plasma cannon" },
-	{ kind = "Thermite", look = "thermite launcher", name = "Thermite launcher" },
+	{ kind = "heat beam", name = "Heat beam" },
+	{ kind = "laser", name = "Cutting laser" },
+	{ kind = "plasma", name = "Plasma cannon" },
+	{ kind = "thermite", name = "Thermite launcher" },
 }
 
 function Weapon:start()
+	self.trigger = self.entity:script("fire")
 	self.rest = self.entity.position
 	self.raise, self.step = 0, 0
 end
@@ -21,9 +23,7 @@ function Weapon:choose(number)
 		return
 	end
 	self.number = number
-	local chosen = KINDS[number]
-	self.entity:set("MeltWeapon", { kind = chosen.kind })
-	self.entity:set("MeshRenderer", { mesh = chosen.look, material = chosen.look })
+	self.trigger:choose(KINDS[number].kind)
 	self.raise = 1
 	audio.play("click", { volume = 0.4, pitch = 0.8 })
 end
@@ -37,7 +37,7 @@ function Weapon:update(dt)
 	if number or further ~= 0 then
 		self:choose(number or self.number + further)
 	end
-	melt.hold(self.entity, Controls.held.Fire == true)
+	self.trigger:hold(Controls.held.Fire == true)
 
 	-- Comes up from below after a change, and swings with every step.
 	self.raise = math.max(0, self.raise - dt * 5)

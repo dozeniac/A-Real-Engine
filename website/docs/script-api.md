@@ -43,16 +43,12 @@ for how to write scripts. Arguments in brackets can be left out.
 - `loading.start(name)`: Loads a scene, a prefab, a model or an image before all others, because the game needs it soon
 - `material.get(material, name)`: A value of a material's shader file
 - `material.set(material, name, [value])`: Changes a value of a material's shader file for everything that has the material, until the game ends: `material.set("glass", "tint", "#c2410c")`. Without a value it is as the shader file says
-- `melt.aim(weapon, [place])`: Lets a weapon shoot at a place, for enemies and machines. Without a place it aims by its own setting again
-- `melt.blast(place, radius, [power])`: Cuts a glowing crater into everything Meltable around a place at once. Gives whether anything was there
-- `melt.fire(weapon)`: Lets an object with a MeltWeapon shoot once
+- `melt.blast(place, radius, [power], [toss])`: Cuts a glowing crater into everything Meltable around a place at once. With a direction in `toss`, such as `hit.normal * 6`, hot pieces fly off at that speed. Gives whether anything was there
 - `melt.gone(object)`: How much of a Meltable object is gone, from 0 to 1
-- `melt.heat(place, radius, heat, [to])`: Heats everything Meltable around a place, or along a line to a second place. Rock softens at 1.5 and nothing gets hotter than 3. For something that goes on, multiply the heat with the seconds that passed. Gives whether anything was there
-- `melt.hold(weapon, on)`: Holds the trigger of an object with a MeltWeapon, or lets it go. The same as its setting `firing`
+- `melt.heat(place, radius, heat, [to], [share])`: Heats everything Meltable around a place, or along a line to a second place, where `share` of the heat arrives, from 0 to 1. Rock softens at 1.5 and nothing gets hotter than 3. For something that goes on, multiply the heat with the seconds that passed. Gives whether anything was there
 - `melt.is_hot([object])`: Whether an object still glows somewhere, or anything at all
 - `melt.ray(origin, direction, [distance])`: The first Meltable thing in a direction, seen through its holes, or nil: a table with `object`, `point`, `normal` and `distance`
 - `melt.reset([object])`: Makes an object whole and cold again, or everything
-- `melt.target(weapon)`: What a weapon that fires hits right now, or nil: a table with `object`, `point`, `normal`, `distance` and `melts`, which is true for something Meltable
 - `melt.temperature(place)`: How hot a Meltable thing is at a place: 0 is cold, rock softens at 1.5, 3 is white hot
 - `nav.nearest(place, [distance], [options])`: The closest place where a figure can stand, at most `distance` (5) meters away, or nil. The options are those of nav.path
 - `nav.path(from, to, [options])`: The way from one place to another around everything solid, or nil if there is no ground close to one of them: a table with `points`, the corners from start to end, `length` in meters, and `complete`, which is false when the way ends as close as one gets. Options say for whom: `agent`, an object with a NavAgent, or `radius`, `height` and `step`. Without them, it is for the first NavAgent of the scene
@@ -249,16 +245,12 @@ loading.progress(name?: string): number
 loading.start(name: string): void
 material.get(material: string, name: string): number | Vector | number[] | null
 material.set(material: string, name: string, value?: number | Vector | number[] | string | null): void
-melt.aim(weapon: Entity, place?: Vector | null): void
-melt.blast(place: Vector, radius: number, power?: number): boolean
-melt.fire(weapon: Entity): void
+melt.blast(place: Vector, radius: number, power?: number | null, toss?: Vector | null): boolean
 melt.gone(object: Entity): number
-melt.heat(place: Vector, radius: number, heat: number, to?: Vector | null): boolean
-melt.hold(weapon: Entity, on: boolean): void
+melt.heat(place: Vector, radius: number, heat: number, to?: Vector | null, share?: number): boolean
 melt.isHot(object?: Entity | null): boolean
 melt.ray(origin: Vector, direction: Vector, distance?: number | null): { object: Entity; point: Vector; normal: Vector; distance: number } | null
 melt.reset(object?: Entity | null): void
-melt.target(weapon: Entity): { object: Entity | null; point: Vector; normal: Vector; distance: number; melts: boolean } | null
 melt.temperature(place: Vector): number
 nav.nearest(place: Vector, distance?: number | null, options?: { agent?: Entity; radius?: number; height?: number; step?: number }): Vector | null
 nav.path(from: Vector, to: Vector, options?: { agent?: Entity; radius?: number; height?: number; step?: number }): { points: Vector[]; length: number; complete: boolean } | null

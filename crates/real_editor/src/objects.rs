@@ -61,14 +61,11 @@ pub const PATH_TILES: &str = "Path tiles";
 /// The group of ground that can be dug. `ground.rs` makes what is in it.
 pub const GROUND: &str = "Ground";
 
-/// The group of rock that melts and the weapons for it.
+/// The group of rock that melts.
 pub const MELTING: &str = "Melting";
 
 /// The group of figures that find their way, and what leads them.
 pub const WALKING: &str = "Walking";
-
-/// Where a weapon is, seen from the camera that holds it.
-const IN_HAND: (&str, &str) = ("Transform", "(translation: (0.2, -0.17, -0.42))");
 
 pub const TEMPLATES: &[Template] = &[
     template("", "Empty", &[]),
@@ -134,42 +131,6 @@ pub const TEMPLATES: &[Template] = &[
             ("MeshCollider", "()"),
             ("Meltable", "()"),
             ("Transform", "(scale: (2.0, 2.0, 2.0))"),
-        ],
-    ),
-    template(
-        MELTING,
-        "Heat beam",
-        &[
-            ("MeltWeapon", "(kind: HeatBeam)"),
-            ("MeshRenderer", r#"(mesh: "heat beam", material: "heat beam")"#),
-            IN_HAND,
-        ],
-    ),
-    template(
-        MELTING,
-        "Cutting laser",
-        &[
-            ("MeltWeapon", "(kind: Laser)"),
-            ("MeshRenderer", r#"(mesh: "cutting laser", material: "cutting laser")"#),
-            IN_HAND,
-        ],
-    ),
-    template(
-        MELTING,
-        "Plasma cannon",
-        &[
-            ("MeltWeapon", "(kind: Plasma)"),
-            ("MeshRenderer", r#"(mesh: "plasma cannon", material: "plasma cannon")"#),
-            IN_HAND,
-        ],
-    ),
-    template(
-        MELTING,
-        "Thermite launcher",
-        &[
-            ("MeltWeapon", "(kind: Thermite)"),
-            ("MeshRenderer", r#"(mesh: "thermite launcher", material: "thermite launcher")"#),
-            IN_HAND,
         ],
     ),
     template(THINGS, "Crate", &[("Prop", "(kind: Crate)")]),

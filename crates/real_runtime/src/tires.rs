@@ -485,7 +485,7 @@ fn tread() -> Image {
 
 /// From rubber that gets hot.
 fn smoke(world: &mut World, point: Vec3, strength: f32, way: Vec3, flat: bool) {
-    let strength = strength * crate::melt::effects::share(world).max(0.5);
+    let strength = strength * crate::share(world).max(0.5);
     let count = (strength * 9.0).round() as u32;
     if count == 0 {
         return;

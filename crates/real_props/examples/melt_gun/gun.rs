@@ -1,12 +1,32 @@
-//! The shapes of the four ready-made weapons. All look along the negative Z
-//! axis, and one is as long as a forearm.
+//! The shapes of the four guns. All look along the negative Z axis, and one is
+//! as long as a forearm. What shines has its place in the right half of the
+//! texture, which `gun.wgsl` of the entry reads.
 
 use std::f32::consts::TAU;
 
 use real_engine::prelude::*;
 use real_engine::render::Vertex;
 
-use super::weapon::MeltWeaponKind;
+#[derive(Debug, Clone, Copy)]
+pub enum Kind {
+    HeatBeam,
+    Laser,
+    Plasma,
+    Thermite,
+}
+
+impl Kind {
+    pub const ALL: [Self; 4] = [Self::HeatBeam, Self::Laser, Self::Plasma, Self::Thermite];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::HeatBeam => "heat_beam",
+            Self::Laser => "laser",
+            Self::Plasma => "plasma",
+            Self::Thermite => "thermite",
+        }
+    }
+}
 
 const BODY: Vec3 = Vec3::new(0.17, 0.18, 0.20);
 const DARK: Vec3 = Vec3::new(0.035, 0.037, 0.043);
@@ -19,16 +39,6 @@ enum Skin {
     Plain(Vec3),
     /// Shines in the color of the weapon.
     Glow,
-}
-
-/// The image that says where a weapon shines: left dark, right bright.
-pub(super) fn glow_image() -> Image {
-    Image {
-        width: 2,
-        height: 1,
-        rgba: vec![0, 0, 0, 255, 255, 255, 255, 255],
-        nearest: true,
-    }
 }
 
 struct Shape(Mesh);
@@ -141,7 +151,7 @@ impl Shape {
     }
 }
 
-pub(super) fn gun(kind: MeltWeaponKind) -> Mesh {
+pub fn gun(kind: Kind) -> Mesh {
     use Skin::{Glow, Plain};
     let mut gun = Shape(Mesh::default());
     let at = Vec3::new;
@@ -197,7 +207,7 @@ pub(super) fn gun(kind: MeltWeaponKind) -> Mesh {
 
     let barrel = at(0.0, 0.0075, 0.0);
     match kind {
-        MeltWeaponKind::HeatBeam => {
+        Kind::HeatBeam => {
             gun.block(at(0.0, 0.0025, 0.066), Vec3::splat(0.078), 0.012, 0.0, dark);
             for side in [-1.0, 1.0] {
                 let place = at(side * 0.0395, 0.0025, 0.066);
@@ -214,7 +224,7 @@ pub(super) fn gun(kind: MeltWeaponKind) -> Mesh {
             gun.round(barrel, &mouth, false, dark);
             gun.round(barrel, &[(0.165, 0.012), (0.166, 0.0)], false, Glow);
         }
-        MeltWeaponKind::Laser => {
+        Kind::Laser => {
             gun.block(at(0.0, 0.0, 0.056), at(0.05, 0.056, 0.06), 0.008, 0.0, dark);
             let pipe = [(0.09, 0.0), (0.09, 0.0075), (0.25, 0.0075), (0.25, 0.005)];
             gun.round(barrel, &pipe, false, steel);
@@ -248,7 +258,7 @@ pub(super) fn gun(kind: MeltWeaponKind) -> Mesh {
                 dark,
             );
         }
-        MeltWeaponKind::Plasma => {
+        Kind::Plasma => {
             gun.block(at(0.0, 0.0, 0.07), at(0.07, 0.074, 0.05), 0.012, 0.0, dark);
             let pipe = [(0.09, 0.0), (0.09, 0.022), (0.186, 0.022)];
             gun.round(barrel, &pipe, false, dark);
@@ -272,7 +282,7 @@ pub(super) fn gun(kind: MeltWeaponKind) -> Mesh {
             gun.round(barrel, &mouth, false, steel);
             gun.round(barrel, &[(0.189, 0.018), (0.19, 0.0)], false, Glow);
         }
-        MeltWeaponKind::Thermite => {
+        Kind::Thermite => {
             // The drum with the next charges.
             let drum = at(0.0, -0.036, -0.066);
             let wide = [
@@ -312,24 +322,37 @@ pub(super) fn gun(kind: MeltWeaponKind) -> Mesh {
     gun.0
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn guns_look_outward_and_end_at_their_muzzle() {
-        for kind in MeltWeaponKind::ALL {
-            let mesh = gun(kind);
-            let front = mesh.vertices.iter().map(|vertex| -vertex.position[2]);
-            let front = front.fold(0.0, f32::max);
-            assert!((front + kind.muzzle().z).abs() < 0.012, "{kind:?} {front}");
-            for three in mesh.indices.as_chunks::<3>().0 {
-                let corners = three.map(|index| mesh.vertices[index as usize]);
-                let [a, b, c] = corners.map(|corner| Vec3::from(corner.position));
-                let way = (b - a).cross(c - a);
-                let normals: Vec3 = corners.iter().map(|v| Vec3::from(v.normal)).sum();
-                assert!(way.dot(normals) >= -1e-9, "{kind:?} {a} {b} {c}");
+/// A flat band for the beam, one meter long. `beam.wgsl` puts its corners where
+/// they belong: the texture says how far along and across they are.
+pub fn beam() -> Mesh {
+    const STEPS: u32 = 16;
+    /// Across: how far from the middle, and how much of it is there.
+    const ACROSS: [(f32, f32); 5] = [
+        (-0.5, 0.0),
+        (-0.22, 0.6),
+        (0.0, 1.0),
+        (0.22, 0.6),
+        (0.5, 0.0),
+    ];
+    let mut mesh = Mesh::default();
+    for step in 0..STEPS {
+        let along = step as f32 / (STEPS - 1) as f32;
+        let first = mesh.vertices.len() as u32;
+        for (place, share) in ACROSS {
+            // Not quite flat, so that the box around it has some height.
+            let at = Vec3::new(place, place.abs() - 0.25, along - 0.5);
+            let mut vertex = Vertex::new(at, Vec3::Y, Vec2::new(place + 0.5, along));
+            vertex.color = [255, 255, 255, (share * 255.0) as u8];
+            mesh.vertices.push(vertex);
+        }
+        if step > 0 {
+            let across = ACROSS.len() as u32;
+            for corner in first..first + across - 1 {
+                let before = corner - across;
+                mesh.indices
+                    .extend([before, before + 1, corner + 1, before, corner + 1, corner]);
             }
         }
     }
+    mesh
 }

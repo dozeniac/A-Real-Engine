@@ -32,6 +32,8 @@ end
 
 function Interface:again()
 	Game.start_again()
+	-- Or what still burns would melt the new rock.
+	find("Weapon"):script("fire"):clear()
 	local player = find("Player")
 	player:teleport(player:script("walk").home)
 end

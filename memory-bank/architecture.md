@@ -48,8 +48,10 @@ only made at the first hit, and works on blocks that are hot. Until rock is gone
 object keeps its mesh and gets heat per corner (`Mesh::heat`). Then its mesh is
 swapped for blocks (`shape.rs`, surface nets) on `Generated` objects below it, with the
 surface `Melt` (`render/shaders/surfaces/melt.wgsl`). Handing meshes over (`cells.rs`) is shared with
-the ground made of volume. `real_runtime/src/melt` has what needs several crates: the
-four weapons and their effects, colliders from the blocks, and `melt.*` for scripts.
+the ground made of volume. `real_runtime/src/melt` has what needs several crates: hot
+pieces that fall, colliders from the blocks, and `melt.*` for scripts. The gun that melts is not part of the engine: it is
+an entry of the asset library made of Lua, a shader, models and sounds, written by `games/tools/library/melt_gun.py`
+(models and sounds by `cargo run -p real_props --example melt_gun`). Meltdown has the same files.
 
 Hub: `real_editor/src/hub` is shown while no project is open. It only decides
 what to open or make; `Editor` does it. Its colors and widgets are in

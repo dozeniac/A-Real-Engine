@@ -330,25 +330,29 @@ player.
 
 ## Rock that melts
 
-`melt_make` lets objects melt, `melt_weapon` puts one of four weapons for it
-into the hand of the camera: heat beam, cutting laser, plasma cannon and
-thermite launcher.
+`melt_make` lets objects melt. The gun for it is in the library: `library_add` with
+the entry `melt-gun` adds a stand with it, for a game with a `Player`. It shoots
+as heat beam, laser, plasma and thermite, in every view, also with fingers.
 
 - For single things: boulders, walls, pillars, doors, closed models. Ground
-  that is dug is `terrain_make`, and the weapons do not change it.
+  that is dug is `terrain_make`, and the gun does not change it.
 - Large things need more `detail`: a cell should be about 5 cm. Better split
   a wall of 20 meters into some pieces.
 - It costs nothing until something is hot, and rests again when it is cold.
 - Things fall into the holes and walk through them. Dynamic bodies are the
   exception: they keep the shape that they had for collisions.
-- Without a weapon: `melt.heat(place, radius, heat)` every frame, with the
+- Without the gun: `melt.heat(place, radius, heat)` every frame, with the
   heat times `dt`, or `melt.blast(place, radius)` once.
+  With `melt.blast(hit.point, radius, 1, hit.normal * 6)` hot pieces fly off.
 - `melt.gone(object)` says how much is gone, for doors that open or goals.
   `melt.reset()` makes everything whole again. Saves do not keep holes.
-- Several weapons in one hand are one object that changes:
-  `weapon:set("MeltWeapon", { kind = "Laser" })` and
-  `weapon:set("MeshRenderer", { mesh = "cutting laser", material = "cutting laser" })`.
-- Fingers look around, so give them a button: `melt.hold(weapon, button.held)`.
+- Only the gun, for a turret, an enemy or a hand of your own: the prefab
+  `library/melt-gun/weapon.prefab.ron`. Its script `fire` has the settings `kind`, `aim`
+  (`"view"`, `"mouse"`, `"forward"`), `by_player`, `firing`, `power`, `size` and `range`. Other scripts call
+  `gun:script("fire")` and then `:choose("laser")`, `:hold(on)`, `:shoot()`, `:aim_at(place)` or `:clear()`,
+  and read `.target`.
+- Fingers look around, so give them a button: `gun:script("fire"):hold(button.held)`.
+  `gun.prefab.ron` brings such buttons along.
 
 ## The game's interface
 

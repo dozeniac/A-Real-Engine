@@ -293,6 +293,14 @@ pub fn unload(world: &mut World, id: SceneId) {
     }
 }
 
+/// Where something went that older versions of the engine had.
+fn moved(component: &str) -> Option<&'static str> {
+    match component {
+        "MeltWeapon" => Some(". The Melt Gun is in the library now: add it from there"),
+        _ => None,
+    }
+}
+
 /// Spawns `scene`. For a prefab, its first entity is merged into `root`.
 fn spawn_entities(
     world: &mut World,
@@ -356,7 +364,8 @@ fn spawn_entities(
         let mut unknown = BTreeMap::new();
         for (name, value) in &description.components {
             let Some(entry) = registry.entries.get(name) else {
-                log::warn!("scene contains an unknown component `{name}`");
+                let more = moved(name).unwrap_or_default();
+                log::warn!("scene contains an unknown component `{name}`{more}");
                 unknown.insert(name.clone(), value.clone());
                 continue;
             };

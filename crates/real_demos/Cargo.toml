@@ -26,6 +26,7 @@ image.workspace = true
 pollster.workspace = true
 
 [dev-dependencies]
+real_melt.workspace = true
 web-time.workspace = true
 real_nav.workspace = true
 real_terrain.workspace = true

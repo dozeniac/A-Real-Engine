@@ -33,7 +33,6 @@ pub use footsteps::{Footsteps, StepGround};
 pub use images::use_image_settings;
 pub use limbs::{LimbState, Limbs, Reach, Target};
 pub use material::MaterialFile;
-pub use melt::{Aim, MeltWeapon, MeltWeaponKind};
 pub use model::{add_model, full_name, low_poly_name, MeshCollider, MeshShape};
 pub use moves::{
     get_off, ride, ClimbState, Climbable, Climbing, Mount, Riding, SwimState, Swimming,
@@ -92,7 +91,16 @@ pub fn plugin(app: &mut App) {
         .add_plugin(pictures::plugin);
     components::register(&mut app.world.resource_mut());
     add_builtin_assets(&mut app.world);
-    melt::add_builtin_assets(&mut app.world);
+}
+
+/// How much of the particles a computer has to draw.
+pub(crate) fn share(world: &World) -> f32 {
+    match world.get_resource::<Quality>().map(|quality| quality.level) {
+        Some(QualityLevel::Lowest) => 0.35,
+        Some(QualityLevel::Low) => 0.5,
+        Some(QualityLevel::Medium) => 0.75,
+        _ => 1.0,
+    }
 }
 
 /// Everything that lets a [`real_vehicles::Car`] or an airplane drive among solid

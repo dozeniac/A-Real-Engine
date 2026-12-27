@@ -232,7 +232,12 @@ fn check(workspace: &Workspace, entry: &Entry, all: &[Entry]) -> Vec<String> {
                 let mut parts = used.splitn(3, '/').skip(1);
                 let (id, path) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""));
                 let of = all.iter().find(|other| other.id == id);
-                let there = of.is_some_and(|of| of.files.iter().any(|file| file.path == path));
+                // A part of a model, a script as `require` names it, or the folder,
+                // from which a script makes names.
+                let path = path.split('#').next().unwrap_or(path);
+                let is_it = |file: &Listed| file.path == path || file.path == format!("{path}.lua");
+                let there = path.is_empty() && of.is_some()
+                    || of.is_some_and(|of| of.files.iter().any(is_it));
                 if !is_id(id) || !own(id) || !there {
                     problems.push(format!("{} names {used}, which is not there", file.path));
                 }

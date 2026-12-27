@@ -1,6 +1,6 @@
 # A Real Engine
 
-> A free, open source game engine for 2D and 3D games. It has an editor for Windows, scripts in Lua, JavaScript, TypeScript or C# or made of nodes without code, and games that run on Windows and in browsers (WebGPU or WebGL2). It is written in Rust under the MIT license. An AI assistant can build and play games in the open editor through its MCP server.
+> A free, open source game engine for 2D and 3D games. It has an editor for Windows (and for Linux, built from source), scripts in Lua, JavaScript, TypeScript or C# or made of nodes without code, and games that run on Windows and in browsers (WebGPU or WebGL2). It is written in Rust under the MIT license. An AI assistant can build and play games in the open editor through its MCP server.
 
 ---
 
@@ -7442,13 +7442,37 @@ roads that are ready to use. It is small enough to read.
 
 ## What is missing?
 
-The engine is young. There are no apps for phones, and
-no way for characters to find a path around obstacles.
+The engine is young. There are no apps for phones, no games over the network, and
+no setup for Linux.
 
 ## What does the editor need?
 
-Windows 10 or 11 and a graphics card with DirectX 12 or Vulkan. C# scripts also
+Windows 10 or 11, or [Linux](#how-do-i-get-it-on-linux), and a graphics card with DirectX 12 or Vulkan. C# scripts also
 need the .NET SDK 10.
+
+## How do I get it on Linux?
+
+There is no setup for Linux yet: you build the engine from its source code. This is new and
+little tested, so tell us what does not work. Install [Rust](https://rustup.rs) and what
+the build needs:
+
+```
+# Debian and Ubuntu
+sudo apt install git build-essential pkg-config libasound2-dev libdbus-1-dev libudev-dev xdg-desktop-portal
+# Arch
+sudo pacman -S --needed git base-devel alsa-lib dbus systemd-libs xdg-desktop-portal
+```
+
+Then get the code and start the editor. The first build takes a while:
+
+```
+git clone https://github.com/sysoutch/A-Real-Engine
+cd A-Real-Engine
+cargo run --release -p real_editor
+```
+
+The editor on Linux [exports games](https://arealengine.com/docs/projects.md#exporting-on-linux) for Linux, Windows and
+browsers.
 
 ## What if the editor or a game does not start?
 

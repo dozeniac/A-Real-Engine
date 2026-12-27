@@ -15,7 +15,7 @@ Every guide is there twice: `https://arealengine.com/docs/<name>.html` is a page
 
 ## Getting ready
 
-1. The editor runs on Windows 10 and 11. The user downloads the setup at <https://arealengine.com/#start> and runs it. It is not signed yet, so Windows may ask. Let the user decide that.
+1. The editor runs on Windows 10 and 11. The user downloads the setup at <https://arealengine.com/#start> and runs it. It is not signed yet, so Windows may ask. Let the user decide that. On Linux, [it is built from source](https://arealengine.com/docs/questions.md).
 2. A project made in the hub has everything set up. For an older one, the user chooses **Assistant → Set up for this project** in the editor.
 3. Start in the project's folder. Its `.mcp.json` names the server `real-engine`, and `.claude/skills/real-engine/SKILL.md` teaches how to work in the editor. Read that file first: it belongs to the installed version.
 
@@ -36,5 +36,5 @@ Other programs that speak MCP over standard input and output can start the serve
 - Scripts can be written in Lua, JavaScript, TypeScript or C#, or made of nodes. All of them run in browsers too.
 - Trees, cars, ships, crates, doors, rocks and people are built in, and their settings are in the Inspector and in `object_change`. Look in `catalog` before you make or load a model.
 - Textures for ground, walls and floors, such as bricks, grass, snow or lava, come from `texture_set`, with normal and surface maps and a material. No image model is needed.
-- Games run on Windows and in browsers. Android, Linux, macOS and iOS do not work yet.
+- Games run on Windows and in browsers. On Linux, the engine is built from source, which is new and little tested. Android, macOS and iOS do not work yet.
 - The engine is under the [MIT license](https://arealengine.com/license.txt), also for games that are sold. The code is at <https://github.com/sysoutch/A-Real-Engine>.

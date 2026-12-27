@@ -1,6 +1,6 @@
 # A Real Engine
 
-> A free, open source game engine for 2D and 3D games. It has an editor for Windows, scripts in Lua, JavaScript, TypeScript or C# or made of nodes without code, and games that run on Windows and in browsers (WebGPU or WebGL2). It is written in Rust under the MIT license. An AI assistant can build and play games in the open editor through its MCP server.
+> A free, open source game engine for 2D and 3D games. It has an editor for Windows (and for Linux, built from source), scripts in Lua, JavaScript, TypeScript or C# or made of nodes without code, and games that run on Windows and in browsers (WebGPU or WebGL2). It is written in Rust under the MIT license. An AI assistant can build and play games in the open editor through its MCP server.
 
 - Website: https://arealengine.com/
 - Source code: https://github.com/sysoutch/A-Real-Engine
@@ -9,7 +9,7 @@
 - [For AI agents](https://arealengine.com/agents.md): how to work in the editor through its MCP server
 - [Changelog](https://arealengine.com/changelog.md): what is new in each version
 - [Library](https://arealengine.com/library/): free models, effects, materials, sounds and things that already work, for games. As data: https://assets.arealengine.com/index.json
-- The engine is young. Android, Linux, macOS and iOS are planned and do not work yet.
+- The engine is young. On Linux it is built from source, which is new and little tested. Android, macOS and iOS are planned and do not work yet.
 
 ## Guides
 

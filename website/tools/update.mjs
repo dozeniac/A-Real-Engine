@@ -572,6 +572,8 @@ function addToChangelog(version, day, notes) {
 const known = JSON.parse(read(site, "download", "latest.json")).version;
 const setup = `https://github.com/sysoutch/A-Real-Engine/releases/download/v${known}/a-real-engine-${known}-setup.exe`;
 const setupButton = `<a class="button" data-setup href="${setup}"><span class="icon windows" aria-hidden="true"></span>Download for Windows</a>`;
+/** There is no setup for Linux yet, so this one leads to how to build it. */
+const linuxButton = (docs) => `<a class="button second" href="${docs}questions.html#how-do-i-get-it-on-linux"><span class="icon linux" aria-hidden="true"></span>Build it on Linux</a>`;
 /** In the bar at the top of every page. */
 const setupLink = `<a class="get" data-setup href="${setup}" title="The newest version, for Windows"><span class="icon download" aria-hidden="true"></span>Download</a>`;
 
@@ -740,7 +742,7 @@ const online = [...playing.matchAll(/\n  (\w+): \{ name: /g)].map(([, id]) => id
   if (page !== read(front)) writeFileSync(front, page);
 }
 
-const summary = `A free, open source game engine for 2D and 3D games. It has an editor for Windows, scripts in Lua, JavaScript, TypeScript or C# or made of nodes without code, and games that run on Windows and in browsers (WebGPU or WebGL2). It is written in Rust under the MIT license. An AI assistant can build and play games in the open editor through its MCP server.`;
+const summary = `A free, open source game engine for 2D and 3D games. It has an editor for Windows (and for Linux, built from source), scripts in Lua, JavaScript, TypeScript or C# or made of nodes without code, and games that run on Windows and in browsers (WebGPU or WebGL2). It is written in Rust under the MIT license. An AI assistant can build and play games in the open editor through its MCP server.`;
 writeFileSync(join(site, "llms.md"), `# A Real Engine
 
 > ${summary}
@@ -752,7 +754,7 @@ writeFileSync(join(site, "llms.md"), `# A Real Engine
 - [For AI agents](${home}agents.md): how to work in the editor through its MCP server
 - [Changelog](${home}changelog.md): what is new in each version
 - [Library](${home}library/): free models, effects, materials, sounds and things that already work, for games. As data: https://assets.arealengine.com/index.json
-- The engine is young. Android, Linux, macOS and iOS are planned and do not work yet.
+- The engine is young. On Linux it is built from source, which is new and little tested. Android, macOS and iOS are planned and do not work yet.
 
 ## Guides
 
@@ -874,13 +876,15 @@ writeFileSync(
     .replace(/<!-- get -->[\s\S]*?<!-- end get -->/, `<!-- get -->${setupLink}<!-- end get -->`)
     .replace(/<!-- download first -->[\s\S]*?<!-- end download first -->/, `<!-- download first -->
       ${setupButton}
+      ${linuxButton("docs/")}
       <!-- end download first -->`)
-    .replace(/<!-- setup -->[\s\S]*?<!-- end setup -->/, `<!-- setup -->The newest version, for Windows 10 and 11. <a href="changelog/">What is new</a><!-- end setup -->`)
+    .replace(/<!-- setup -->[\s\S]*?<!-- end setup -->/, `<!-- setup -->The setup is for Windows 10 and 11. <a href="changelog/">What is new</a><!-- end setup -->`)
     .replace(/<!-- download -->[\s\S]*?<!-- end download -->/, `<!-- download -->
       <p class="actions">
         ${setupButton}
+        ${linuxButton("docs/")}
       </p>
-      <p class="note">The <a href="changelog/">newest version</a>, for Windows 10 and 11. Installs for you alone, without an administrator.</p>
+      <p class="note">The <a href="changelog/">newest version</a>, for Windows 10 and 11. Installs for you alone, without an administrator. On Linux, the engine is built from its source code, which is new and little tested.</p>
       <!-- end download -->`)
     .replace(/<!-- share -->[\s\S]*?<!-- end share -->/, (all) => {
       const page = read(first);

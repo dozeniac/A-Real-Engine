@@ -39,7 +39,8 @@ pub struct Land {
 impl Land {
     pub fn of(game: Game) -> &'static Self {
         match game {
-            Game::Empty => &games::empty::LAND,
+            // Around the room is only a lawn.
+            Game::Empty | Game::Room => &games::empty::LAND,
             Game::Platformer => &games::platformer::LAND,
             Game::Shooter => &games::shooter::LAND,
             Game::Kart => &games::kart::LAND,
@@ -82,8 +83,10 @@ impl Land {
         static MADE: [OnceLock<Vec<u8>>; Game::ALL.len()] =
             [const { OnceLock::new() }; Game::ALL.len()];
         let used = |file: &str| files.iter().any(|(_, text)| text.contains(file));
-        let lands = Game::ALL.into_iter().map(Self::of).zip(&MADE);
+        let lands = Game::ALL.into_iter().zip(&MADE);
         lands
+            .filter(|(game, _)| *game != Game::Room)
+            .map(|(game, made)| (Self::of(game), made))
             .filter(|(land, _)| used(land.file))
             .map(|(land, made)| (land.file, made.get_or_init(|| land.make()).as_slice()))
             .collect()

@@ -238,7 +238,12 @@ fn choices(hub: &mut Hub, ui: &mut Ui) {
             let (icon, label, about) = (icons::of_game(game), game.label(), game.about());
             let tint = icons::color_of_game(game);
             // How it looks with the choices it starts with.
-            let mut usual = Recipe::new("", hub.recipe.kind, game);
+            let problem = game.problem(hub.recipe.kind);
+            let kind = match problem {
+                Some(_) => Kind::ThreeD,
+                None => hub.recipe.kind,
+            };
+            let mut usual = Recipe::new("", kind, game);
             if chosen {
                 usual = hub.recipe.clone();
             }
@@ -252,16 +257,22 @@ fn choices(hub: &mut Hub, ui: &mut Ui) {
                 label,
                 about,
                 chosen,
-                true,
+                problem.is_none(),
                 Mark::None,
             );
             hub.spots.push((format!("game {label}"), card.rect));
-            if card.clicked() && !chosen {
+            if let (true, Some(problem)) = (card.clicked(), problem) {
+                hub.refused = Some(("games", problem));
+            } else if card.clicked() && !chosen {
                 hub.recipe.game = game;
                 hub.recipe.reset_view();
             }
         }
     });
+    if let Some(("games", reason)) = hub.refused {
+        ui.add_space(8.0);
+        widgets::note(ui, icons::WARNING, reason, WARN);
+    }
     ui.add_space(SECTION_GAP);
 
     let recipe = hub.recipe.clone();

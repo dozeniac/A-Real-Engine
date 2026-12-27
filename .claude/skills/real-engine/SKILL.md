@@ -16,7 +16,8 @@ Every tool call that changes the scene shows at once and is one step of undo.
    it to them. While they do, the editor is closed for about a minute;
    `editor_open` waits for it.
 2. No project yet? `project_create` makes one from a preset (2D or 3D; Empty,
-   Jump and run, Shooter, Kart, Flying, Blocks, Adventure, Puzzle or Hybrid, which changes
+   Jump and run, Shooter, Kart, Flying, Blocks, Adventure, Puzzle, Realistic room, which is a
+   furnished room with baked bounced light to walk through in first person, or Hybrid, which changes
    between 3D, low poly, 2D and pixel art, each with or without ASCII, and between all cameras while it is
    played) and opens it.
    It can be played at once. `scripts` chooses what it is written in: Lua,

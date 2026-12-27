@@ -44,6 +44,7 @@ fn binary_files(files: &[(String, String)]) -> Vec<(&'static str, &'static [u8])
     files::tiles(files)
         .chain(land::Land::used(files))
         .chain(art::Picture::used(files))
+        .chain(games::room::used(files))
         .collect()
 }
 
@@ -58,6 +59,7 @@ fn make(mut build: build::Build) -> std::collections::BTreeMap<String, String> {
         Game::Adventure => games::adventure::build(&mut build),
         Game::Puzzle => games::puzzle::build(&mut build),
         Game::Hybrid => games::hybrid::build(&mut build),
+        Game::Room => games::room::build(&mut build),
     }
     build.finish()
 }

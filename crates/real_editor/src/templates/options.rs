@@ -21,6 +21,8 @@ pub enum Game {
     /// One world that looks 3D, low poly, 2D and like pixel art, and changes while
     /// it is played.
     Hybrid,
+    /// A room that looks like a photo, to walk through.
+    Room,
 }
 
 /// Whose eyes the player looks through.
@@ -79,7 +81,7 @@ pub fn platform_about(platform: Platform) -> &'static str {
 }
 
 impl Game {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Empty,
         Self::Platformer,
         Self::Shooter,
@@ -89,6 +91,7 @@ impl Game {
         Self::Adventure,
         Self::Puzzle,
         Self::Hybrid,
+        Self::Room,
     ];
 
     pub fn label(self) -> &'static str {
@@ -102,6 +105,7 @@ impl Game {
             Self::Adventure => "Adventure",
             Self::Puzzle => "Puzzle",
             Self::Hybrid => "Hybrid",
+            Self::Room => "Realistic room",
         }
     }
 
@@ -116,6 +120,17 @@ impl Game {
             Self::Adventure => "Walk around, read signs and find gems",
             Self::Puzzle => "Push crates onto marks, one square at a time",
             Self::Hybrid => "3D, low poly, 2D and pixel art in one world, or ASCII",
+            Self::Room => "Walk through a furnished room in bounced daylight",
+        }
+    }
+
+    /// `None` if there is such a game, else why not.
+    pub fn problem(self, kind: Kind) -> Option<&'static str> {
+        match (kind, self) {
+            (Kind::TwoD, Self::Room) => {
+                Some("Light that bounces needs depth. Choose 3D for this room.")
+            }
+            _ => None,
         }
     }
 
@@ -123,6 +138,7 @@ impl Game {
     pub fn usual(self, kind: Kind) -> (Option<Camera>, Option<Angle>) {
         let three_d = match self {
             Self::Empty => (None, None),
+            Self::Room => (Some(Camera::FirstPerson), None),
             Self::Platformer
             | Self::Kart
             | Self::Flying
@@ -133,7 +149,7 @@ impl Game {
             Self::Puzzle => (None, Some(Angle::TopDown)),
         };
         let two_d = match self {
-            Self::Empty => None,
+            Self::Empty | Self::Room => None,
             Self::Platformer | Self::Shooter | Self::Blocks | Self::Flying | Self::Hybrid => {
                 Some(Angle::Side)
             }
@@ -148,7 +164,7 @@ impl Game {
     /// What a game with both cameras starts with.
     fn starts_with(self) -> Camera {
         match self {
-            Self::Shooter | Self::Blocks => Camera::FirstPerson,
+            Self::Shooter | Self::Blocks | Self::Room => Camera::FirstPerson,
             _ => Camera::ThirdPerson,
         }
     }
@@ -181,6 +197,9 @@ impl Camera {
             (Kind::TwoD, _) => Some("A 2D game is flat, so nobody can look out of the player."),
             (_, Game::Empty) => Some("An empty project has one camera that stands still."),
             (_, Game::Puzzle) => Some("A puzzle shows the whole board at once."),
+            (_, Game::Room) if self != Self::FirstPerson => {
+                Some("Between walls there is no space for a camera behind the player.")
+            }
             (_, Game::Hybrid) if self != Self::Both => {
                 Some("This world has every camera. Choose below which one it starts with.")
             }
@@ -394,6 +413,10 @@ impl Recipe {
     /// Replaces choices that do not fit the others, after one of them changed.
     /// What still fits is kept.
     pub fn settle(&mut self) {
+        if self.game.problem(self.kind).is_some() {
+            self.game = Game::Platformer;
+            self.reset_view();
+        }
         let cameras = self.cameras();
         if !self.camera.is_some_and(|camera| cameras.contains(&camera)) {
             let usual = self.game.usual(self.kind).0;
@@ -416,6 +439,9 @@ impl Recipe {
 
     /// Why no project can be made from this, if so.
     pub fn problem(&self) -> Option<String> {
+        if let Some(why) = self.game.problem(self.kind) {
+            return Some(why.trim_end_matches('.').into());
+        }
         let mut settled = self.clone();
         settled.settle();
         if settled.camera != self.camera || settled.angle != self.angle {
@@ -435,7 +461,8 @@ impl Recipe {
     pub fn all(platform: Platform) -> Vec<Self> {
         let mut all = Vec::new();
         for kind in Kind::ALL {
-            for game in Game::ALL {
+            let fits = |game: &Game| game.problem(kind).is_none();
+            for game in Game::ALL.into_iter().filter(fits) {
                 let mut recipe = Self::new(game.label(), kind, game);
                 recipe.platforms = vec![platform];
                 let cameras = recipe.cameras();

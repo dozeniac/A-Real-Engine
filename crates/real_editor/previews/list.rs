@@ -42,4 +42,5 @@ pub const ALL: &[(&str, &[u8])] = &[
     ("3d-hybrid-third-person-sidescroller", include_bytes!("3d-hybrid-third-person-sidescroller.jpg")),
     ("3d-hybrid-third-person-top-down", include_bytes!("3d-hybrid-third-person-top-down.jpg")),
     ("3d-hybrid-third-person-isometric", include_bytes!("3d-hybrid-third-person-isometric.jpg")),
+    ("3d-realistic-room-first-person", include_bytes!("3d-realistic-room-first-person.jpg")),
 ];

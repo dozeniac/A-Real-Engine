@@ -71,7 +71,7 @@ Website: https://arealengine.com. Code: https://github.com/sysoutch/A-Real-Engin
   every combination, so add new choices to `options.rs` first. The hub
   shows a picture of each preset (`"previews 2d-kart"` makes some of them). The pictures of 2D presets are taken from 3D models
   (`templates/art.rs`): `cargo run -p real_editor -- --shot crates/real_editor/templates/pictures art [start of a name]`, then build
-  again. `phones` shows all presets on a phone. After changing what a preset makes, run
+  again. `phones [start of a name]` shows presets on a phone. The preset Realistic room takes its files from `games/quiet_room` while building. After changing what a preset makes, run
   `cargo run -p real_editor -- --shot crates/real_editor/previews previews`.
 - After changing `docs/`, run `node ../a-real-engine-website/tools/update.mjs`.
 - The website's styles are SCSS in `../a-real-engine-website/tools/scss`, one file per part of the

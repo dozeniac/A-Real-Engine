@@ -9,4 +9,5 @@ pub mod hybrid;
 pub mod kart;
 pub mod platformer;
 pub mod puzzle;
+pub mod room;
 pub mod shooter;

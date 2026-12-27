@@ -216,7 +216,8 @@ const WINTER: Theme = Theme {
 impl Theme {
     pub fn of(game: Game) -> &'static Self {
         match game {
-            Game::Empty => &FAIR,
+            // The room brings its own sky.
+            Game::Empty | Game::Room => &FAIR,
             Game::Platformer | Game::Hybrid => &SPRING,
             Game::Shooter => &AUTUMN,
             Game::Kart => &RACE,

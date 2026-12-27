@@ -124,15 +124,14 @@ pub(super) fn previews_tour(robot: &mut Robot, folder: &Path, only: &str) -> Res
 }
 
 /// New projects as they look on a phone, held both ways, with the buttons for
-/// fingers.
-pub(super) fn phones_tour(robot: &mut Robot, folder: &Path) -> Result<(), String> {
+/// fingers. `only` is the start of their names.
+pub(super) fn phones_tour(robot: &mut Robot, folder: &Path, only: &str) -> Result<(), String> {
     let made = folder.join(format!("projects-{}", std::process::id()));
     for mut recipe in Recipe::all(Platform::Desktop) {
         let name = recipe.slug();
-        let first = recipe
-            .camera
-            .is_none_or(|camera| camera != Camera::FirstPerson);
-        if recipe.game == Game::Empty || (recipe.kind == Kind::ThreeD && !first) {
+        // First person looks alike where there is also another camera.
+        let again = recipe.camera == Some(Camera::FirstPerson) && recipe.cameras().len() > 1;
+        if recipe.game == Game::Empty || again || !name.starts_with(only) {
             continue;
         }
         recipe.platforms = vec![Platform::Desktop, Platform::Mobile];
@@ -252,6 +251,13 @@ pub(super) fn hub_tour(robot: &mut Robot, folder: &Path) -> Result<(), String> {
     // Every game type, in the camera it starts with.
     for kind in Kind::ALL {
         for game in Game::ALL {
+            if game.problem(kind).is_some() {
+                // Clicked anyway, it says why.
+                let card = robot.hub_spot(&format!("game {}", game.label()))?;
+                robot.click(card);
+                robot.hub_picture(folder, "04-new-2d-needs-depth")?;
+                continue;
+            }
             let mut recipe = Recipe::new(game.label(), kind, game);
             recipe.platforms = robot.editor.hub.recipe.platforms.clone();
             let name = format!("04-new-{}", recipe.slug());

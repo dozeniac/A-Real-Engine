@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use egui::vec2;
 use real_engine::prelude::*;
+use real_engine::render::{BouncedLight, LightGrid};
 
 use crate::panels::find_by_name;
 use crate::pictures::Robot;
@@ -173,6 +174,21 @@ fn a_running_game_knows_which_images_belong_together() {
     let hero = hero.unwrap();
     assert!(world.resource::<PixelImages>().get(hero).is_some());
     assert!(world.resource::<NormalImages>().get(hero).is_some());
+}
+
+#[test]
+fn bounced_light_stays_while_playing() {
+    let folder = Folder::new("light");
+    let mut robot = Robot::new(|_| {}, None);
+    let recipe = Recipe::new("Test", Kind::ThreeD, Game::Room);
+    robot.editor.create(&folder.0, &recipe);
+    robot.wait(1);
+    robot.workspace().start();
+    robot.wait(2);
+    let world = &mut robot.workspace().shown().app.world;
+    let light = world.query::<&BouncedLight>().single(world).unwrap();
+    let grid = light.grid.expect("the light is known");
+    assert!(world.resource::<Assets<LightGrid>>().get(grid).is_some());
 }
 
 #[test]

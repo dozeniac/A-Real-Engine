@@ -4,6 +4,16 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
 
+## 2026-12-28: The realistic room is a starter project
+
+- Taskitty 321: game type "Realistic room" in the hub and for assistants, only in 3D and first person, in every written language. It is
+  the room of Quiet room (`build.rs` puts its files into the editor, which gets about 37 MB larger), with `walk` and `first_person`.
+- Taskitty 322, a bug of 0.6.0: bounced light was missing while a game played in the editor, because `Live::play` did not hand
+  its files on. Exported games were right. A test plays the room and looks for its light.
+- Checked: made and played in the open editor, walked in Lua, JavaScript, TypeScript and C# by tests, phone both ways, the hub in 2D
+  and 3D, exported for browsers with the installed 0.6.0 and walked in Chrome with WebGPU and WebGL. Exported for Windows, but that
+  program was not started. Not tried on a real phone.
+
 ## 2026-12-27: The website has a repository of its own
 
 - Taskitty 311. A-Real-Engine-Website, in the folder `a-real-engine-website` next to this one: `site/` goes online, `tools/` has the

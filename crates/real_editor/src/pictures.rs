@@ -462,7 +462,10 @@ pub fn save_part(folder: &Path, part: &str, setup: fn(&mut App)) -> Result<(), S
         some if some == "art" || some.starts_with("art ") => {
             crate::templates::make_art(folder, some["art".len()..].trim())
         }
-        "phones" => phones_tour(&mut robot, folder),
+        "phones" => phones_tour(&mut robot, folder, ""),
+        some if some.starts_with("phones ") => {
+            phones_tour(&mut robot, folder, &some["phones ".len()..])
+        }
         some if some == "hybrid" || some.starts_with("hybrid ") => {
             hybrid::tour(&mut robot, folder, some["hybrid".len()..].trim())
         }

@@ -62,7 +62,7 @@ pub(crate) const TOOLS: &[Tool] = &[
             "folder": {"type": "string", "description": "The full path of the new project's folder."},
             "name": {"type": "string", "description": "The name of the game. The folder's name if left out."},
             "kind": {"enum": ["2D", "3D"]},
-            "game": {"enum": ["Empty", "Jump and run", "Shooter", "Kart", "Flying", "Blocks", "Adventure", "Puzzle", "Hybrid"], "description": "Empty has a camera, a light and falling boxes, and no scripts."},
+            "game": {"enum": ["Empty", "Jump and run", "Shooter", "Kart", "Flying", "Blocks", "Adventure", "Puzzle", "Hybrid", "Realistic room"], "description": "Empty has a camera, a light and falling boxes, and no scripts. Realistic room is a furnished room with baked bounced light to walk through, only 3D and first person: the start for anything that should look real. It brings about 37 MB of models and textures."},
             "camera": {"enum": ["First person", "Third person", "Both"], "description": "3D only. Both if left out: the player changes between them with V."},
             "default_camera": {"enum": ["First person", "Third person"], "description": "Which one a game with both cameras starts with. The usual one of the game if left out."},
             "angle": {"enum": ["Free", "Sidescroller", "Top-down", "Isometric"], "description": "Where a camera that is not in the player's head looks from. The usual one if left out."},

@@ -8,6 +8,7 @@ use bevy_ecs::entity_disabling::Disabled;
 use bevy_ecs::prelude::*;
 use real_audio::{Audio, Sound};
 use real_engine::prelude::*;
+use real_engine::render::LightGrid;
 use real_scene::{Prefabs, Registry, SceneEntity, Scenes};
 use real_script::ScriptFiles;
 use real_terrain::Volume;
@@ -72,6 +73,7 @@ impl Live {
         to.insert_resource(from.resource::<real_plants::Garden>().clone());
         to.insert_resource(from.resource::<real_props::Store>().clone());
         to.insert_resource(from.resource::<Assets<Volume>>().clone());
+        to.insert_resource(from.resource::<Assets<LightGrid>>().clone());
         to.insert_resource(from.resource::<Assets<real_tiles::TileMap>>().clone());
         to.insert_resource(from.resource::<Assets<real_tiles::Tileset>>().clone());
         to.insert_resource(from.resource::<real_ui::GameTheme>().clone());

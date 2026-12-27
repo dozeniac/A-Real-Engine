@@ -29,7 +29,7 @@ Makes a new project from one of the editor's presets and opens it. The folder mu
 - `camera`: 3D only. Both if left out: the player changes between them with V. One of: First person, Third person, Both.
 - `default_camera`: Which one a game with both cameras starts with. The usual one of the game if left out. One of: First person, Third person.
 - `folder`, needed: The full path of the new project's folder.
-- `game`, needed: Empty has a camera, a light and falling boxes, and no scripts. One of: Empty, Jump and run, Shooter, Kart, Flying, Blocks, Adventure, Puzzle, Hybrid.
+- `game`, needed: Empty has a camera, a light and falling boxes, and no scripts. Realistic room is a furnished room with baked bounced light to walk through, only 3D and first person: the start for anything that should look real. It brings about 37 MB of models and textures. One of: Empty, Jump and run, Shooter, Kart, Flying, Blocks, Adventure, Puzzle, Hybrid, Realistic room.
 - `kind`, needed: One of: 2D, 3D.
 - `name`: The name of the game. The folder's name if left out.
 - `platforms`: Desktop if left out. Mobile adds buttons on the screen.

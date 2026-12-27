@@ -267,6 +267,7 @@ The names of the scripts are those in Lua. In C#, `fly_camera` is called `FlyCam
 | Adventure | Two walled gardens at night, with fires, signs, gems, a horse to ride in 3D, and a slime that [finds its way](walking.md) to the player | `sign`, `pickup`, `slime` |
 | Puzzle | A temple in the snow, with crates to push onto marks | `step`, `puzzle` |
 | Hybrid | A course of crates that is 3D, low poly, 2D or pixel art, all of it also in ASCII, seen from every side | `hybrid`, `walk`, `follow` |
+| Realistic room | A furnished room in daylight that bounces off its walls, to walk through. Only in 3D and first person | `walk`, `first_person` |
 
 Every project is small on purpose: a scene, a player, a camera and a few short
 scripts in its `scripts` folder. They are starting points, so change and
@@ -296,6 +297,22 @@ together with the look of all images and the settings of the camera. All of them
 changing the look does not stop the game. To make a game of your own from it, take out
 what you do not need: delete a group, its button in **Choices** and its line in the script. As 2D, the
 project starts with the flat look, and as 3D with the camera that you choose under **Default camera**.
+
+### Realistic room
+
+A start for games that should look like a photo. Sunlight falls through a window and bounces off the floor and the
+walls (global illumination), the fabrics, stone and wood have normal maps, corners are shaded softly (ambient
+occlusion), and dust floats in the light. Everything in it is a separate object, from the sofa to the cup on the table: move
+it, delete it, or give it another material in the Inspector.
+
+![A sofa, a table and a shelf in sunlight that falls through a large window](https://arealengine.com/img/docs/quiet-room.webp "The room of the demo Quiet room, which this project starts with.")
+
+The bounced light is worked out ahead of time and kept in `light/main.light`. After moving large things or changing the
+sun, work it out again: [Realistic light](realistic-light.md) shows where, and how to do the same in a scene of your own. To walk
+through as a figure instead of only eyes, put one into **Body**, which is inside **Player**.
+
+The models and textures take about 37 MB, more than those of the other game types. For a game in the browser, make the images
+smaller or take out what you do not need.
 
 ### What is around the game
 

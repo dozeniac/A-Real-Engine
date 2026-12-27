@@ -243,12 +243,19 @@ fn script_text(script: &Script, language: Language) -> String {
     text + ")"
 }
 
+/// How an object begins in a file, and how the file ends.
+const OBJECT: &str = "        (\n";
+const LAST_LINES: &str = "    ],\n)\n";
+
 /// The objects of a scene or of a prefab, in the order of the hierarchy.
 #[derive(Debug, Clone, Default)]
 pub struct Scene {
     /// Sky, fog, shadows and the look of the picture, as in a scene file.
     /// Without it the scene gets the engine's usual ones.
     pub environment: Option<String>,
+    /// The beginning of a scene file that exists already, with its environment and
+    /// up to the end of an object. The objects here follow.
+    pub start: Option<&'static str>,
     objects: Vec<Object>,
 }
 
@@ -287,16 +294,22 @@ impl Scene {
     /// The file, in the format of `real_scene`. The scripts are those of this
     /// language.
     pub fn text(&self, language: Language) -> String {
-        let mut text = format!("(\n    version: {},\n", real_scene::VERSION);
+        let mut text = match self.start {
+            Some(start) => start.to_string(),
+            None => format!("(\n    version: {},\n", real_scene::VERSION),
+        };
+        let before = self.start.map_or(0, |start| start.matches(OBJECT).count());
         if let Some(environment) = &self.environment {
             writeln!(text, "    environment: Some({environment}),").ok();
         }
-        text += "    entities: [\n";
+        if self.start.is_none() {
+            text += "    entities: [\n";
+        }
         for object in &self.objects {
-            text += "        (\n";
+            text += OBJECT;
             writeln!(text, "            name: Some({:?}),", object.name).ok();
             if let Some(parent) = object.parent {
-                writeln!(text, "            parent: Some({parent}),").ok();
+                writeln!(text, "            parent: Some({}),", before + parent).ok();
             }
             if let Some(prefab) = object.prefab {
                 writeln!(text, "            prefab: Some({prefab:?}),").ok();
@@ -319,6 +332,6 @@ impl Scene {
             }
             text += "            },\n        ),\n";
         }
-        text + "    ],\n)\n"
+        text + LAST_LINES
     }
 }

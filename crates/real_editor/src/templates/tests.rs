@@ -258,7 +258,7 @@ fn with_touch(mut recipe: Recipe) -> Recipe {
 #[test]
 fn every_project_is_offered_once() {
     let without_scripts = 2;
-    assert_eq!(all(Language::Lua).len(), 55 + without_scripts);
+    assert_eq!(all(Language::Lua).len(), 56 + without_scripts);
 }
 
 fn every_project_runs_and_its_player_can_be_moved(language: Language, part: usize) {
@@ -1030,6 +1030,15 @@ fn choices_that_do_not_fit_are_refused_and_settled() {
     recipe.kind = Kind::TwoD;
     recipe.settle();
     assert_eq!((recipe.camera, recipe.angle), (None, Some(Angle::TopDown)));
+
+    // The room is only there in 3D.
+    let mut room = Recipe::new("Test", Kind::ThreeD, Game::Room);
+    assert!(files(&room).is_ok());
+    room.kind = Kind::TwoD;
+    assert!(files(&room).is_err());
+    room.settle();
+    assert_eq!(room.game, Game::Platformer);
+    assert!(files(&room).is_ok());
 }
 
 /// Games with both cameras start with the one that was chosen, and V changes to the

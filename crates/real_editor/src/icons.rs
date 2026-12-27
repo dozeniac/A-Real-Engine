@@ -358,6 +358,7 @@ pub fn of_game(game: Game) -> &'static str {
         Game::Adventure => COMPASS,
         Game::Puzzle => PUZZLE_PIECE,
         Game::Hybrid => STACK,
+        Game::Room => ARMCHAIR,
     }
 }
 
@@ -372,6 +373,7 @@ pub fn color_of_game(game: Game) -> Color32 {
         Game::Adventure => YELLOW,
         Game::Puzzle => PURPLE,
         Game::Hybrid => APRICOT,
+        Game::Room => GREEN,
     }
 }
 

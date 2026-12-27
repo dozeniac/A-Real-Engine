@@ -1211,7 +1211,12 @@ impl<'a> Writer<'a> {
                 false => format!("`{name}` is no image"),
             }));
         };
-        let Picture { flipped, sharp, .. } = self.shared.pictures[known];
+        let Picture {
+            flipped,
+            sharp,
+            from_screen,
+            ..
+        } = self.shared.pictures[known];
         let at = self.shared.place(known);
         let at = at.ok_or_else(|| self.failed("a material has no room for so many images"))?;
         let mut inputs = Vec::new();
@@ -1244,6 +1249,10 @@ impl<'a> Writer<'a> {
             None if sharp => format!("page_image_sharp_{at}({place})"),
             None => format!("page_image_{at}({place})"),
             Some(level) => format!("page_image_at_{at}({place}, {level})"),
+        };
+        let code = match from_screen {
+            true => format!("page_as_on_screen({code})"),
+            false => code,
         };
         Ok(Value::new(code, vector(4)))
     }

@@ -144,6 +144,7 @@ pub(crate) fn plugin(app: &mut App) {
                     below: file.below,
                     film: file.film,
                     fog: FogShape::Usual,
+                    mirrored: None,
                 }))
             },
         );

@@ -14,6 +14,8 @@ use solid::Solid;
 /// How much larger than its mesh something is taken to be when bones, wind or
 /// waves move it, and how many meters are added on top.
 pub(super) const MOVING_ROOM: f32 = 1.5;
+/// For things that a shader puts anywhere, see [`AlwaysDrawn`].
+pub(super) const ROOM_EVERYWHERE: f32 = 1e4;
 pub(super) const MOVING_MARGIN: f32 = 2.0;
 /// Things larger than this on the screen, in pixels, are shown in full anyway.
 pub(super) const LARGE: f32 = 700.0;

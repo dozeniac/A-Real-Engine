@@ -57,6 +57,7 @@ pub(super) struct Globals {
     pub(super) fog: Vec4,
     pub(super) bounce_low: Vec4,
     pub(super) bounce_size: Vec4,
+    pub(super) mirrored: [Vec4; 3],
     pub(super) lens: Vec4,
     pub(super) air: Vec4,
 }
@@ -364,6 +365,11 @@ impl Renderer {
             .with_w(plain.is_some() as u32 as f32),
             bounce_low: self.bounce.low,
             bounce_size: self.bounce.size,
+            mirrored: plain
+                .and_then(|plain| plain.mirrored)
+                .map_or([Vec4::ZERO; 3], |colors| {
+                    [colors.above, colors.middle, colors.below].map(|color| color.extend(1.0))
+                }),
             lens: Vec4::new(
                 environment.look.blur.clamp(0.0, 1.0),
                 environment.look.focus.max(0.0),

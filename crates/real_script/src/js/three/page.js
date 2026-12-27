@@ -27,6 +27,8 @@ export class PageEvent {
     this.target = this.currentTarget = null;
     this.timeStamp = now.time;
     Object.assign(this, values);
+    // Whether the player did it, or the browser. Some pages do not listen to the rest.
+    this.isTrusted = true;
   }
   preventDefault() { this.defaultPrevented = true; }
   stopPropagation() { this._stopped = true; }
@@ -36,7 +38,10 @@ export class PageEvent {
 }
 /** Events that a page makes itself only reach further when it says so. */
 class OwnEvent extends PageEvent {
-  constructor(type, values) { super(type, { bubbles: false, cancelable: false, ...values }); }
+  constructor(type, values) {
+    super(type, { bubbles: false, cancelable: false, ...values });
+    this.isTrusted = false;
+  }
 }
 class CustomEvent extends OwnEvent {
   constructor(type, values) { super(type, { detail: null, ...values }); }
@@ -219,7 +224,7 @@ class Element extends Target {
   getRootNode() { return document; }
   focus() { document.activeElement = this; }
   blur() { document.activeElement = document.body; }
-  click() { this.dispatchEvent(new PageEvent("click", { clientX: 0, clientY: 0, button: 0 })); }
+  click() { this.dispatchEvent(new OwnEvent("click", { bubbles: true, cancelable: true, clientX: 0, clientY: 0, button: 0 })); }
   setPointerCapture() {}
   releasePointerCapture() {}
   hasPointerCapture() { return false; }
@@ -426,7 +431,24 @@ const storage = new Proxy({
   },
 });
 
-const document = Object.assign(new Target(), {
+class Document extends Target {
+  // There is no page with elements, so what a script expects is made for it.
+  getElementById(id) {
+    // Some pages ask for the same ones in each picture.
+    const known = this._byId.get(id);
+    if (known?.id === id && isOnPage(known)) return known;
+    const found = this.querySelector(`#${id}`);
+    this._byId.set(id, found);
+    return found;
+  }
+}
+Object.defineProperty(Document.prototype, "_byId", { value: new Map() });
+function isOnPage(element) {
+  let one = element;
+  while (one.parentNode) one = one.parentNode;
+  return one === document;
+}
+const document = Object.assign(new Document(), {
   nodeType: 9,
   hidden: false,
   visibilityState: "visible",
@@ -436,6 +458,8 @@ const document = Object.assign(new Target(), {
   fullscreenElement: null,
   fonts,
   pointerLockElement: null,
+  adoptedStyleSheets: [],
+  styleSheets: [],
   parentNode: null,
   createElement(name) {
     name = String(name).toLowerCase();
@@ -446,8 +470,6 @@ const document = Object.assign(new Target(), {
   createElementNS: (_, name) => document.createElement(name),
   createTextNode: () => new Element("text"),
   createDocumentFragment: () => new Element("fragment"),
-  // There is no page with elements, so what a script expects is made for it.
-  getElementById: (id) => document.querySelector(`#${id}`),
   querySelector(wanted) {
     const found = search(document.documentElement, wanted)[0];
     if (found) return found;
@@ -539,6 +561,7 @@ const names = {
   createImageBitmap: (from, ...part) => Promise.resolve(bitmap(from, ...part.filter((one) => typeof one === "number"))),
   Event: OwnEvent,
   CustomEvent, KeyboardEvent, MouseEvent, PointerEvent, WheelEvent,
+  EventTarget: Target, Node: Element, Element, Document,
   HTMLElement: Element,
   HTMLCanvasElement: Canvas,
   OffscreenCanvas: Canvas,
@@ -551,6 +574,14 @@ const names = {
     }
     unobserve(element) { this.all.delete(element); }
     disconnect() { observers.delete(this); }
+  },
+  CSS: { escape: (text) => String(text).replace(/[^\w-]/g, "\\$&"), supports: () => false },
+  CSSStyleSheet: class {
+    cssRules = [];
+    insertRule() { return 0; }
+    deleteRule() {}
+    replaceSync() {}
+    replace() { return Promise.resolve(this); }
   },
   // The page changes its elements itself, so nobody else has to tell it.
   MutationObserver: class {
@@ -612,6 +643,7 @@ function press(type, code) {
     : digit ?? (sign ? sign[more.shiftKey && sign.length > 1 ? 1 : 0] : code.replace(/(Left|Right)$/, (side) => (code.startsWith("Arrow") ? side : "")));
   const keyCode = letter ? letter.charCodeAt(0) : digit ? 48 + Number(digit) : codes[key] ?? 0;
   const event = new KeyboardEvent(type, { bubbles: true, cancelable: true, code, key, keyCode, which: keyCode, repeat: false, location: 0, ...more });
+  event.isTrusted = true;
   (document.activeElement ?? document.body).dispatchEvent(event);
 }
 
@@ -628,6 +660,7 @@ function point(type, values) {
     bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, pointerType: "mouse", isPrimary: true,
     detail: 1, ...modifiers(), ...values,
   });
+  event.isTrusted = true;
   target.dispatchEvent(event);
   return event;
 }

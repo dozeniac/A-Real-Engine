@@ -59,6 +59,7 @@ struct Globals {
     fog: vec4<f32>,           // how it grows: 0 usual, 1 squared, 2 between two distances; its numbers; the light above and below is not from the sky
     bounce_low: vec4<f32>,    // where bounced light is known: the lowest corner, how strong it is
     bounce_size: vec4<f32>,   // one by the size of that, how far into the open surfaces look for it
+    mirrored: array<vec4<f32>, 3>, // what smooth things mirror in place of the sky: from above, the horizon and below; it is there
     lens: vec4<f32>,          // how much it blurs, where it is sharp or 0 for the middle, how much the eye adapts, below 0 without a meter
     air: vec4<f32>,           // how much light a meter of air sends on, how many looks, it was looked for
 };

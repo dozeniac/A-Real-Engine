@@ -287,7 +287,7 @@ tool.
 - [x] GAME-22 Scripts written for three.js run in the engine (`docs/threejs.md`, `games/three_js`)
 - [x] GAME-23 three.js: canvases with everything they can do, pictures drawn into textures, skies of six images, turned textures, `depthTest: false`, `renderOrder`, more cameras on top (Taskitty 188)
 - [x] GAME-24 three.js: clipping planes, `setViewport` and `setScissor`, `polygonOffset`, `alphaMap`, slanted near planes (Taskitty 192)
-- [ ] GAME-25 three.js, what is left for Bottlefield: `depthTexture`, numbers per copy in shaders, shaders for points, HTML
+- [ ] GAME-25 three.js, what is left for Bottlefield: `depthTexture`, shaders for points, sharp mirror images of baked surroundings, HTML
 - [x] GAME-26 three.js: own shaders (`ShaderMaterial`, `onBeforeCompile`), translated from GLSL (Taskitty 257)
 - [x] GAME-19 Footprints and dust that fit the ground (`Footsteps`)
 - [x] GAME-20 Paths and roads as one object (`Pathway`, crate `real_paths`)

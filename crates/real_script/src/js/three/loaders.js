@@ -4,6 +4,7 @@ import { Color, Vector3 } from "./math.js";
 import { EventDispatcher, LinearFilter, Material, Object3D, Texture } from "./core.js";
 import { hint, Img, later, playSound, wait } from "./page.js";
 import { UniformsUtils } from "./programs.js";
+import { lightAround } from "./surroundings.js";
 
 const { vec } = $engine;
 
@@ -155,6 +156,22 @@ export class LightLoader extends Loader {
   setDataType() { return this; }
 }
 
+/** How far away things are cannot be read by pages, so it stays empty. */
+export class DepthTexture extends Texture {
+  constructor(width, height) {
+    super({ width, height });
+    this.isDepthTexture = true;
+    this.flipY = this.generateMipmaps = false;
+  }
+}
+export class FramebufferTexture extends Texture {
+  constructor(width, height) {
+    super({ width, height });
+    this.isFramebufferTexture = true;
+    this.flipY = this.generateMipmaps = false;
+  }
+}
+
 export class RenderTarget extends EventDispatcher {
   constructor(width = 1, height = 1, options = {}) {
     super();
@@ -201,6 +218,7 @@ export class PMREMGenerator {
   fromScene(scene) {
     const target = { texture: new Texture(), dispose() {} };
     target.texture._around = scene._around ?? (scene.background?.isColor ? scene.background.clone() : new Color(0.6, 0.6, 0.6));
+    target.texture._rings = lightAround(scene);
     return target;
   }
   fromEquirectangular(texture) { return { texture, dispose() {} }; }

@@ -16,16 +16,15 @@ use super::three::Numbers;
 use super::{answer, halves, whole, Tag, LENT};
 use crate::data::Data;
 
-/// Much longer than a frame should take.
-const MAX_TIME: Duration = Duration::from_secs(1);
-/// For what makes a whole world at once.
-const MAX_TIME_OF_START: Duration = Duration::from_secs(60);
 /// QuickJS asks after about 10,000 jumps and calls whether to go on. A computer
 /// that is busy with other things should not stop a script that did little.
 const MIN_QUESTIONS: u32 = 20;
 const MAX_MEMORY: usize = 512 << 20;
-/// The first thread of a program on Windows only has 1 MB.
-const MAX_STACK: usize = 256 << 10;
+/// How deep functions may call each other, in bytes. Browsers allow about as
+/// much as the higher one. The lower one also fits where little is left: the
+/// first thread of a program on Windows only has 1 MB.
+const MIN_STACK: usize = 256 << 10;
+const MAX_STACK: usize = 2 << 20;
 
 /// Each promise that ends with a mistake interrupts the others.
 const MAX_FAILED_JOBS: u32 = 10;
@@ -35,7 +34,7 @@ struct Watch {
     start: Cell<Instant>,
     questions: Cell<u32>,
     stopped: Cell<bool>,
-    patient: Cell<bool>,
+    most: Cell<Duration>,
 }
 
 impl Watch {
@@ -44,7 +43,7 @@ impl Watch {
             start: Cell::new(Instant::now()),
             questions: Cell::new(0),
             stopped: Cell::new(false),
-            patient: Cell::new(false),
+            most: Cell::new(super::MAX_TIME),
         }
     }
 
@@ -57,12 +56,8 @@ impl Watch {
     fn stops(&self) -> bool {
         self.questions.set(self.questions.get() + 1);
         let enough = self.questions.get() >= MIN_QUESTIONS;
-        let most = match self.patient.get() {
-            true => MAX_TIME_OF_START,
-            false => MAX_TIME,
-        };
         self.stopped
-            .set(enough && self.start.get().elapsed() > most);
+            .set(enough && self.start.get().elapsed() > self.most.get());
         self.stopped.get()
     }
 }
@@ -307,6 +302,45 @@ fn describe(ctx: &Ctx, problem: Error, watch: &Watch) -> String {
     }
 }
 
+/// How much of the stack a script may use from here on. The engine needs the
+/// rest for what scripts ask of it.
+fn room_to_call() -> usize {
+    (stack_left() / 2).clamp(MIN_STACK, MAX_STACK)
+}
+
+#[cfg(windows)]
+fn stack_left() -> usize {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetCurrentThreadStackLimits(low: *mut usize, high: *mut usize);
+    }
+    let (mut low, mut high) = (0, 0);
+    // Safety: it only writes two numbers.
+    unsafe { GetCurrentThreadStackLimits(&mut low, &mut high) };
+    (&raw const low as usize).saturating_sub(low)
+}
+
+#[cfg(target_os = "linux")]
+fn stack_left() -> usize {
+    let here = 0_u8;
+    let (mut low, mut size) = (null_mut(), 0);
+    // Safety: the attributes are made, read and given back here.
+    unsafe {
+        let mut about = std::mem::zeroed::<libc::pthread_attr_t>();
+        if libc::pthread_getattr_np(libc::pthread_self(), &mut about) != 0 {
+            return 0;
+        }
+        libc::pthread_attr_getstack(&about, &mut low, &mut size);
+        libc::pthread_attr_destroy(&mut about);
+    }
+    (&raw const here as usize).saturating_sub(low as usize)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+fn stack_left() -> usize {
+    0
+}
+
 impl Host {
     pub fn new(prelude: &str, introduction: &[Data; 2]) -> Result<Self, String> {
         let text = |problem: Error| problem.to_string();
@@ -315,7 +349,7 @@ impl Host {
         let own = watch.clone();
         runtime.set_interrupt_handler(Some(Box::new(move || own.stops())));
         runtime.set_memory_limit(MAX_MEMORY);
-        runtime.set_max_stack_size(MAX_STACK);
+        runtime.set_max_stack_size(MIN_STACK);
         let context = Context::full(&runtime).map_err(text)?;
         let engine = context.with(|ctx| {
             let start = || {
@@ -359,9 +393,9 @@ impl Host {
         })
     }
 
-    /// Lets the next calls take longer than a frame should.
-    pub fn be_patient(&mut self, patient: bool) {
-        self.watch.patient.set(patient);
+    /// How long the next calls may take.
+    pub fn wait_for(&mut self, most: Duration) {
+        self.watch.most.set(most);
     }
 
     /// Calls a function of `prelude.js`.
@@ -370,7 +404,11 @@ impl Host {
         self.context.with(|ctx| {
             // The stack is measured from here, wherever the engine calls from.
             // Safety: both belong together, and nothing else runs in them.
-            unsafe { qjs::JS_UpdateStackTop(qjs::JS_GetRuntime(ctx.as_raw().as_ptr())) };
+            unsafe {
+                let runtime = qjs::JS_GetRuntime(ctx.as_raw().as_ptr());
+                qjs::JS_UpdateStackTop(runtime);
+                qjs::JS_SetMaxStackSize(runtime, room_to_call() as _);
+            }
             let run = || {
                 let engine = self.engine.clone().restore(&ctx)?;
                 let run: Function = engine.get(name)?;

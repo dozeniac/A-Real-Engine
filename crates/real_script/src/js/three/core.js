@@ -11,12 +11,19 @@ export const REVISION = "185";
 export const [FrontSide, BackSide, DoubleSide] = [0, 1, 2];
 export const [NoBlending, NormalBlending, AdditiveBlending, SubtractiveBlending, MultiplyBlending, CustomBlending] =
   [0, 1, 2, 3, 4, 5];
+export const [AddEquation, SubtractEquation, ReverseSubtractEquation, MinEquation, MaxEquation] = [100, 101, 102, 103, 104];
+export const [ZeroFactor, OneFactor, SrcColorFactor, OneMinusSrcColorFactor, SrcAlphaFactor, OneMinusSrcAlphaFactor] =
+  [200, 201, 202, 203, 204, 205];
+export const [DstAlphaFactor, OneMinusDstAlphaFactor, DstColorFactor, OneMinusDstColorFactor] = [206, 207, 208, 209];
+export const [NeverDepth, AlwaysDepth, LessDepth, LessEqualDepth, EqualDepth, GreaterEqualDepth, GreaterDepth, NotEqualDepth] =
+  [0, 1, 2, 3, 4, 5, 6, 7];
+export const [MultiplyOperation, MixOperation, AddOperation] = [0, 1, 2];
 export const [RepeatWrapping, ClampToEdgeWrapping, MirroredRepeatWrapping] = [1000, 1001, 1002];
 export const [WebGLCoordinateSystem, WebGPUCoordinateSystem] = [2000, 2001];
 export const [BasicDepthPacking, RGBADepthPacking] = [3200, 3201];
 export const [NearestFilter, NearestMipmapNearestFilter, NearestMipmapLinearFilter] = [1003, 1004, 1005];
 export const [LinearFilter, LinearMipmapNearestFilter, LinearMipmapLinearFilter] = [1006, 1007, 1008];
-export const [UnsignedByteType, FloatType, HalfFloatType] = [1009, 1015, 1016];
+export const [UnsignedByteType, UnsignedShortType, UnsignedIntType, FloatType, HalfFloatType] = [1009, 1012, 1014, 1015, 1016];
 export const [RedFormat, RGBFormat, RGBAFormat] = [1028, 1022, 1023];
 export const [StaticDrawUsage, DynamicDrawUsage, StreamDrawUsage] = [35044, 35048, 35040];
 export const [NoToneMapping, LinearToneMapping, ReinhardToneMapping, CineonToneMapping, ACESFilmicToneMapping] =
@@ -451,9 +458,10 @@ export class BufferAttribute {
     this.array[i * this.itemSize + part] = this.normalized ? Math.round(value / this._unit) : value;
     return this;
   }
-  getX(i) { return this.getComponent(i, 0); }
-  getY(i) { return this.getComponent(i, 1); }
-  getZ(i) { return this.getComponent(i, 2); }
+  // Pages read whole shapes with these, so they do it themselves.
+  getX(i) { return this.normalized ? this.getComponent(i, 0) : this.array[i * this.itemSize]; }
+  getY(i) { return this.normalized ? this.getComponent(i, 1) : this.array[i * this.itemSize + 1]; }
+  getZ(i) { return this.normalized ? this.getComponent(i, 2) : this.array[i * this.itemSize + 2]; }
   getW(i) { return this.getComponent(i, 3); }
   setX(i, x) { return this.setComponent(i, 0, x); }
   setY(i, y) { return this.setComponent(i, 1, y); }
@@ -569,7 +577,10 @@ export class InterleavedBufferAttribute {
   clone() { return new BufferAttribute(this.array, this.itemSize, this.normalized); }
 }
 InterleavedBufferAttribute.prototype.isInterleavedBufferAttribute = true;
-for (const name of ["getX", "getY", "getZ", "getW", "setX", "setY", "setZ", "setW", "setXY", "setXYZ", "setXYZW", "_each", "applyMatrix4", "applyNormalMatrix"]) {
+["getX", "getY", "getZ"].forEach((name, part) => {
+  InterleavedBufferAttribute.prototype[name] = function (i) { return this.getComponent(i, part); };
+});
+for (const name of ["getW", "setX", "setY", "setZ", "setW", "setXY", "setXYZ", "setXYZW", "_each", "applyMatrix4", "applyNormalMatrix"]) {
   InterleavedBufferAttribute.prototype[name] = BufferAttribute.prototype[name];
 }
 
@@ -767,6 +778,28 @@ export class BufferGeometry extends EventDispatcher {
   dispose() { this.dispatchEvent({ type: "dispose" }); }
 }
 BufferGeometry.prototype.isBufferGeometry = true;
+
+/** One shape drawn many times. Attributes that are an `InstancedBufferAttribute`
+ * have one value for each copy, and a shader puts them where they belong. */
+export class InstancedBufferGeometry extends BufferGeometry {
+  constructor() {
+    super();
+    this.type = "InstancedBufferGeometry";
+    this.instanceCount = Infinity;
+  }
+  copy(source) {
+    super.copy(source);
+    this.instanceCount = source.instanceCount;
+    return this;
+  }
+  /** How many can be drawn. */
+  get _copies() {
+    const own = Object.values(this.attributes).filter((one) => one.isInstancedBufferAttribute);
+    const most = Math.min(this.instanceCount, ...own.map((one) => one.count * (one.meshPerAttribute ?? 1)));
+    return Number.isFinite(most) ? Math.max(0, Math.floor(most)) : 1;
+  }
+}
+InstancedBufferGeometry.prototype.isInstancedBufferGeometry = true;
 
 // ------------------------------------------------------- textures, materials
 
@@ -1410,7 +1443,7 @@ export class PerspectiveCamera extends Camera {
     const right = top * this.aspect;
     this.projectionMatrix.makePerspective(-right, right, top, -top, this.near, this.far);
     this.projectionMatrixInverse.copy(this.projectionMatrix).invert();
-    this._shown = { fov: this.fov, near: this.near, far: this.far, zoom: this.zoom };
+    this._shown = { fov: this.fov, near: this.near, far: this.far, zoom: this.zoom, aspect: this.aspect };
   }
   copy(source, deep) {
     super.copy(source, deep);
@@ -1432,7 +1465,7 @@ export class OrthographicCamera extends Camera {
     const [w, h] = [(right - left) / 2 / zoom, (top - bottom) / 2 / zoom];
     this.projectionMatrix.makeOrthographic(x - w, x + w, y + h, y - h, near, far);
     this.projectionMatrixInverse.copy(this.projectionMatrix).invert();
-    this._shown = { height: h * 2, near, far, x, y };
+    this._shown = { height: h * 2, near, far, x, y, aspect: w / h };
   }
   copy(source, deep) {
     super.copy(source, deep);

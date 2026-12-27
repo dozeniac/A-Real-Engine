@@ -886,3 +886,136 @@ fn shadows_fall_as_in_three_js() {
     let follows = dark_floor(&asked, "").unwrap();
     assert!(follows < solid / 20, "unless a page asks: {follows}");
 }
+
+#[test]
+fn elements_are_found_until_they_are_removed() {
+    let page = r#"
+        const box = document.createElement("div");
+        box.id = "box";
+        document.body.appendChild(box);
+        note(`${document.getElementById("box") === box}`);
+        box.remove();
+        // Unknown ones are made for the page.
+        note(`${document.getElementById("box") === box}`);
+    "#;
+    let page = format!("import * as THREE from \"three\";\n{page}");
+    assert_eq!(run(&page, 1).1, ["true", "false"]);
+}
+
+/// A flat picture: its camera sees from -1 to 1 both ways, whatever the shape of
+/// the window. Copies have numbers of their own, one shape loses its triangles
+/// after the first picture, and a small plane shows the picture so far.
+const FLAT_PAGE: &str = r#"
+    import * as THREE from "three";
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0);
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 10);
+    camera.position.z = 5;
+    const renderer = new THREE.WebGLRenderer();
+    const small = () => new THREE.PlaneGeometry(0.2, 0.2);
+    const tinted = small();
+    tinted.setAttribute("tint", new THREE.InstancedBufferAttribute(new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]), 3));
+    const copies = new THREE.InstancedMesh(tinted, new THREE.ShaderMaterial({
+      vertexShader: "attribute vec3 tint; varying vec3 vTint; void main() { vTint = tint; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }",
+      fragmentShader: "varying vec3 vTint; void main() { gl_FragColor = vec4(vTint, 1.0); }",
+    }), 3);
+    copies.frustumCulled = false;
+    [-0.8, -0.4, 0].forEach((x, i) => copies.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, 0.6, 0)));
+    const emptied = new THREE.Mesh(small(), new THREE.MeshBasicMaterial({ color: 0xff00ff }));
+    emptied.position.set(0.8, 0.6, 0);
+    const recolored = new THREE.Mesh(small(), new THREE.MeshBasicMaterial({ color: 0xff0000 }));
+    recolored.position.set(0.4, 0.6, 0);
+    const seen = new THREE.FramebufferTexture(innerWidth, innerHeight);
+    const lens = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: seen }));
+    lens.position.set(0, -0.5, 0);
+    scene.add(copies, emptied, recolored, lens);
+    let frame = 0;
+    renderer.setAnimationLoop(() => {
+      if (frame++ === 3) {
+        emptied.geometry.setDrawRange(0, 0);
+        recolored.material.color.set(0x00ffff);
+      }
+      renderer.render(scene, camera);
+      renderer.copyFramebufferToTexture(seen);
+    });
+"#;
+
+#[test]
+fn copies_emptied_shapes_and_the_picture_so_far() {
+    let Ok(mut renderer) = pollster::block_on(Renderer::headless(false)) else {
+        return;
+    };
+    let (mut app, _) = run(FLAT_PAGE, 2);
+    app.world.insert_resource(Quality::default());
+    let mut picture = |app: &mut App| {
+        renderer.capture(&mut app.world, WIDE, HIGH).unwrap();
+        app.tick(0.1);
+        renderer.capture(&mut app.world, WIDE, HIGH).unwrap()
+    };
+    // Which of red, green and blue are bright, at a place from -1 to 1.
+    let at = |picture: &Image, x: f32, y: f32| {
+        let column = ((x + 1.0) / 2.0 * WIDE as f32) as usize;
+        let row = ((1.0 - y) / 2.0 * HIGH as f32) as usize;
+        let pixel = &picture.rgba[(row * WIDE as usize + column) * 4..][..3];
+        [0, 1, 2].map(|c| pixel[c] > 128)
+    };
+    let (red, green, blue) = (
+        [true, false, false],
+        [false, true, false],
+        [false, false, true],
+    );
+    let first = picture(&mut app);
+    assert_eq!(at(&first, -0.8, 0.6), red);
+    assert_eq!(at(&first, -0.4, 0.6), green);
+    assert_eq!(at(&first, 0.0, 0.6), blue);
+    assert_eq!(at(&first, 0.4, 0.6), red);
+    assert_eq!(at(&first, 0.8, 0.6), [true, false, true]);
+    app.tick(0.1);
+    app.tick(0.1);
+    let second = picture(&mut app);
+    assert_eq!(at(&second, 0.4, 0.6), [false, true, true], "its new color");
+    assert_eq!(at(&second, 0.8, 0.6), [false; 3], "it has no triangles");
+    // The lens is half as large, with its middle at (0, -0.5).
+    assert_eq!(at(&second, -0.4, -0.2), red, "the picture so far");
+    assert_eq!(at(&second, -0.2, -0.2), green, "the picture so far");
+}
+
+#[test]
+fn baked_surroundings_shine_in_their_colors() {
+    let page = r#"
+    const lit = new THREE.Scene();
+    lit.background = new THREE.Color(0x00ff00);
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(lit).texture;
+    scene.remove(sun);
+    show(ball, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.1, metalness: 1 }), 0, 2.2);
+    "#;
+    let plain = "(material) => material";
+    let page = LOOKS.replace("CHANGE", plain).replace("MORE", page);
+    let Some(picture) = picture_of(&page) else {
+        return;
+    };
+    let green =
+        |p: &&[u8]| p[1] > 120 && p[1] > p[0].saturating_add(60) && p[1] > p[2].saturating_add(60);
+    let count = picture.rgba.chunks(4).filter(green).count();
+    assert!(count > 1000, "the metal ball mirrors green: {count}");
+}
+
+#[test]
+fn deep_calls_have_the_room_that_the_thread_has() {
+    let page = r#"
+        import * as THREE from "three";
+        let depth = 0;
+        const deeper = () => { depth++; deeper(); };
+        try { deeper(); } catch { note(`${depth}`); }
+    "#;
+    let depth = |room: usize| {
+        let thread = std::thread::Builder::new().stack_size(room << 20);
+        let depth = thread.spawn(|| run(page, 1).1[0].parse::<usize>().unwrap());
+        depth.unwrap().join().unwrap()
+    };
+    let (little, much) = (depth(1), depth(8));
+    assert!(
+        much > little * 3,
+        "{little} calls, and {much} with more room"
+    );
+}

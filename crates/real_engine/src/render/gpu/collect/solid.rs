@@ -191,6 +191,7 @@ impl Shared<'_> {
                 let center = matrix.transform_point3(shape.center);
                 let scale = largest_scale(matrix);
                 let room = match (model.bones.is_some(), material.surface) {
+                    _ if model.always => ROOM_EVERYWHERE,
                     (true, _) => MOVING_ROOM * 2.0,
                     (_, Surface::Grass | Surface::Water) => MOVING_ROOM,
                     _ if look.bends() => MOVING_ROOM,
@@ -203,7 +204,8 @@ impl Shared<'_> {
                 let solid = look.blend == Blend::None
                     && look.surface != Surface::Grass
                     && !look.bends()
-                    && !look.skinned;
+                    && !look.skinned
+                    && !model.always;
                 let occluder = Occluder {
                     mesh: full,
                     matrix: *matrix,

@@ -170,7 +170,8 @@ cargo fmt --check
   shows it: `cargo run -p real_demos --example sky_garden -- --shot <folder>`. After changes, compare with
   the real three.js: `cargo run -p real_demos --example three_page -- <page.js> games/coin_rush <pictures>`
   for the pages in `games/tools/three_pages/pages`, and `node games/tools/three_pages/chrome.mjs
-  <node_modules/three> games/coin_rush <pictures>` for the same ones in Chrome.
+  <node_modules/three> games/coin_rush <pictures>` for the same ones in Chrome. To play a game that is a page without a window, with keys and
+  mouse at given seconds: `cargo run --release -p real_demos --example three_play -- <project> <pictures> "5:+KeyW 6:shot=a 7:end"`.
 - Car maker and Ship maker show vehicles made from code: `cargo run -p real_demos --example
   car_maker -- --shot <folder>`, and the same with `ship_maker`. Both are in `src/makers`.
 - The logo is a gem whose shape and colors are in `website/tools/gem.mjs`. After changing it, run `update.mjs`,

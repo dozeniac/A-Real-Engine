@@ -31,7 +31,8 @@ jobs:
     name: Linux
     uses: ./.github/workflows/tests.yml
     with:
-      system: ubuntu-latest
+      # The driver without a graphics card of newer ones ends the tests that draw.
+      system: ubuntu-24.04
 
   # What exporting a game needs, each on a computer of its own.
   parts:

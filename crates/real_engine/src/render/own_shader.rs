@@ -204,6 +204,11 @@ pub struct ShaderImage {
     pub help: String,
 }
 
+/// Where a program reads what the corners of a mesh bring besides the usual. The
+/// last two places are those of bones.
+pub(super) const EXTRA_PLACES: [u32; 6] = [12, 13, 14, 15, 10, 11];
+pub(super) const EXTRAS_WITH_BONES: usize = 4;
+
 /// A program that a script brings instead of a file, such as those of pages
 /// made with three.js. It is written in the language of the engine's `shaders`, declares
 /// `struct GlueValues` with the `slots` that it reads, and does its work in
@@ -214,7 +219,8 @@ pub struct ShaderProgram {
     /// How many vectors go from corners to pixels, up to 9.
     pub passed: usize,
     /// How many vectors each corner of a mesh has to bring in
-    /// [`Mesh::extras`](super::Mesh::extras), up to 4.
+    /// [`Mesh::extras`](super::Mesh::extras), up to 6. Meshes with bones only
+    /// bring the first 4.
     pub extras: usize,
     /// It is for many copies of one thing.
     pub copies: bool,
@@ -705,19 +711,23 @@ impl ShaderProgram {
             put(format_args!("page_pass[{at}] = in.more_{at};"));
         }
         put(format_args!("}}"));
-        let letters = &["a", "b", "c", "d"][..self.extras.min(4)];
-        let (mut inputs, mut load) = (String::new(), String::new());
-        for (at, letter) in letters.iter().enumerate() {
-            write!(inputs, ", @location({}) {letter}: vec4<f32>", at + 12).expect("same");
-            write!(load, "page_extra[{at}] = {letter}; ").expect("same");
-        }
+        let read = |most: usize| {
+            let (mut inputs, mut load) = (String::new(), String::new());
+            for (at, place) in EXTRA_PLACES[..most].iter().take(self.extras).enumerate() {
+                write!(inputs, ", @location({place}) extra_{at}: vec4<f32>").expect("same");
+                write!(load, "page_extra[{at}] = extra_{at}; ").expect("same");
+            }
+            (inputs, load)
+        };
+        let (inputs, load) = read(EXTRA_PLACES.len());
+        let (bone_inputs, bone_load) = read(EXTRAS_WITH_BONES);
         put(format_args!(
             "@vertex\n\
              fn vs_own(v: VertexIn, i: InstanceIn{inputs}) -> PageVaryings {{\n\
              {load}return page_vertex(v, i, model_matrix(i));\n}}\n\
              @vertex\n\
-             fn vs_own_skinned(v: VertexIn, i: InstanceIn, bones: BonesIn{inputs}) -> PageVaryings {{\n\
-             {load}return page_vertex(v, i, skin_matrix(i, bones));\n}}"
+             fn vs_own_skinned(v: VertexIn, i: InstanceIn, bones: BonesIn{bone_inputs}) -> PageVaryings {{\n\
+             {bone_load}return page_vertex(v, i, skin_matrix(i, bones));\n}}"
         ));
         text
     }

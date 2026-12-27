@@ -259,7 +259,12 @@ impl Renderer {
             return;
         };
         let current = self.meshes.get(&number).map(|mesh| mesh.version);
-        if current == Some(version) || mesh.indices.is_empty() {
+        if mesh.indices.is_empty() {
+            // It may have had triangles before, which must not stay.
+            self.meshes.remove(&number);
+            return;
+        }
+        if current == Some(version) {
             return;
         }
         let order = match current {

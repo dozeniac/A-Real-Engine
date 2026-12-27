@@ -99,6 +99,21 @@ var<private> bump_sun: f32 = 1.0;
 // How much of the sky a place sees. Lamps shine there all the same.
 var<private> sky_share: f32 = 1.0;
 
+// How much of the surroundings a surface mirrors, as three.js reckons it. Rough
+// things hardly get brighter towards their rim.
+fn mirrored_share(f0: vec3<f32>, nv: f32, roughness: f32) -> vec3<f32> {
+    let r = roughness * vec4<f32>(-1.0, -0.0275, -0.572, 0.022) + vec4<f32>(1.0, 0.0425, 1.04, -0.04);
+    let a = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y;
+    let parts = vec2<f32>(-1.04, 1.04) * a + r.zw;
+    return f0 * parts.x + parts.y;
+}
+
+// Three colors that stand for all of the surroundings.
+fn own_surroundings(direction: vec3<f32>) -> vec3<f32> {
+    let far = select(globals.mirrored[2].rgb, globals.mirrored[0].rgb, direction.y > 0.0);
+    return mix(globals.mirrored[1].rgb, far, smoothstep(0.0, 0.7, abs(direction.y)));
+}
+
 fn shade(
     world: vec3<f32>, n: vec3<f32>, geometric: vec3<f32>,
     base: vec3<f32>, metallic: f32, roughness_in: f32, openness: f32,
@@ -135,9 +150,16 @@ fn shade(
     }
     let f0 = mix(vec3<f32>(0.04), base, metallic);
     let nv = max(dot(n, v), 0.0);
-    let fresnel = f0 + (max(vec3<f32>(1.0 - roughness), f0) - f0) * pow(1.0 - nv, 5.0);
+    var fresnel = f0 + (max(vec3<f32>(1.0 - roughness), f0) - f0) * pow(1.0 - nv, 5.0);
     let mirrored = reflect(-v, n);
-    var reflected = open_sky(mirrored);
+    let has_own = globals.mirrored[0].w > 0.5;
+    var reflected = vec3<f32>(0.0);
+    if has_own {
+        fresnel = mirrored_share(f0, nv, roughness);
+        reflected = own_surroundings(mirrored);
+    } else {
+        reflected = open_sky(mirrored);
+    }
     // Nobody sees clouds in rough things, and they cost more than all of the
     // light. The fewer looks into the clouds, the smoother it has to be.
     let clouded = 1.0 - smoothstep(0.6, 0.8, roughness + select(0.0, 0.3, globals.sky_more.z < 4.0));
@@ -147,6 +169,10 @@ fn shade(
     }
     // Light that is set by hand has nothing in it to be mirrored.
     var around = irradiance * select(1.0, globals.counts.y, globals.fog.w > 0.5);
+    if has_own {
+        // Blurred so much that only up and down are left.
+        around = mix(globals.mirrored[2].rgb, globals.mirrored[0].rgb, mirrored.y * 0.5 + 0.5);
+    }
     reflected *= globals.counts.y;
     if bounce.w > 0.0 {
         // Indoors, the sky is only mirrored where it can be seen.

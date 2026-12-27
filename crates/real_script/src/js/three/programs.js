@@ -2,13 +2,14 @@
 // usual materials. The engine translates them, see `glsl/mod.rs`.
 import { Color, Matrix3, Matrix4, NoColorSpace, Vector2 } from "./math.js";
 import { Material, NearestFilter } from "./core.js";
+import { copiesInShader } from "./copies.js";
 import { LIT, OWNABLE, PLAIN, ShaderChunk } from "./chunks.js";
 import { hint } from "./page.js";
 
 const { command } = $engine;
 
 // What is known about an image. Also in `three.rs`.
-const [FLIPPED, IS_DATA, USUAL, SHARP, PLACE_BITS] = [1, 2, 4, 8, 4];
+const [FLIPPED, IS_DATA, USUAL, SHARP, FROM_SCREEN, PLACE_BITS] = [1, 2, 4, 8, 16, 5];
 
 const value = (all) => Object.fromEntries(Object.entries(all).map(([name, one]) => [name, { value: one }]));
 export const UniformsUtils = {
@@ -109,6 +110,9 @@ function ownedBy(text) {
   return own;
 }
 
+/** What the engine cannot know of copies that only the shader puts in their places. */
+const OWNED_BY_COPIES = { OWN_vColor: "", OWN_vNormal: "" };
+
 /** The names of the images that a shader can read. */
 function imagesIn(text, hasMap) {
   const names = new Set(hasMap ? ["map"] : []);
@@ -124,6 +128,8 @@ function waysOf(one, isUsual) {
   return (known?.flipY !== false || known?._target ? FLIPPED : 0)
     | (known && known.colorSpace !== NoColorSpace && !known._target ? 0 : IS_DATA)
     | (known?.magFilter === NearestFilter ? SHARP : 0)
+    // Copies of the screen hold colors as screens want them.
+    | (known?.isFramebufferTexture ? FROM_SCREEN : 0)
     // The first place of a material is that of its map.
     | (isUsual ? USUAL | (0 << PLACE_BITS) : 0);
 }
@@ -135,7 +141,7 @@ export function forgetPrograms() { programs = new Map(); }
 /** The program of a material, made when it is needed. `state` remembers what the
  * page made of it. Null if it cannot be shown. */
 export function programOf(state, material, ways) {
-  const { renderer, instanced, tinted, cuts, fog, rough, metal, nextId } = ways;
+  const { renderer, instanced, spread, tinted, cuts, fog, rough, metal, nextId } = ways;
   const { isShaderMaterial } = material;
   if (state.version !== material.version || !state.shader) {
     state.version = material.version;
@@ -169,21 +175,23 @@ export function programOf(state, material, ways) {
   key = key * 4 + m.side;
   const usual = isShaderMaterial ? "" : "map";
   let seen = 0;
-  for (const name of state.images) seen = seen * 16 + waysOf(uniforms[name], name === usual);
-  if (state.key === key && state.seen === seen) return state.program;
+  for (const name of state.images) seen = seen * 32 + waysOf(uniforms[name], name === usual);
+  if (state.key === key && state.looked === seen) return state.program;
   state.key = key;
-  state.seen = seen;
+  // `seen` is taken: it says when the material was looked at last.
+  state.looked = seen;
 
-  const defines = { ...definesOf(material, { ...ways, fog }), ...ownedBy(shader.vertexShader) };
+  const defines = { ...definesOf(material, { ...ways, fog }), ...ownedBy(shader.vertexShader), ...(spread && OWNED_BY_COPIES) };
   const head = Object.entries(defines).map(([name, value]) => (value === false ? "" : `#define ${name} ${value === true ? "" : value}\n`)).join("");
-  const text = `${head}|${instanced}|${seen}|${shader.vertexShader}|${shader.fragmentShader}`;
+  const text = `${head}|${instanced}${spread}|${seen}|${shader.vertexShader}|${shader.fragmentShader}`;
   let program = programs.get(text);
   if (program === undefined) {
     const [vertex, fragment] = [shader.vertexShader, shader.fragmentShader].map((part) => head + whole(part));
+    const before = spread ? copiesInShader(tinted) : "";
     const pictures = state.images;
     const ways = pictures.map((name) => waysOf(uniforms[name], name === usual));
     const id = nextId();
-    const made = command("program", { id, vertex, fragment, copies: instanced, pictures, ways });
+    const made = command("program", { id, vertex: before + vertex, fragment, copies: instanced && !spread, pictures, ways });
     if (made.problem) hint(`${material.name || material.type}: its shader cannot be shown, so it looks plain. ${made.problem}`);
     program = made.problem ? null : { id, values: made.values, slots: made.slots, extras: made.extras, pictures: pictures.filter((name) => name !== usual) };
     if (program) program.shape = program.extras.map(({ name, at }) => `${name}${at}`).join();
@@ -250,17 +258,22 @@ export function numbersOf(state) {
   return null;
 }
 
-/** What a shape brings for a program besides the usual, for all of its points. */
-export function extrasOf(program, geometry) {
+/** What a shape brings for a program besides the usual, for all of its points.
+ * With `copies` it is what differs from one copy to the next, for so many. */
+export function extrasOf(program, geometry, copies) {
   const { extras } = program;
-  const { count } = geometry.attributes.position;
+  const count = copies ?? geometry.attributes.position.count;
   const last = extras.at(-1);
   const each = Math.ceil((last.at + last.size) / 4) * 4;
   const all = new Float32Array(count * each);
   for (const { name, at, size } of extras) {
     const from = geometry.attributes[name];
     if (!from) continue;
-    if (from.isInstancedBufferAttribute) hint(`the attribute \`${name}\` is different for each copy, which shaders cannot read here`);
+    const { isInstancedBufferAttribute: differs = false } = from;
+    if (geometry.isInstancedBufferGeometry ? differs !== (copies !== undefined) : differs) {
+      if (!geometry.isInstancedBufferGeometry) hint(`the attribute \`${name}\` is different for each copy, which shaders only read of an InstancedBufferGeometry or an InstancedMesh`);
+      continue;
+    }
     for (let i = 0; i < Math.min(count, from.count); i++) {
       for (let k = 0; k < Math.min(size, from.itemSize); k++) all[i * each + at + k] = from.getComponent(i, k);
     }

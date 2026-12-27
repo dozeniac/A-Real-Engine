@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use super::aside::{Aside, Started};
 use super::gpu::{Instance, LineVertex, DEPTH};
-use super::own_shader::Part;
+use super::own_shader::{Part, EXTRAS_WITH_BONES, EXTRA_PLACES};
 use super::packed::Packed;
 use super::{
     shaders, BoneWeights, Detail, Material, Quality, QualityLevel, QualityPart, Shader,
@@ -1297,22 +1297,28 @@ impl Pipelines {
             step_mode: wgpu::VertexStepMode::Vertex,
             attributes: &heat_attributes,
         });
-        let extra_attributes = wgpu::vertex_attr_array![
-            12 => Float32x4, 13 => Float32x4, 14 => Float32x4, 15 => Float32x4
-        ];
-        let extra_count = pipeline.extras().min(extra_attributes.len());
-        let extras = (extra_count > 0).then(|| {
-            Some(wgpu::VertexBufferLayout {
-                array_stride: (extra_count * size_of::<[f32; 4]>()) as u64,
-                step_mode: wgpu::VertexStepMode::Vertex,
-                attributes: &extra_attributes[..extra_count],
+        const EACH: usize = size_of::<[f32; 4]>();
+        let extra_count = pipeline.extras().min(EXTRA_PLACES.len());
+        let extra_attributes: [_; EXTRA_PLACES.len()] =
+            std::array::from_fn(|at| wgpu::VertexAttribute {
+                format: wgpu::VertexFormat::Float32x4,
+                offset: (at * EACH) as u64,
+                shader_location: EXTRA_PLACES[at],
+            });
+        let extras = |most: usize| {
+            (extra_count > 0).then(|| {
+                Some(wgpu::VertexBufferLayout {
+                    array_stride: (extra_count * EACH) as u64,
+                    step_mode: wgpu::VertexStepMode::Vertex,
+                    attributes: &extra_attributes[..extra_count.min(most)],
+                })
             })
-        });
+        };
         let mut mesh_buffers = vec![vertices.clone(), instances.clone()];
-        mesh_buffers.extend(extras.clone());
+        mesh_buffers.extend(extras(EXTRA_PLACES.len()));
         let melt_buffers = [vertices.clone(), instances.clone(), heat];
         let mut skinned_buffers = vec![vertices, instances.clone(), bones];
-        skinned_buffers.extend(extras);
+        skinned_buffers.extend(extras(EXTRAS_WITH_BONES));
         let sprite_buffers = [instances];
         let line_buffers = [lines];
 

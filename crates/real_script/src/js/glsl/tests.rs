@@ -33,6 +33,7 @@ fn picture(name: &str, at: Option<usize>, flipped: bool) -> Picture {
         data: false,
         usual: at.is_some(),
         sharp: false,
+        from_screen: false,
     }
 }
 

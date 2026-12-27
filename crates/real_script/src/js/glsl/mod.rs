@@ -22,7 +22,7 @@ use write::Writer;
 /// Vectors that can go from corners to pixels. Also in `real_engine/src/render/shaders/own/program.wgsl`.
 const MOST_PASSED: usize = 9;
 /// Numbers that a corner can have besides those that every mesh has.
-pub(super) const MOST_EXTRAS: usize = 16;
+pub(super) const MOST_EXTRAS: usize = 24;
 
 /// Why a shader cannot be shown.
 #[derive(Debug, Clone, PartialEq)]
@@ -179,6 +179,8 @@ pub(super) struct Picture {
     pub usual: bool,
     /// Its pixels are squares, also from close by.
     pub sharp: bool,
+    /// Pages find colors as screens want them in it, and the engine keeps light.
+    pub from_screen: bool,
 }
 
 /// The images of a material that a page can use for its own, in this order.

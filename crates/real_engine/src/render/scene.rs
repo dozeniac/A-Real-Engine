@@ -916,6 +916,11 @@ pub struct OnlyShadow;
 #[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
 pub struct AllTriangles;
 
+/// An object whose shader puts it somewhere else than its mesh is, so that
+/// this says nothing about whether it is in view. It is always drawn.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
+pub struct AlwaysDrawn;
+
 /// Light from everywhere and fog that do not come from the [`Environment`]'s
 /// sky. For worlds with rules of their own, such as those of three.js scripts.
 /// Without this resource the sky decides. See also [`OwnLight`].
@@ -929,6 +934,17 @@ pub struct PlainLight {
     /// Shows bright light as film does, which never becomes plain white all at
     /// once. Without it, light is shown as it is.
     pub film: bool,
+    /// What smooth things mirror in place of the sky.
+    pub mirrored: Option<MirroredColors>,
+}
+
+/// Colors of the surroundings that smooth things mirror.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MirroredColors {
+    pub above: Vec3,
+    /// At the horizon.
+    pub middle: Vec3,
+    pub below: Vec3,
 }
 
 /// The [`PlainLight`] of one [`Camera`], in place of that of the world.

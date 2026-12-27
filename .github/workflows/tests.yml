@@ -77,8 +77,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target/debug
-          key: tests-${{ runner.os }}-${{ matrix.cache }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: tests-${{ runner.os }}-${{ matrix.cache }}-${{ steps.rust.outputs.version }}-
+          key: tests-${{ runner.os == 'Linux' && inputs.system || runner.os }}-${{ matrix.cache }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: tests-${{ runner.os == 'Linux' && inputs.system || runner.os }}-${{ matrix.cache }}-${{ steps.rust.outputs.version }}-
       - name: Tests
         run: cargo test --locked --no-fail-fast ${{ matrix.run }}
       # Our own crates are built anew each time, so only the libraries are kept.

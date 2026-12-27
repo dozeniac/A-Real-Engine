@@ -149,6 +149,8 @@ pub(super) struct Model {
     pub(super) unseen: bool,
     /// See [`AllTriangles`].
     pub(super) exact: bool,
+    /// See [`AlwaysDrawn`].
+    pub(super) always: bool,
     /// Where its bones start.
     pub(super) bones: Option<u32>,
     pub(super) layers: u32,

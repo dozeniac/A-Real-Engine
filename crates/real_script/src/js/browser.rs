@@ -231,7 +231,7 @@ impl Host {
     }
 
     /// The browser itself decides how long scripts can take.
-    pub fn be_patient(&mut self, _: bool) {}
+    pub fn wait_for(&mut self, _: std::time::Duration) {}
 
     /// Calls a function of `prelude.js`.
     pub fn call(&mut self, name: &str, data: &[Data]) -> Result<Data, String> {

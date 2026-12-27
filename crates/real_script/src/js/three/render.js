@@ -6,6 +6,7 @@ import {
   Mesh, MeshBasicMaterial, NearestFilter, NoToneMapping, Object3D, OrthographicCamera, PCFShadowMap, Scene, Texture,
   WebGLCoordinateSystem, WebGPUCoordinateSystem,
 } from "./core.js";
+import { copiesAsShape, hasOwnValues } from "./copies.js";
 import { WebGLRenderTarget } from "./loaders.js";
 import { edges, PlaneGeometry } from "./shapes.js";
 import { extrasOf, forgetPrograms, hasProgram, numbersOf, picturesFor, programOf } from "./programs.js";
@@ -131,6 +132,7 @@ function shapeOf(geometry) {
   note(index?.version);
   note(drawRange.start);
   note(drawRange.count);
+  note(geometry.instanceCount);
   for (const name of USED) {
     note(attributes[name]);
     note(attributes[name]?.version);
@@ -196,9 +198,12 @@ function meshOf(geometry, material, group, bones, program) {
   if (mesh.stamp === shape.stamp) return mesh;
   mesh.stamp = shape.stamp;
   const { position, normal, uv, skinIndex, skinWeight } = geometry.attributes;
-  const paint = painted === "normals" ? normalColors(geometry) : painted ? floats(geometry.attributes.color, 4, 1) : none;
+  const copies = geometry.isInstancedBufferGeometry ? geometry._copies : undefined;
+  const { color } = geometry.attributes;
+  const differs = copies !== undefined && painted === "colors" && color.isInstancedBufferAttribute === true;
+  const paint = painted === "normals" ? normalColors(geometry) : painted && !differs ? floats(color, 4, 1) : none;
   const lists = [
-    Uint32Array.of(mesh.id, flags), floats(position, 3), floats(normal, 3), floats(uv, 2), paint, cornersOf(geometry, group),
+    copies === undefined ? Uint32Array.of(mesh.id, flags) : Uint32Array.of(mesh.id, flags, copies), floats(position, 3), floats(normal, 3), floats(uv, 2), paint, cornersOf(geometry, group),
   ];
   if (bones && skinIndex && skinWeight) {
     lists.push(Uint32Array.from(floats(skinIndex, 4)), floats(skinWeight, 4), bones.binds);
@@ -207,6 +212,10 @@ function meshOf(geometry, material, group, bones, program) {
     while (lists.length < 9) lists.push(none);
     lists.push(extrasOf(program, geometry));
     for (const { name } of program.extras) shape.more.add(name);
+  }
+  if (copies !== undefined) {
+    while (lists.length < 10) lists.push(none);
+    lists.push(more ? extrasOf(program, geometry, copies) : none, differs ? floats(color, 4, 1).subarray(0, copies * 4) : none);
   }
   pour(MESH, lists);
   return mesh;
@@ -286,6 +295,35 @@ function targetOf(target) {
     command("target", about);
   }
   return sent.entry.id;
+}
+
+/** What the image of a part of the screen is drawn into. */
+function copyOf(texture) {
+  const target = new WebGLRenderTarget(texture.image.width, texture.image.height);
+  target.texture.magFilter = texture.magFilter;
+  texture.addEventListener("dispose", () => target.dispose());
+  return target;
+}
+/** A camera that sees a part of what another one sees, in pixels from the lower left. */
+function partOf(camera, whole, { x, y, width, height }) {
+  if (width === whole.x && height === whole.y) return camera;
+  const part = camera.clone(false);
+  // How far the middle of the part is from that of the whole, in halves of the whole.
+  const [right, up] = [(x + width / 2) / (whole.x / 2) - 1, (y + height / 2) / (whole.y / 2) - 1];
+  if (camera.isOrthographicCamera) {
+    const [w, h] = [(camera.right - camera.left) / 2 / camera.zoom, (camera.top - camera.bottom) / 2 / camera.zoom];
+    const [mx, my] = [(camera.right + camera.left) / 2 + right * w, (camera.top + camera.bottom) / 2 + up * h];
+    const [pw, ph] = [(w * width) / whole.x, (h * height) / whole.y];
+    Object.assign(part, { left: mx - pw, right: mx + pw, top: my + ph, bottom: my - ph, zoom: 1 });
+  } else {
+    if (Math.max(Math.abs(right), Math.abs(up)) > 0.02) hint("`copyFramebufferToTexture` takes parts from the middle of the screen");
+    Object.assign(part, { zoom: (camera.zoom * whole.y) / height, aspect: width / height });
+  }
+  part.updateProjectionMatrix();
+  part.matrixAutoUpdate = part.matrixWorldAutoUpdate = false;
+  part.matrixWorld.copy(camera.matrixWorld);
+  part.matrixWorldInverse.copy(camera.matrixWorldInverse);
+  return part;
 }
 
 /** Six images around one place, as one image of the whole sky. */
@@ -443,12 +481,68 @@ function stateOf(material, object) {
 const neverShaded = (material, object) => object?.isMesh === true && !object.receiveShadow
   && cutter?.shadowMap.enabled === true && (isLit(material) || material.isMeshToonMaterial === true);
 
+/** What decides how a material looks, as one list. Its order does not matter. */
+const TRAITS = [
+  "flatShading", "vertexColors", "wireframe", "visible", "side", "blending", "transmission", "opacity", "transparent", "alphaTest",
+  "alphaHash", "depthTest", "depthWrite", "forceSinglePass", "polygonOffset", "polygonOffsetFactor", "polygonOffsetUnits", "metalness",
+  "roughness", "clearcoat", "clearcoatRoughness", "shininess", "emissiveIntensity", "clippingPlanes",
+];
+const MAPS = ["normalMap", "emissiveMap", "aoMap", "roughnessMap", "metalnessMap"];
+
+/** Whether a material is what it was in the last picture. Most are, and to describe
+ * one anew takes much longer. */
+function isMaterialAsBefore(sent, m, object, program) {
+  if (m.alphaMap || (m.isShaderMaterial && !program)) return false;
+  const was = (sent.traits ??= []);
+  let at = 0;
+  let same = true;
+  const note = (value) => {
+    if (was[at] !== value) {
+      was[at] = value;
+      same = false;
+    }
+    at++;
+  };
+  note(program);
+  note(object?.customDepthMaterial);
+  note(neverShaded(m, object));
+  for (let i = 0; i < TRAITS.length; i++) note(m[TRAITS[i]]);
+  for (const color of [m.color, m.emissive]) {
+    note(color?.r);
+    note(color?.g);
+    note(color?.b);
+  }
+  note(m.normalScale?.x);
+  const map = m.map ?? m.matcap;
+  note(imageOf(map, true, m.blending === AdditiveBlending));
+  for (let i = 0; i < MAPS.length; i++) note(imageOf(m[MAPS[i]], MAPS[i] === "emissiveMap"));
+  const laid = map ?? m.normalMap ?? m.roughnessMap ?? m.emissiveMap ?? m.aoMap;
+  if (laid) {
+    if (laid.matrixAutoUpdate) laid.updateMatrix();
+    const e = laid.matrix.elements;
+    for (const k of [0, 1, 3, 4, 6, 7]) note(e[k]);
+    note(laid.flipY);
+  }
+  if (cutter.clippingPlanes.length || (cutter.localClippingEnabled && m.clippingPlanes?.length)) {
+    for (const value of cutsOf(m)) note(value);
+  }
+  if (program) for (const [name, texture] of picturesFor(sent)) {
+    note(name);
+    note(imageOf(texture, texture.colorSpace !== NoColorSpace));
+  }
+  note(at);
+  if (sent.surface?.entry.gone) return false;
+  if (sent.surface) sent.surface.entry.used = round;
+  return same;
+}
+
 function materialOf(material, object) {
   const sent = stateOf(material, object);
   const written = hasProgram(material) && !object?.isPoints;
   if (object?.isPoints && material.isShaderMaterial) hint("points cannot have a shader of the page yet, so they get a plain color");
   const instanced = object?.isInstancedMesh === true;
   const tinted = instanced && object.instanceColor !== null;
+  const spread = instanced && hasOwnValues(object);
   sent.disposed = false;
   if (sent.entry && !sent.entry.gone) {
     sent.entry.used = round;
@@ -462,11 +556,6 @@ function materialOf(material, object) {
   // Whatever decides which mesh it needs, and whether it is shown at all.
   sent.entry.ways = (m.flatShading ? 1 : 0) | (m.vertexColors ? 2 : 0) | (m.wireframe ? 4 : 0) | (m.visible === false ? 8 : 0) | (m.side << 4);
   const lit = isLit(m);
-  let color = m.isShaderMaterial ? colorOfShader(m) : m.isMeshNormalMaterial ? new Color(1, 1, 1) : m.color ?? new Color(1, 1, 1);
-  const glows = m.blending === AdditiveBlending;
-  const clear = m.transmission > 0;
-  for (const name in UNKNOWN) if (m[name]) hint(`\`${name}\` of materials is not shown. ${UNKNOWN[name]}`);
-
   let [metal, rough] = [0, 1];
   if (m.isMeshStandardMaterial) {
     [metal, rough] = [m.metalness, m.roughness];
@@ -478,9 +567,18 @@ function materialOf(material, object) {
   let program = null;
   if (written) {
     if (!lit && !m.isMeshBasicMaterial && !m.isShaderMaterial) hint(`${m.type}: \`onBeforeCompile\` has no effect for this kind`);
-    else program = programOf(sent, m, { renderer: cutter, instanced, tinted, cuts: (cuts?.length ?? 0) / 4, fog, rough, metal, nextId: () => ++ids });
+    else program = programOf(sent, m, { renderer: cutter, instanced, spread, tinted, cuts: (cuts?.length ?? 0) / 4, fog, rough, metal, nextId: () => ++ids });
   }
   sent.entry.program = program;
+  if (sent.was && isMaterialAsBefore(sent, m, object, program)) {
+    sendNumbers(sent, program);
+    return sent.entry;
+  }
+  let color = m.isShaderMaterial ? colorOfShader(m) : m.isMeshNormalMaterial ? new Color(1, 1, 1) : m.color ?? new Color(1, 1, 1);
+  const glows = m.blending === AdditiveBlending;
+  const clear = m.transmission > 0;
+  for (const name in UNKNOWN) if (m[name]) hint(`\`${name}\` of materials is not shown. ${UNKNOWN[name]}`);
+
   const map = m.map ?? m.matcap;
   const fields = {
     kind: lit ? "lit" : m.isMeshToonMaterial ? "toon" : "plain",
@@ -536,9 +634,14 @@ function materialOf(material, object) {
     sent.was = now;
     command("material", { id: sent.entry.id, color: flat(color), glow: strength ? flat(glow, strength) : vec(), ...fields });
   }
+  sendNumbers(sent, program);
+  return sent.entry;
+}
+
+/** What a page wrote into the uniforms of its shader. */
+function sendNumbers(sent, program) {
   const numbers = program?.slots ? numbersOf(sent) : null;
   if (numbers) pour(NUMBERS, [Uint32Array.of(sent.entry.id), numbers]);
-  return sent.entry;
 }
 
 // ------------------------------------------------------------------- objects
@@ -581,7 +684,7 @@ const shadesOf = (object, view) => (view.onlyShadows ? ONLY_SHADOW : object.cast
 function isAsBefore(object, geometry, quick, view) {
   const { material } = object;
   if (quick.material !== material || quick.geometry !== geometry || view.over) return false;
-  if (quick.order !== object.renderOrder) return false;
+  if (quick.order !== object.renderOrder || quick.culled !== object.frustumCulled) return false;
   if (quick.shades !== shadesOf(object, view)) return false;
   const { entry, mesh } = quick;
   if (entry.gone || mesh.gone) return false;
@@ -677,12 +780,15 @@ function showObject(object, view) {
     const isLine = object.isLine || (object.isMesh && material.wireframe);
     const kind = isLine ? "lines" : object.isPoints ? "points" : "mesh";
     const entry = isLine ? null : materialOf(material, object);
-    const mesh = kind === "mesh" ? meshOf(geometry, material, group, bones, entry.program) : null;
+    // One shape of all copies, if the shader reads more of each than its place.
+    const spread = kind === "mesh" && entry.program && hasOwnValues(object);
+    const instanced = object.isInstancedMesh === true && !spread;
+    const mesh = kind === "mesh" ? meshOf(spread ? copiesAsShape(object) : geometry, material, group, bones, entry.program) : null;
     const { color = new Color(1, 1, 1) } = material;
     const own = isLine ? `${color.r},${color.g},${color.b},${material.transparent ? material.opacity : 1}` : "";
     const size = object.isPoints ? `${material.size}${material.sizeAttenuation}` : "";
     const casts = shadesOf(object, view);
-    const now = `${kind}/${mesh?.id}/${entry?.id}/${bones?.key}/${own}/${size}/${casts}/${object.renderOrder}`;
+    const now = `${kind}/${mesh?.id}/${entry?.id}/${bones?.key}/${own}/${size}/${casts}/${object.renderOrder}/${object.frustumCulled}`;
     if (now !== part.was) {
       if (part.was && part.was.split("/")[0] !== kind) {
         command("forget things", part.id);
@@ -692,9 +798,10 @@ function showObject(object, view) {
       part.was = now;
       command("thing", {
         id: part.id, kind, mesh: mesh?.id, material: entry?.id, bones: bones ? bones.skeleton.bones.length : 0,
-        instanced: object.isInstancedMesh === true, matrix: matrixWorld.elements,
+        instanced, matrix: matrixWorld.elements,
         color: isLine ? flat(color) : vec(1, 1, 1), opacity: isLine && material.transparent ? material.opacity : 1,
         size: material.size, shrinks: material.sizeAttenuation !== false, shades: casts !== false, unseen: casts === ONLY_SHADOW,
+        always: spread || object.frustumCulled === false,
         order: object.renderOrder,
       });
       part.poses = undefined;
@@ -704,7 +811,7 @@ function showObject(object, view) {
     if (moved) {
       placeAt(part.id, matrixWorld);
     }
-    if (object.isInstancedMesh) copiesOf(object, part);
+    if (instanced) copiesOf(object, part);
     if (bones) poseOf(bones.skeleton, part);
     const visible = material.visible !== false;
     if (part.hidden === visible) {
@@ -712,11 +819,11 @@ function showObject(object, view) {
       record.changed = true;
     }
     view.info.calls++;
-    const triangles = kind === "mesh" ? (geometry.index ?? geometry.attributes.position).count / 3 : 0;
+    const triangles = kind === "mesh" ? ((geometry.index ?? geometry.attributes.position).count / 3) * (geometry._copies ?? (object.isInstancedMesh ? object.count : 1)) : 0;
     view.info.triangles += triangles;
     const simple = kind === "mesh" && !group && !bones && !object.isInstancedMesh && !view.over;
     const plain = simple && !hasOwnHook(object, "onBeforeRender") && !hasOwnHook(object, "onAfterRender");
-    record.quick = plain ? { id: part.id, geometry, material, entry, mesh, ways: entry.ways, shades: casts, order: object.renderOrder, triangles } : null;
+    record.quick = plain ? { id: part.id, geometry, material, entry, mesh, ways: entry.ways, shades: casts, order: object.renderOrder, culled: object.frustumCulled, triangles } : null;
   });
   if (hasOwnHook(object, "onAfterRender")) {
     object.onAfterRender(view.renderer, view.scene, view.camera, geometry, object.material, null);
@@ -833,9 +940,28 @@ function showBackdrop(texture, view) {
   const shot = camera._shown ?? {};
   const far = (shot.far ?? 2000) * 0.98;
   const high = camera.isOrthographicCamera ? shot.height / 2 : (far * Math.tan(((shot.fov ?? 50) * Math.PI) / 360)) / (shot.zoom ?? 1);
-  mesh.matrixWorld.makeScale(high * view.aspect, high, 1).setPosition(shot.x ?? 0, shot.y ?? 0, -far).premultiply(camera.matrixWorld);
+  mesh.matrixWorld.makeScale(high * (shot.aspect ?? view.aspect), high, 1).setPosition(shot.x ?? 0, shot.y ?? 0, -far).premultiply(camera.matrixWorld);
   showObject(mesh, view);
 }
+
+/** The colors that surroundings have, and the light that comes from there. */
+function ringsOf(environment, strength) {
+  const times = (color, by) => new Color().copy(color).multiplyScalar(by * strength);
+  const known = environment._rings;
+  if (known) {
+    const both = (a, b) => times(a, 0.65).add(times(b, 0.35));
+    return {
+      above: times(known.above, 1), middle: times(known.middle, 1), below: times(known.below, 1),
+      fromAbove: both(known.above, known.middle), fromBelow: both(known.below, known.middle),
+    };
+  }
+  const all = environment._around ?? new Color(0.55, 0.6, 0.68);
+  // Mirrors show that the light comes from above.
+  return { above: times(all, 1), middle: times(all, 0.45), below: times(all, 0.45), fromAbove: times(all, 1), fromBelow: times(all, 0.8) };
+}
+
+/** Sizes in whole pixels are never quite as wide as a camera says. */
+const MOST_ROUNDED = 0.01;
 
 function sendScene(view, light) {
   const { scene, camera, renderer } = view;
@@ -856,13 +982,15 @@ function sendScene(view, light) {
   if (environment?.isCubeTexture) skyOf(environment);
   let around;
   let edge;
+  let lowest;
   if (environment) {
     // Surroundings also light everything from all sides.
-    around = new Color().copy(environment._around ?? new Color(0.55, 0.6, 0.68)).multiplyScalar(scene.environmentIntensity);
-    above.add(around);
-    below.add(new Color().copy(around).multiplyScalar(0.8));
-    // Mirrors show that the light comes from above.
-    edge = new Color().copy(around).multiplyScalar(0.45);
+    const rings = ringsOf(environment, scene.environmentIntensity);
+    around = rings.above;
+    edge = rings.middle;
+    lowest = rings.below;
+    above.add(new Color().copy(rings.fromAbove));
+    below.add(new Color().copy(rings.fromBelow));
   }
   camera.updateWorldMatrix?.(true, false);
   const shot = camera._shown ?? {};
@@ -874,6 +1002,9 @@ function sendScene(view, light) {
   } else {
     fields.fov = 2 * Math.atan(Math.tan(((shot.fov ?? 50) * Math.PI) / 360) / (shot.zoom ?? 1));
   }
+  // The engine always looks as wide as the picture is. A page may want it stretched.
+  const stretched = shot.aspect / view.aspect;
+  if (Math.abs(stretched - 1) > MOST_ROUNDED) matrix.multiply(new Matrix4().makeScale(stretched, 1, 1));
   if (sun) {
     const away = point.setFromMatrixPosition(camera.matrixWorld).distanceTo(sun.to);
     fields.shadow_distance = Math.round(Math.min(300, Math.max(8, camera.isOrthographicCamera ? (shot.far ?? 100) : Math.min(away, 100) + sun.far * 0.7)));
@@ -882,7 +1013,7 @@ function sendScene(view, light) {
   Object.assign(fields, {
     sky: picture !== undefined || whole !== undefined || view.sky !== null, background: flat(back), picture, whole,
     sky_light: scene.backgroundIntensity ?? 1,
-    exposure: view.film ? renderer.toneMappingExposure : 1, film: view.film, mirrored: environment ? 1 : 0, around: around && flat(around), horizon: edge && flat(edge), above: flat(above), below: flat(below),
+    exposure: view.film ? renderer.toneMappingExposure : 1, film: view.film, mirrored: environment ? 1 : 0, around: around && flat(around), horizon: edge && flat(edge), lowest: lowest && flat(lowest), above: flat(above), below: flat(below),
     ...(view.layer === SCREEN ? renderer._effects : {}),
   });
   if (view.sky) {
@@ -1306,7 +1437,21 @@ export class WebGLRenderer {
     this.readRenderTargetPixels();
     return pixels;
   }
-  copyFramebufferToTexture() {}
+  /** Gives an image what is on the screen so far, or a part of it that begins at
+   * `from`. It is drawn once more for that. */
+  copyFramebufferToTexture(texture, from) {
+    if (from?.isTexture) [texture, from] = [from, texture];
+    const shown = this._target ? null : drawn;
+    if (!shown) return;
+    if (shown.overlays.some((one) => !one.quads)) return hint("`copyFramebufferToTexture` only knows scenes that were drawn on the screen with one camera");
+    const { width, height } = texture.image;
+    texture._target ??= copyOf(texture);
+    const target = texture._target;
+    if (target.width !== width || target.height !== height) target.setSize(width, height);
+    const whole = this.getDrawingBufferSize(new Vector2());
+    const camera = partOf(shown.camera, whole, { x: from?.x ?? 0, y: from?.y ?? 0, width, height });
+    shown.scenes.forEach((scene, i) => this._shoot(scene, camera, i === 0, target, this._alpha));
+  }
   initTexture() {}
   resetState() {}
   getContext() { return { getExtension: () => null, getParameter: () => 0, isContextLost: () => false }; }

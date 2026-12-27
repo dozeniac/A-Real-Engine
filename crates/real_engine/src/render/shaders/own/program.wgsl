@@ -17,7 +17,7 @@ var<private> page_normal: vec3<f32>;
 var<private> page_uv: vec2<f32>;
 var<private> page_color: vec3<f32>;
 var<private> page_tint: vec4<f32>;
-var<private> page_extra: array<vec4<f32>, 4>;
+var<private> page_extra: array<vec4<f32>, 6>;
 var<private> page_clip: vec4<f32>;
 var<private> page_point: f32;
 var<private> page_world: vec3<f32>;
@@ -238,6 +238,10 @@ fn page_smoothstep_3(a: vec3<f32>, b: vec3<f32>, x: vec3<f32>) -> vec3<f32> {
 fn page_smoothstep_4(a: vec4<f32>, b: vec4<f32>, x: vec4<f32>) -> vec4<f32> {
     let t = clamp((x - a) / (b - a), vec4<f32>(0.0), vec4<f32>(1.0));
     return t * t * (3.0 - 2.0 * t);
+}
+
+fn page_as_on_screen(color: vec4<f32>) -> vec4<f32> {
+    return vec4<f32>(page_to_screen(color.rgb), color.a);
 }
 
 fn page_to_screen(light: vec3<f32>) -> vec3<f32> {

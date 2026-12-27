@@ -3,6 +3,17 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-27: Bottlefield's Yard with shooting and one bot
+
+- Taskitty 303, and 3777 in Bottlefield's workspace. `tools/real-engine` in Bottlefield's repository builds the slice: a match against one bot with the game's own code, and a small HUD in place of its HTML interface.
+- New for pages with three.js: numbers of their own for the copies of an `InstancedMesh` and `InstancedBufferGeometry`, `copyFramebufferToTexture` for lenses, cameras of another shape than the window, `PMREMGenerator.fromScene` lights and mirrors in three
+  colors (above, horizon, below), deep calls, `getElementById` for removed elements, and up to 10 seconds for one step of a page. Materials that did not change are skipped.
+- A mistake of the engine: a mesh that lost all its triangles kept showing the old ones. Drops of a blown-up drink hung in the air because of it.
+- `three_play` plays such a project without a window. Two more pages to compare with three.js: `copies` and `shine`.
+- GitHub's tests on Linux ended while drawing with the driver for computers without a graphics card in Ubuntu 26.04. In Ubuntu 24.04 with its older driver they pass, so the tests run there now. What is wrong in the newer driver is not known.
+- Checked: whole matches played without a window with the real textures: shooting, a kill, reloading, the sniper's scope, being killed, its replay, coming back, and the end. New tests for each part above, all tests and clippy. Half of the steps took 8 to 18 ms with a debug build
+  running beside it. Not checked: by hand in a window, in a browser, with a gamepad, and the tests on GitHub's Linux computers, which run with the next push. There is no sound in the slice yet.
+
 ## 2026-12-27: Tests on Linux, and faster builds on GitHub
 
 - The first run on GitHub's Linux computers found a mistake in the engine (Taskitty 282): a script in C# that used something that is `null` could end the whole game. .NET notices `null` with a signal, which ran on the 8 KB that Rust gives

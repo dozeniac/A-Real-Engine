@@ -26,6 +26,11 @@ pub(super) const FILES: &[(&str, &str)] = &[
     ),
     ("engine:three/render.js", include_str!("three/render.js")),
     ("engine:three/chunks.js", include_str!("three/chunks.js")),
+    ("engine:three/copies.js", include_str!("three/copies.js")),
+    (
+        "engine:three/surroundings.js",
+        include_str!("three/surroundings.js"),
+    ),
     (
         "engine:three/programs.js",
         include_str!("three/programs.js"),
@@ -111,6 +116,10 @@ const VISIBLE: i32 = 7;
 const SHEET: i32 = 8;
 const NUMBERS: i32 = 9;
 
+/// What a mesh brings for each of its copies, among its lists.
+const COPY_EXTRAS: usize = 9;
+const COPY_COLORS: usize = 10;
+
 const FLAT: u32 = 1;
 const INSIDE_OUT: u32 = 2;
 /// Its normals stay, because a shader of the page turns them.
@@ -122,7 +131,8 @@ const FLIPPED: u32 = 1;
 const IS_DATA: u32 = 2;
 const USUAL: u32 = 4;
 const SHARP: u32 = 8;
-const PLACE_BITS: u32 = 4;
+const FROM_SCREEN: u32 = 16;
+const PLACE_BITS: u32 = 5;
 
 /// Something that is shown.
 struct Thing {
@@ -139,6 +149,8 @@ struct Thing {
     shades: bool,
     /// Only its shadow is shown.
     unseen: bool,
+    /// Its shader puts it anywhere, see [`AlwaysDrawn`].
+    always: bool,
     /// Only its copies are shown, never the thing itself.
     instanced: bool,
     instances: Vec<Entity>,
@@ -268,7 +280,11 @@ pub(super) fn pour(world: &mut World, op: i32, lists: &[Numbers]) -> Result<Data
     let id = *head.first().ok_or("nothing was sent")?;
     match op {
         MESH => {
-            let mesh = mesh_from(head.get(1).copied().unwrap_or(0), &lists[1..]);
+            let mut mesh = mesh_from(head.get(1).copied().unwrap_or(0), &lists[1..]);
+            if let Some(&copies) = head.get(2) {
+                let floats = |at: usize| lists.get(at + 1).map_or(&[][..], Numbers::floats);
+                copy_mesh(&mut mesh, copies, floats(COPY_EXTRAS), floats(COPY_COLORS));
+            }
             asset(world, meshes, id, mesh);
         }
         IMAGE => {
@@ -442,6 +458,39 @@ fn mesh_from(flags: u32, lists: &[Numbers]) -> Mesh {
     }
 }
 
+/// Puts so many copies of a mesh next to each other in the list of its corners.
+/// They only differ in what a shader reads for each of them, and in color.
+fn copy_mesh(mesh: &mut Mesh, copies: u32, extras: &[f32], colors: &[f32]) {
+    let copies = copies as usize;
+    let count = mesh.vertices.len();
+    let corners = std::mem::take(&mut mesh.indices);
+    let shift = |copy: usize| corners.iter().map(move |at| at + (copy * count) as u32);
+    mesh.indices = (0..copies).flat_map(shift).collect();
+    mesh.vertices = mesh.vertices.repeat(copies);
+    for (copy, color) in colors.chunks_exact(4).take(copies).enumerate() {
+        let color = [0, 1, 2, 3].map(|c| (color[c].clamp(0.0, 1.0) * 255.0).round() as u8);
+        for vertex in &mut mesh.vertices[copy * count..(copy + 1) * count] {
+            vertex.color = color;
+        }
+    }
+    if copies == 0 || count == 0 {
+        mesh.extras.clear();
+        return;
+    }
+    // Each number is given either for the corners or for the copies, and is
+    // zero in the other list.
+    let (each, own) = (mesh.extras.len() / count, extras.as_chunks::<4>().0);
+    let usual = std::mem::take(&mut mesh.extras);
+    mesh.extras = (0..copies * count * each)
+        .map(|at| {
+            let (corner, part) = (at / each, at % each);
+            let (copy, corner) = (corner / count, corner % count);
+            let (a, b) = (usual[corner * each + part], own.get(copy * each + part));
+            std::array::from_fn(|k| a[k] + b.map_or(0.0, |b| b[k]))
+        })
+        .collect();
+}
+
 fn smooth_normals(mesh: &mut Mesh) {
     let mut normals = vec![Vec3::ZERO; mesh.vertices.len()];
     for corners in mesh.indices.chunks_exact(3) {
@@ -503,7 +552,7 @@ fn place(world: &mut World, id: u32, matrix: Mat4) {
 }
 
 fn instances(world: &mut World, id: u32, places: &[f32], colors: &[f32]) {
-    let Some((holder, (renderer, shades, unseen, layers, order), whole, mut entities)) =
+    let Some((holder, (renderer, shades, unseen, always, layers, order), whole, mut entities)) =
         shown(world).things.get_mut(&id).map(|thing| {
             let renderer = thing.renderer.filter(|_| thing.layers != 0);
             thing.places = matrices(places).collect();
@@ -514,6 +563,7 @@ fn instances(world: &mut World, id: u32, places: &[f32], colors: &[f32]) {
                     renderer,
                     thing.shades,
                     thing.unseen,
+                    thing.always,
                     Layers(thing.layers),
                     thing.order,
                 ),
@@ -555,6 +605,9 @@ fn instances(world: &mut World, id: u32, places: &[f32], colors: &[f32]) {
                 }
                 if unseen {
                     made.insert(OnlyShadow);
+                }
+                if always {
+                    made.insert(AlwaysDrawn);
                 }
                 if layers != Layers::default() {
                     made.insert(layers);
@@ -842,6 +895,7 @@ fn make_thing(world: &mut World, fields: &Fields) -> Result<(), String> {
         thing.renderer = renderer;
         thing.shades = fields.flag("shades");
         thing.unseen = fields.flag("unseen");
+        thing.always = fields.flag("always");
         thing.order = order;
         layers = thing.layers;
         let same = thing.bones.len() == bones;
@@ -882,6 +936,7 @@ fn make_thing(world: &mut World, fields: &Fields) -> Result<(), String> {
         order,
         shades: fields.flag("shades"),
         unseen: fields.flag("unseen"),
+        always: fields.flag("always"),
         bones,
         instanced,
         instances: Vec::new(),
@@ -900,7 +955,7 @@ fn apply_renderer(world: &mut World, id: u32) {
     };
     let renderer = thing.renderer.filter(|_| thing.layers != 0);
     let (shades, layers, order) = (thing.shades, Layers(thing.layers), thing.order);
-    let unseen = thing.unseen;
+    let (unseen, always) = (thing.unseen, thing.always);
     let mut entities = thing.instances.clone();
     if !thing.instanced {
         entities.push(thing.entity);
@@ -920,6 +975,10 @@ fn apply_renderer(world: &mut World, id: u32) {
         match unseen {
             true => entity.insert(OnlyShadow),
             false => entity.remove::<OnlyShadow>(),
+        };
+        match always {
+            true => entity.insert(AlwaysDrawn),
+            false => entity.remove::<AlwaysDrawn>(),
         };
         match layers == Layers::default() {
             true => entity.remove::<Layers>(),
@@ -1025,6 +1084,7 @@ fn program(world: &mut World, fields: &Fields) -> Data {
             data: has(IS_DATA),
             usual: has(USUAL),
             sharp: has(SHARP),
+            from_screen: has(FROM_SCREEN),
         }
     });
     let made = glsl::translate(
@@ -1201,6 +1261,11 @@ fn light_of(fields: &Fields) -> PlainLight {
         below: fields.vector("below"),
         fog,
         film: fields.flag("film"),
+        mirrored: fields.has("lowest").then(|| MirroredColors {
+            above: fields.vector("around"),
+            middle: fields.vector("horizon"),
+            below: fields.vector("lowest"),
+        }),
     }
 }
 

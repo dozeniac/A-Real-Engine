@@ -36,7 +36,8 @@ Website: https://arealengine.com. Code: https://github.com/sysoutch/A-Real-Engin
 - The visible name is "A Real Engine". Crates, folders and the C# namespace stay
   `real_*` and `RealEngine`.
 - Feature crates depend only on `real_engine` (`real_script` also on
-  `real_scene`). `real_runtime` joins them, and `real_editor` builds on that.
+  `real_scene`). `real_props` and `real_vehicles` also use `real_clean`, which cleans up meshes.
+  `real_runtime` joins them, and `real_editor` builds on that.
 - `real_props` makes things (crates, doors, rocks) and figures from numbers. No generated models
   come into this repository: their licenses do not allow it everywhere. The `.glb` files of the games that show things
   are written by `cargo run -p real_props --example game_models`, never by hand, then rebuild the games.

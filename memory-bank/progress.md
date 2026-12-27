@@ -3,6 +3,11 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-27: The clean-up of models is a crate of its own
+
+- `real_engine::clean` is now the crate `real_clean` (Taskitty 297, REND-50). Nothing else changed. Crates and vehicles use it in games too, so this tidies the engine but does not make games smaller.
+- Checked: clippy, all tests.
+
 ## 2026-12-27: The Melt Gun is out of the engine
 
 - The component `MeltWeapon`, its shapes, sounds and effects, the four entries of the Create menu, the tool `melt_weapon` and `melt.fire`, `hold`, `aim` and `target` are gone (Taskitty 296, REND-48).

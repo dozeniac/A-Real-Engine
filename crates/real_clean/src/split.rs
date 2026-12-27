@@ -8,7 +8,7 @@ use super::cut::{halves, triangles};
 use super::hidden::share;
 use super::shape::{edge, Face, Shape};
 use super::{weld, Part, MOST_NEAR, NEAR};
-use crate::render::{Mesh, Vertex};
+use real_engine::render::{Mesh, Vertex};
 
 /// One side of a cut.
 #[derive(Debug, Clone, Default)]

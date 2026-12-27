@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use glam::{DVec3, Vec3};
 
 use super::shape::{Face, Shape};
-use crate::render::Vertex;
+use real_engine::render::Vertex;
 
 /// The places of a shape, to tell later which ones are new.
 pub struct Known(HashSet<[u64; 3]>);

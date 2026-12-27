@@ -13,7 +13,7 @@ use super::shape::{edge, Face, Shape};
 struct Patch {
     faces: Vec<usize>,
     at: Vec<u32>,
-    corners: Vec<crate::render::Vertex>,
+    corners: Vec<real_engine::render::Vertex>,
 }
 
 /// Less than this share of a patch is not worth it.

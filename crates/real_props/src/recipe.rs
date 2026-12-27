@@ -10,7 +10,7 @@ mod tests;
 
 use std::collections::BTreeMap;
 
-use real_engine::clean::{clean_up, CleanUp, Part};
+use real_clean::{clean_up, CleanUp, Part};
 use real_engine::model::{Model, ModelNode};
 use real_engine::prelude::*;
 use real_engine::render::Vertex;

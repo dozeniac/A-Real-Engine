@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use glam::{DMat4, DVec3, Mat3, Vec2, Vec3};
 
 use super::{bounds, Cleaned, Part};
-use crate::render::{Mesh, Vertex};
+use real_engine::render::{Mesh, Vertex};
 
 /// What covers triangles.
 #[derive(Debug, Clone, Copy)]

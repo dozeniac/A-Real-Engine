@@ -3383,6 +3383,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "real_clean"
+version = "0.5.0"
+dependencies = [
+ "bytemuck",
+ "glam 0.33.12",
+ "real_engine",
+ "serde",
+]
+
+[[package]]
 name = "real_demos"
 version = "0.5.0"
 dependencies = [
@@ -3427,6 +3437,7 @@ dependencies = [
  "pollster",
  "real_animation",
  "real_audio",
+ "real_clean",
  "real_engine",
  "real_mcp",
  "real_nav",
@@ -3571,6 +3582,7 @@ name = "real_props"
 version = "0.5.0"
 dependencies = [
  "bevy_ecs",
+ "real_clean",
  "real_engine",
  "ron",
  "serde",
@@ -3720,6 +3732,7 @@ dependencies = [
  "bevy_ecs",
  "image",
  "pollster",
+ "real_clean",
  "real_engine",
  "serde",
 ]

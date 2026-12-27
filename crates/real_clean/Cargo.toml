@@ -1,0 +1,14 @@
+[package]
+name = "real_clean"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Cleans up models that were put together from parts, for Real Engine"
+
+[dependencies]
+glam.workspace = true
+real_engine.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+bytemuck.workspace = true

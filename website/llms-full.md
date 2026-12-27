@@ -3890,10 +3890,10 @@ one of them and use it often, instead of joining all.
 The built-in cars, ships and planes are cleaned by
 themselves, in the background while the game runs. In a browser they are not.
 
-In Rust, `real_engine::clean` does the same with meshes made by code:
+In Rust, `real_clean` does the same with meshes made by code:
 
 ```rust
-use real_engine::clean::{clean_up, CleanUp, Part};
+use real_clean::{clean_up, CleanUp, Part};
 
 let (wood, iron) = (0, 1);
 let parts = [

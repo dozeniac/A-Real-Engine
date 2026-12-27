@@ -2,7 +2,7 @@
 //! one chooses, so the numbers are there before anything is changed.
 
 use egui::{vec2, Align, Color32, DragValue, Layout, Rect, RichText, Sense, Stroke, Ui};
-use real_engine::clean::{Amount, CleanUp, Report};
+use real_clean::{Amount, CleanUp, Report};
 
 use super::plan::Plan;
 use super::{grouped, reasons, Cleaning, Target};

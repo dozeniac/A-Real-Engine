@@ -9,8 +9,8 @@ mod window;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use real_clean::{CleanUp, Report};
 use real_engine::background::{Task, Worker};
-use real_engine::clean::{CleanUp, Report};
 use real_engine::prelude::*;
 use real_runtime::{AssetKind, PREFAB_END};
 use real_scene::{Prefabs, Scene, SceneEntity, VERSION};

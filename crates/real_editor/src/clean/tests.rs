@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use real_engine::clean::CleanUp;
+use real_clean::CleanUp;
 use real_engine::prelude::*;
 use real_scene::{Prefabs, RawValue};
 

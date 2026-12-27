@@ -6,8 +6,8 @@
 use std::sync::Arc;
 
 use bevy_ecs::prelude::*;
+use real_clean::{clean_up, CleanUp, Part};
 use real_engine::background::{alone, Task, Worker};
-use real_engine::clean::{clean_up, CleanUp, Part};
 use real_engine::prelude::*;
 use real_engine::remembered::Remembered;
 

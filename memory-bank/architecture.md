@@ -16,6 +16,7 @@
 | `real_script` | Script API, Lua, JavaScript, C#, the `Scripts` component |
 | `real_terrain` | Ground made of volume: shape, brushes, meshes, grass on it, its files |
 | `real_tiles` | 2D levels painted with tiles: maps, tilesets, edges by neighbors, solid shapes |
+| `real_clean` | Cleans up models made of parts: joins corners, takes out what is hidden, fewer triangles and draw calls |
 | `real_melt` | Things that melt: heat in a small grid, the meshes of craters and holes |
 | `real_ui` | Text, layout and input of game interfaces; writes `Overlay` every frame |
 | `real_sprites` | Turns 3D models into pictures: photos, normal maps, pixel art. Not on the web |
@@ -127,11 +128,11 @@ materials, not of pictures, sprites or the interface, and none that scripts chan
 `arrive.rs` packs them one after another once nothing else is waiting; without one they are packed
 at once on all processors. `ImageCompression` holds what a project leaves out.
 
-Clean-up: `real_engine::clean` has pure functions on meshes (join corners, close gaps along
+Clean-up: `real_clean` has pure functions on meshes (join corners, close gaps along
 edges, cut where parts cross, take out what no ray from outside reaches, one mesh for each
 material, cut by a plane). `CleanUp::light()` is for games, `CleanUp::exact()` for closed shapes.
 `real_vehicles/src/clean.rs` runs it on a background thread and swaps the meshes when they are
-ready. `clean/shorten.rs` moves hidden ends of triangles along their own edges. `clean/fewer.rs` takes needless corners out after cutting. In the editor, `clean/plan.rs` decides which objects may become one, `clean/window.rs`
+ready. `real_clean/src/shorten.rs` moves hidden ends of triangles along their own edges. `fewer.rs` takes needless corners out after cutting. In the editor, `clean/plan.rs` decides which objects may become one, `clean/window.rs`
 shows it, and `assistant/cleaning.rs` is the tool.
 
 Models: `real_engine::model` reads a glTF file without knowing scenes.

@@ -7,6 +7,7 @@ description = "Built-in crates, chests, doors, rocks and figures, for Real Engin
 
 [dependencies]
 bevy_ecs.workspace = true
+real_clean.workspace = true
 real_engine.workspace = true
 serde.workspace = true
 

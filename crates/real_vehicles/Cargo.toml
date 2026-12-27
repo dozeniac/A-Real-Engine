@@ -7,6 +7,7 @@ description = "Built-in cars and sailing ships, for Real Engine"
 
 [dependencies]
 bevy_ecs.workspace = true
+real_clean.workspace = true
 real_engine.workspace = true
 serde.workspace = true
 

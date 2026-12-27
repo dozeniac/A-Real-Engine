@@ -6,7 +6,7 @@
 //! parts always give the same meshes. In one line:
 //!
 //! ```
-//! use real_engine::clean::{clean_up, CleanUp, Part};
+//! use real_clean::{clean_up, CleanUp, Part};
 //! use real_engine::prelude::*;
 //!
 //! let long = Mesh::cuboid(Vec3::new(3.0, 1.0, 1.0));
@@ -34,7 +34,7 @@ mod weld;
 use glam::{DVec3, Mat4};
 use serde::{Deserialize, Serialize};
 
-use crate::render::{Material, Mesh, Surface, Transparency};
+use real_engine::render::{Material, Mesh, Surface, Transparency};
 use shape::Shape;
 pub use split::{split, Half};
 

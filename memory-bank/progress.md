@@ -3,6 +3,13 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-27: The longest files of the editor in smaller ones
+
+- Taskitty 299. The assistant's tools, the panels, the open project, the Inspector, the canvas of nodes, the window for sprites and the pictures of the editor are each split by topic. The functions `material` and `environment` of the
+  Inspector are one function per topic now. Nothing works differently.
+- Checked: the code before and after compared line by line, all tests of the editor, clippy, and the same pictures from the editor before and after: panels, nodes, sprites, hub, fields and shaders. They only differ in folders, addresses in
+  the console and which picture of an animation is shown. Still long, and left alone: `real_physics/backend.rs`, `render/scene.rs` and the scripts' `three.rs` of the engine, and `pictures/docs.rs`.
+
 ## 2026-12-27: All games of the website built again
 
 - With the engine of today and the settings for size (Taskitty 291). Every program is smaller than before. Not uploaded yet: `publish_games.py`, then a deploy.

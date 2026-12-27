@@ -503,7 +503,7 @@ its own program, to bring its own components, names that program there.
 ## Adding tools
 
 Tools are plain functions. All are listed in `TOOLS` in
-`crates/real_editor/src/assistant/tools.rs`, where most of them are too. Those
+`crates/real_editor/src/assistant/tools/list.rs`, and most of them are in the files next to it. Those
 for prefabs, the interface, particles and animations have files of their own
 next to it. Write the function, add it to `TOOLS`, and run
 

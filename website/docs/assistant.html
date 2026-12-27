@@ -112,7 +112,7 @@
 <div class="listing"><div class="code-head"><span>Command</span></div><pre tabindex="0"><code>real_mcp [--project &lt;folder&gt;] [--editor &lt;program&gt;]</code></pre></div>
 <p>Without <code>--project</code>, the folder it is started in is the project. Without <code>--editor</code>, it starts the <code>real_editor</code> next to itself, or the program named in the environment variable <code>REAL_EDITOR</code>. A game that opens the editor from its own program, to bring its own components, names that program there.</p>
 <h2 id="adding-tools">Adding tools</h2>
-<p>Tools are plain functions. All are listed in <code>TOOLS</code> in <code>crates/real_editor/src/assistant/tools.rs</code>, where most of them are too. Those for prefabs, the interface, particles and animations have files of their own next to it. Write the function, add it to <code>TOOLS</code>, and run</p>
+<p>Tools are plain functions. All are listed in <code>TOOLS</code> in <code>crates/real_editor/src/assistant/tools/list.rs</code>, and most of them are in the files next to it. Those for prefabs, the interface, particles and animations have files of their own next to it. Write the function, add it to <code>TOOLS</code>, and run</p>
 <div class="listing"><div class="code-head"><span>Command</span></div><pre tabindex="0"><code>cargo run -p real_editor -- --tools docs/assistant-tools.md</code></pre></div>
 <p><code>real_mcp</code> asks the editor for its tools, so it needs no change, and an assistant that is connected hears about new tools when the editor is opened again.</p>
 </article></main>

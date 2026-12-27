@@ -52,7 +52,7 @@ Website: https://arealengine.com. Code: https://github.com/sysoutch/A-Real-Engin
   `cargo run -p real_runtime --example script_api` to renew `docs/script-api.md`.
 - New editor icons go through `crates/real_editor/src/icons.rs`.
 - The engine is made to be used with an assistant. Its tools are listed in
-  `crates/real_editor/src/assistant/tools.rs` (larger groups have a file of
+  `crates/real_editor/src/assistant/tools/list.rs` (larger groups have a file of
   their own next to it): when the editor learns something
   new, add or extend a tool for it, then run
   `cargo run -p real_editor -- --tools docs/assistant-tools.md` (a test checks

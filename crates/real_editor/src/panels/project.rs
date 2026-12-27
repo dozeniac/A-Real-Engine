@@ -1,0 +1,197 @@
+//! The settings of the project.
+
+use crate::icons;
+use crate::inspector;
+use crate::parts::Shown;
+use crate::templates;
+use crate::theme::*;
+use crate::widgets::{self, Tool as Button};
+use crate::workspace::{file_label, Tab, Workspace};
+use egui::{vec2, RichText, Ui};
+use real_engine::prelude::FrameStats;
+use real_runtime::{AssetKind, ProjectSettings};
+
+impl Workspace {
+    pub(super) fn project_settings(&mut self, ui: &mut Ui) {
+        let mut settings = self.project.settings.clone();
+        inspector::grid(ui, "project", |ui| {
+            inspector::name(ui, "Name");
+            let field = egui::TextEdit::singleline(&mut settings.name);
+            ui.add(field.desired_width(f32::INFINITY));
+            ui.end_row();
+            inspector::name(ui, "Icon");
+            let label = |icon: &str| match icon {
+                "" => "The engine's gem".to_string(),
+                icon => file_label(icon).to_string(),
+            };
+            widgets::combo("icon of the game")
+                .selected_text(label(&settings.icon))
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(&mut settings.icon, String::new(), label(""));
+                    for (_, name) in self.assets.iter().filter(|a| a.0 == AssetKind::Image) {
+                        ui.selectable_value(&mut settings.icon, name.clone(), label(name));
+                    }
+                })
+                .response
+                .on_hover_text(
+                    "What Windows shows for the exported game: on its file, its window and in the taskbar. Best is a square image of 256 pixels or more.",
+                );
+            ui.end_row();
+            inspector::name(ui, "First scene");
+            widgets::combo("first scene")
+                .selected_text(file_label(&settings.main_scene))
+                .show_ui(ui, |ui| {
+                    for (_, name) in self.assets.iter().filter(|a| a.0 == AssetKind::Scene) {
+                        let label = file_label(name);
+                        ui.selectable_value(&mut settings.main_scene, name.clone(), label);
+                    }
+                });
+            ui.end_row();
+            inspector::name(ui, "Interface theme");
+            let theme = settings.theme.name().unwrap_or("Your own");
+            let hint = "Colors, corners and fonts of all ready-made interface parts";
+            let button = Button::new(icons::PALETTE, hint).text(theme).color(PINK);
+            if button.raised().show(ui).clicked() {
+                self.parts.shown = Shown::Theme;
+                self.show = Some(Tab::Interface);
+            }
+            ui.end_row();
+            inspector::name(ui, "2D game");
+            widgets::check(ui, &mut settings.two_d);
+            ui.end_row();
+            inspector::name(ui, "Platforms");
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
+                for platform in templates::PLATFORMS {
+                    let wanted = settings.platforms.contains(&platform);
+                    let only_one = wanted && settings.platforms.len() == 1;
+                    let name = templates::platform_label(platform);
+                    let hint = match only_one {
+                        true => format!("{name}. A game needs at least one platform."),
+                        false => name.to_string(),
+                    };
+                    let button = Button::new(icons::of_platform(platform), &hint);
+                    let button = button.on(wanted).raised().show(ui);
+                    if button.clicked() && !only_one {
+                        settings.platforms.retain(|other| *other != platform);
+                        if !wanted {
+                            settings.platforms.push(platform);
+                        }
+                    }
+                }
+            });
+            ui.end_row();
+            inspector::name(ui, "Pixel art");
+            widgets::check(ui, &mut settings.pixel_art)
+                .on_hover_text("Keep hard pixel edges. Applies when the project is opened again.");
+            ui.end_row();
+            inspector::name(ui, "Compress images");
+            self.compression(ui, &mut settings);
+            ui.end_row();
+            if settings.compress_images && !settings.exact_images.is_empty() {
+                inspector::name(ui, "Exact images");
+                self.exact_images(ui, &mut settings);
+                ui.end_row();
+            }
+            inspector::name(ui, "Frame limit");
+            let hint = "The game draws at most so many pictures a second. Without a limit, a fast screen keeps the graphics card busy and loud for little. A script can change it with quality.set_frame_limit, for a menu.";
+            let limits = [30, 60, 90, 120, 144, 240, 0];
+            frames(ui, "frame limit", &mut settings.most_frames, &limits, hint);
+            ui.end_row();
+            inspector::name(ui, "In the background");
+            let hint = "The same while another window is in front of the game. It goes on, but leaves the computer to the other program.";
+            let limits = [5, 15, 30, 60, 0];
+            let slow = &mut settings.most_frames_in_background;
+            frames(ui, "frames behind", slow, &limits, hint);
+            ui.end_row();
+            inspector::name(ui, "Automatic quality");
+            widgets::check(ui, &mut settings.auto_quality).on_hover_text(
+                "The exported game gets a smaller and then a simpler picture by itself where a computer or phone cannot keep up. A script can change it with quality.auto.",
+            );
+            ui.end_row();
+            inspector::name(ui, "Fix mouse jumps");
+            widgets::check(ui, &mut settings.fix_mouse_jumps).on_hover_text(
+                "Browsers sometimes report a mouse movement that never happened, and the view snaps around. This leaves such jumps out. Only matters for games in a browser.",
+            );
+            ui.end_row();
+            inspector::name(ui, "Phone full screen");
+            widgets::check(ui, &mut settings.full_screen_on_phones).on_hover_text(
+                "Hides the address bar of a phone's browser: the exported game fills the screen from the first touch on. iPhones only do that for games on the home screen.",
+            );
+            ui.end_row();
+        });
+        if settings != self.project.settings {
+            self.project.settings = settings;
+            self.show_image_settings();
+            if let Err(error) = self.project.save() {
+                log::error!("{error}");
+            }
+        }
+    }
+
+    /// Whether images are compressed on the graphics card, and what that saves.
+    fn compression(&mut self, ui: &mut Ui, settings: &mut ProjectSettings) {
+        let stats = self.live.app.world.get_resource::<FrameStats>().copied();
+        ui.horizontal(|ui| {
+            let check = widgets::check(ui, &mut settings.compress_images).on_hover_text(
+                "Images on models take a quarter of the memory of the graphics card. Files stay as they are. Pixel art, sprites, the interface and small images are never compressed. To leave out one image or model, click it in the content with the right mouse button.",
+            );
+            self.spots.push(("compress images".into(), check.rect));
+            let Some(stats) = stats.filter(|stats| stats.image_memory > 0) else {
+                return;
+            };
+            let megabytes = |bytes: u64| format!("{:.1} MB", bytes as f64 / 1e6);
+            let now = megabytes(stats.image_memory);
+            let exact = stats.image_memory + stats.image_memory_saved;
+            let words = match 100 * stats.image_memory_saved / exact {
+                less if less > 0 && settings.compress_images => format!("{now}, {less}% less"),
+                _ => now.clone(),
+            };
+            let hint = format!(
+                "The images in the view take {now} on the graphics card. As they are, it would be {}.",
+                megabytes(exact)
+            );
+            let words = RichText::new(words).size(12.0).color(WEAK);
+            ui.add(egui::Label::new(words).truncate()).on_hover_text(hint);
+        });
+    }
+
+    /// The files that are left out, each with a button to compress it again.
+    fn exact_images(&mut self, ui: &mut Ui, settings: &mut ProjectSettings) {
+        let mut freed = None;
+        ui.vertical(|ui| {
+            for name in &settings.exact_images {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 4.0;
+                    let hint = format!("Compress {} again", file_label(name));
+                    let button = Button::new(icons::X, &hint).show(ui);
+                    self.spots.push((format!("compress {name}"), button.rect));
+                    if button.clicked() {
+                        freed = Some(name.clone());
+                    }
+                    let words = RichText::new(file_label(name)).size(12.0);
+                    ui.add(egui::Label::new(words).truncate())
+                        .on_hover_text(name);
+                });
+            }
+        });
+        if let Some(name) = freed {
+            settings.exact_images.retain(|file| *file != name);
+        }
+    }
+}
+
+/// A choice of how many pictures a second there are at most. 0 is no limit.
+fn frames(ui: &mut Ui, id: &str, most: &mut u32, choices: &[u32], hint: &str) {
+    let words = |most: u32| match most {
+        0 => "No limit".to_string(),
+        most => format!("{most} a second"),
+    };
+    let list = widgets::combo(id).selected_text(words(*most));
+    let shown = list.show_ui(ui, |ui| {
+        for &choice in choices {
+            ui.selectable_value(most, choice, words(choice));
+        }
+    });
+    shown.response.on_hover_text(hint);
+}

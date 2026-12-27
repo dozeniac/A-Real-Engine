@@ -54,6 +54,9 @@ pieces that fall, colliders from the blocks, and `melt.*` for scripts. The gun t
 an entry of the asset library made of Lua, a shader, models and sounds, written by `games/tools/library/melt_gun.py`
 (models and sounds by `cargo run -p real_props --example melt_gun`). Meltdown has the same files.
 
+Files of the editor: what belongs to one tab or window is in a folder named after it, one file per topic, such as `panels/hierarchy.rs`, `workspace/files.rs`, `inspector/material.rs`, `nodes/canvas/wires.rs`
+and `sprites/window/preview.rs`. The file next to the folder (`panels.rs`) holds what they share.
+
 Hub: `real_editor/src/hub` is shown while no project is open. It only decides
 what to open or make; `Editor` does it. Its colors and widgets are in
 `theme.rs` and `widgets.rs`, and it remembers where it drew things (`spots`), so
@@ -203,7 +206,7 @@ Assistants: `real_editor::assistant` opens a "door", a TCP port on this computer
 only, and writes where it is and its key to `<temp>/a-real-engine/editors`.
 `real_mcp` is the MCP server an assistant starts. It finds the door of the
 editor that has its project open and passes every tool call through. The tools
-(all listed in `assistant/tools.rs`; those for prefabs, the interface, particles,
+(all listed in `assistant/tools/list.rs`; those for prefabs, the interface, particles,
 animations and blocked views in files next to it) run in the editor's own thread
 between frames
 (`Shell::about_to_wait`), and change the `Document` like the panels do, so undo,

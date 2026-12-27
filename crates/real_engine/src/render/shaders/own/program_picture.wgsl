@@ -25,7 +25,7 @@ fn page_light(
     return shade(world, s.n, s.geometric, s.base.rgb, s.metallic, s.roughness, page_open) + glow;
 }
 
-// Film, fog and mirror images. Gives a color for the screen, before it is
+// Film, fog and reflections. Gives a color for the screen, before it is
 // turned into its numbers.
 fn page_finish(light: vec3<f32>) -> vec3<f32> {
     page_finished = true;

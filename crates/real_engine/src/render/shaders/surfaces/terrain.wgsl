@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------- terrain
 
-// Ground made of volume, see the crate `real_terrain`. This follows
-// shader.wgsl and uses what is there. The corners of its meshes bring how much
+// Ground made of volume, see the crate `real_terrain`. It uses what
+// is in the other files. The corners of its meshes bring how much
 // of the sky they see and how bare they are in `uv`, and what was painted there
 // in `color`: grass, sand, rock and earth.
 //

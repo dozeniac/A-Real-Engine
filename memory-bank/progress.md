@@ -3,6 +3,15 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-27: The renderer in folders
+
+- `render/gpu.rs` and `render/shader.wgsl`, each over 5,000 lines, are now the folders `render/gpu` and `render/shaders`, one file for each job (Taskitty 295, REND-47). The longest
+  functions are broken up: `collect` into the scene, solid things, shadows and flat things, `render_from` into its steps, the constructor into layouts and samplers. Nothing else changed: see
+  `architecture.md` for what is where.
+- Checked: all tests, clippy, fmt; pictures of eight demos before and after, which are the same except where they differ from one run to the next anyway; the same draws, triangles and
+  speed with 3,600 objects; Coin rush, Gem digger, Meltdown, Glyph Mine and Hybrid in Chrome with WebGPU and WebGL; the old shader compiler of Windows. Not checked: the other games in a browser, real phones.
+- Next, as agreed: the Melt Gun into the library (296), the clean-up of models into a crate of its own (297), smaller games through parts that can be left out (298), then fields of scripts (293).
+
 ## 2026-12-27: Texture generator, and real terms
 
 - New crate `real_textures` and a window in the editor (Taskitty 290, ASSET-23): **Assets > Add > New texture…**, or "Texture generator…" at a material. A recipe gives color, normal map, surface map,

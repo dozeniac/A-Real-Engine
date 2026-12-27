@@ -37,7 +37,7 @@ impl PathEdge {
     ];
 
     /// What stands for it in the numbers of a ground material, where zero is
-    /// no edge. Also in `shader.wgsl`.
+    /// no edge. Also in `shaders/surfaces/ground_look.wgsl`.
     pub fn number(self) -> f32 {
         1.0 + self as u32 as f32
     }
@@ -84,7 +84,7 @@ impl PathShape {
     pub const ALL: [Self; 3] = [Self::Straight, Self::Bend, Self::Crossing];
 
     /// What stands for it in the numbers of a ground material, where zero is
-    /// no path of its own. Also in `shader.wgsl`.
+    /// no path of its own. Also in `shaders/surfaces/ground_look.wgsl`.
     pub fn number(self) -> f32 {
         1.0 + self as u32 as f32
     }

@@ -4,7 +4,7 @@
 //! those of three.js. The programs that they go into are in `three/chunks.js`
 //! and call the engine by names that begin with `engine`, for light, fog and
 //! mirror images. What comes out is the second half of a program that starts
-//! with `whole_shader.wgsl`, see [`ShaderProgram`].
+//! with `real_engine/src/render/shaders/own/program.wgsl`, see [`ShaderProgram`].
 
 mod names;
 #[cfg(test)]
@@ -19,7 +19,7 @@ use real_engine::prelude::ShaderProgram;
 
 use write::Writer;
 
-/// Vectors that can go from corners to pixels. Also in `whole_shader.wgsl`.
+/// Vectors that can go from corners to pixels. Also in `real_engine/src/render/shaders/own/program.wgsl`.
 const MOST_PASSED: usize = 9;
 /// Numbers that a corner can have besides those that every mesh has.
 pub(super) const MOST_EXTRAS: usize = 16;

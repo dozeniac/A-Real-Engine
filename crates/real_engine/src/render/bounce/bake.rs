@@ -502,7 +502,7 @@ impl Face {
     }
 }
 
-/// The light that film shows as this. As in `shader.wgsl`.
+/// The light that film shows as this. As in `shaders/helpers.wgsl`.
 fn light_behind(shown: Vec3) -> Vec3 {
     let y = shown.min(Vec3::ONE);
     let a = 2.51 - 2.43 * y;

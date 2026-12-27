@@ -262,7 +262,7 @@ fn turf() -> Image {
     finish(0.03, &heights, &tones)
 }
 
-/// The same as in `shader.wgsl`.
+/// The same as in `shaders`.
 fn shader_noise(at: Vec2) -> f32 {
     let first = at.floor();
     let part = at - first;
@@ -279,7 +279,7 @@ fn shader_noise(at: Vec2) -> f32 {
 impl Material {
     /// How green a place on [`Surface::Terrain`](super::Surface::Terrain) is,
     /// from 0 to 1, so that grass can stand exactly there. This is what
-    /// `terrain_kinds` in `terrain.wgsl` does for every pixel. `up` is how much
+    /// `terrain_kinds` in `shaders/surfaces/terrain.wgsl` does for every pixel. `up` is how much
     /// the ground faces up there, `sky` how much of the sky it sees, `bare` how
     /// bare it is, and `painted` how much grass, sand, rock and earth is painted.
     pub fn terrain_green(&self, at: Vec3, up: f32, sky: f32, bare: f32, painted: Vec4) -> f32 {
@@ -304,7 +304,7 @@ impl Material {
     }
 }
 
-/// For `melt.wgsl`: the inside of rock that broke, with how far the next crack
+/// For `shaders/surfaces/melt.wgsl`: the inside of rock that broke, with how far the next crack
 /// is where the others have their height.
 pub(super) fn broken_stone() -> Image {
     let mut gaps = Vec::with_capacity(SIZE * SIZE);
@@ -327,7 +327,7 @@ pub(super) fn broken_stone() -> Image {
     stone
 }
 
-/// In the order of the numbers in `terrain.wgsl`.
+/// In the order of the numbers in `shaders/surfaces/terrain.wgsl`.
 pub(super) fn images() -> [Image; 3] {
     [rock(), sand(), turf()]
 }

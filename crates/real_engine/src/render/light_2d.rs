@@ -133,7 +133,7 @@ impl NormalImages {
     }
 }
 
-/// As many as `Globals` in shader.wgsl has.
+/// As many as `Globals` in shaders/frame.wgsl has.
 pub(super) const MAX_LIGHTS: usize = 16;
 /// Looks to all sides of a lamp, or across the picture for a sun.
 pub(super) const RAYS: usize = 1024;

@@ -4,7 +4,7 @@ use bevy_ecs::prelude::*;
 use bytemuck::{Pod, Zeroable};
 use glam::{Vec2, Vec4};
 
-use super::Image;
+use super::{shaders, Image};
 use crate::assets::Handle;
 
 /// A rectangle on the screen, in pixels from the top left.
@@ -90,7 +90,10 @@ impl OverlayPass {
         screen_layout: &wgpu::BindGroupLayout,
         image_layout: &wgpu::BindGroupLayout,
     ) -> Self {
-        let shader = device.create_shader_module(wgpu::include_wgsl!("overlay.wgsl"));
+        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("overlay"),
+            source: wgpu::ShaderSource::Wgsl(shaders::OVERLAY.into()),
+        });
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("overlay"),
             bind_group_layouts: &[Some(screen_layout), Some(image_layout)],

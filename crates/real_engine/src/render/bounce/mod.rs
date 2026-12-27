@@ -99,7 +99,7 @@ impl LightGrid {
     }
 
     /// The light on what is there and faces this way, and how much sky it sees. As in
-    /// `shader.wgsl`.
+    /// `shaders/lighting.wgsl`.
     pub fn look(&self, place: Vec3, normal: Vec3) -> Vec4 {
         if self.places.is_empty() {
             return Vec4::ZERO;
@@ -248,7 +248,7 @@ impl LightGrid {
 }
 
 /// How far into the open a surface looks for its light, in steps of the grid. Also in
-/// `shader.wgsl`.
+/// `shaders/lighting.wgsl`.
 const OUTWARDS: f32 = 0.6;
 
 /// A number of 16 bits, for light, which is never below zero.

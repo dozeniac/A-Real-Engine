@@ -1,7 +1,7 @@
 // ------------------------------------------------------------- melting rock
 
-// A usual lit surface that heat changes, see the crate `real_melt`. This follows
-// terrain.wgsl and uses what is there. Every corner of its meshes brings what
+// A usual lit surface that heat changes, see the crate `real_melt`. It uses
+// terrain.wgsl. Every corner of its meshes brings what
 // the heat did to it: how hot it is; whether it was inside of the rock, and in
 // the upper half how deep; how scorched, and in the upper half how glassy; and
 // how hot it is right below. `color2` is the rock inside, and `extra.y` how

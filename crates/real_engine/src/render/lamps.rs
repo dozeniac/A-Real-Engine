@@ -9,14 +9,14 @@ use glam::{Mat4, UVec4, Vec3, Vec4};
 use super::culling::Frustum;
 use super::gpu::Lamp;
 
-/// So many lamps can shine in one picture. Also in `shader.wgsl`.
+/// So many lamps can shine in one picture. Also in `shaders/lamps.wgsl`.
 ///
 /// Together with the slices this fills the 16 KB that every browser allows.
 pub(super) const MAX_LAMPS: usize = 256;
-/// Slices along each axis. Also in `shader.wgsl`.
+/// Slices along each axis. Also in `shaders/lamps.wgsl`.
 const SLICES: usize = 40;
 /// Half of the slices lie within this many meters of the camera, the others
-/// get wider and reach as far as one likes. Also in `shader.wgsl`.
+/// get wider and reach as far as one likes. Also in `shaders/lamps.wgsl`.
 const NEAR: f32 = 30.0;
 /// Bits for all lamps, in groups of 128.
 const GROUPS: usize = MAX_LAMPS / 128;
@@ -103,7 +103,7 @@ impl LampsUniform {
 }
 
 /// Which slice something is in that lies this far from the camera along one
-/// axis. Also in `shader.wgsl`.
+/// axis. Also in `shaders/lamps.wgsl`.
 fn slice_of(offset: f32) -> usize {
     let share = offset / (offset.abs() + NEAR) * 0.5 + 0.5;
     ((share * SLICES as f32) as usize).min(SLICES - 1)

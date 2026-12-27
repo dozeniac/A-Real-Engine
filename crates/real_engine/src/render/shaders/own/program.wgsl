@@ -1,5 +1,5 @@
 // What surrounds a program that a script brings, see `ShaderProgram` in
-// own_shader.rs. This and shader.wgsl come first, then what is made for the
+// own_shader.rs. The rest of `shaders` and this come first, then what is made for the
 // program, and then the program itself: `page_corner` and `page_pixels`, which
 // read and write the variables here. They think as three.js does: the camera
 // looks along -Z, and what is drawn is a color for the screen.
@@ -27,7 +27,7 @@ var<private> page_pass: array<vec4<f32>, 9>;
 var<private> page_in: Varyings;
 var<private> page_front: bool;
 var<private> page_pixel: vec4<f32>;
-// What was lit, for its mirror images.
+// What was lit, for its reflections.
 var<private> page_lit: LitSurface;
 var<private> page_lit_at: vec3<f32>;
 var<private> page_open: f32;

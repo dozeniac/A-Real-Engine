@@ -1,0 +1,284 @@
+//! What is in the world for a picture, read once for all of its cameras.
+
+use super::*;
+
+/// A camera with its place, its own light, and which layers it sees.
+pub(super) type Seer = (Camera, Mat4, Option<PlainLight>, u32);
+
+pub(super) struct Scene {
+    pub cameras: Vec<Seer>,
+    /// Lights with the layers that they shine for.
+    pub suns: Vec<((DirectionalLight, Mat4), u32)>,
+    pub lamps: Vec<(Lamp, u32)>,
+    pub models: Vec<Model>,
+    /// The bones of some of the models.
+    skinned: Skinned,
+    /// What plants and water react to, with a radius each.
+    pub presences: Vec<Vec4>,
+    /// Sprites with how far back they stand, their place and their layers.
+    pub sprites: Vec<(Sprite, f32, Mat4, u32)>,
+    pub tiles: Vec<(TileBlock, Mat4, u32)>,
+    pub flat: Lights2d,
+}
+
+/// The bones of models, by the numbers of those.
+type Skinned = Vec<(usize, Vec<Option<Entity>>)>;
+
+fn read_models(world: &mut World, seen_layers: u32) -> (Vec<Model>, Skinned) {
+    let mut skinned = Vec::new();
+    let mut models: Vec<Model> = Vec::new();
+    type Shown<'a> = (
+        Entity,
+        &'a MeshRenderer,
+        Option<&'a LowPoly>,
+        &'a GlobalTransform,
+        Option<&'a BoneEntities>,
+        Option<&'a ShaderValues>,
+        Option<&'a Tint>,
+        (
+            Option<&'a NoShadow>,
+            Option<&'a OnlyShadow>,
+            Option<&'a FullShadow>,
+            Option<&'a AllTriangles>,
+        ),
+        Option<&'a Layers>,
+        Option<&'a DrawOrder>,
+    );
+    for (
+        entity,
+        renderer,
+        low_poly,
+        transform,
+        bones,
+        values,
+        tint,
+        (no_shadow, only_shadow, full_shadow, exact),
+        layers,
+        order,
+    ) in world.query::<Shown>().iter(world)
+    {
+        if layers_of(layers) & seen_layers == 0 {
+            continue;
+        }
+        if let Some(bones) = bones {
+            skinned.push((models.len(), bones.entities.clone()));
+        }
+        models.push(Model {
+            renderer: *renderer,
+            low_poly: low_poly.copied(),
+            values: values.cloned(),
+            variants: [0; 2],
+            matrix: transform.0,
+            tint: tint.map_or(Vec4::ONE, |tint| tint.0),
+            shades: no_shadow.is_none(),
+            solid_shadow: full_shadow.is_some(),
+            unseen: only_shadow.is_some(),
+            exact: exact.is_some(),
+            bones: None,
+            layers: layers_of(layers),
+            order: order.map_or(0, |order| order.0),
+            object: object_of(world, entity, bones.is_some()),
+        });
+    }
+    (models, skinned)
+}
+
+/// Sprites that stand in a 3D scene are drawn like models, and turn to the camera.
+fn add_standing(
+    world: &mut World,
+    (camera, eye): (&Camera, Mat4),
+    seen_layers: u32,
+    models: &mut Vec<Model>,
+) {
+    for (entity, sprite, standing, look, transform, tint, no_shadow, layers) in world
+        .query::<(
+            Entity,
+            &Sprite,
+            &Standing,
+            &StandingLook,
+            &GlobalTransform,
+            Option<&Tint>,
+            Option<&NoShadow>,
+            Option<&Layers>,
+        )>()
+        .iter(world)
+    {
+        if layers_of(layers) & seen_layers == 0 {
+            continue;
+        }
+        models.push(Model {
+            renderer: look.0,
+            low_poly: None,
+            values: None,
+            variants: [0; 2],
+            matrix: standing.matrix(transform.0, sprite.size, camera, eye),
+            tint: sprite.color * tint.map_or(Vec4::ONE, |tint| tint.0),
+            shades: no_shadow.is_none(),
+            solid_shadow: false,
+            unseen: false,
+            exact: true,
+            bones: None,
+            layers: layers_of(layers),
+            order: 0,
+            object: object_of(world, entity, false),
+        });
+    }
+}
+
+impl Scene {
+    pub fn read(world: &mut World, eye: Option<&Eye>) -> Self {
+        // With its own light, and which layers it sees.
+        let mut cameras: Vec<(Camera, Mat4, Option<PlainLight>, u32)> = match eye {
+            Some(eye) => vec![(eye.camera, eye.transform, None, eye.layers)],
+            None => world
+                .query::<(
+                    &Camera,
+                    &GlobalTransform,
+                    Option<&OwnLight>,
+                    Option<&Layers>,
+                )>()
+                .iter(world)
+                .map(|(camera, transform, light, layers)| {
+                    (
+                        *camera,
+                        transform.0,
+                        light.map(|light| light.0),
+                        layers_of(layers),
+                    )
+                })
+                .collect(),
+        };
+        cameras.sort_by_key(|(camera, ..)| camera.order);
+        let seen_layers = cameras.iter().fold(0, |all, (.., layers)| all | layers);
+        // Lights without layers shine for every camera.
+        let shines_for = |layers: Option<&Layers>| layers.map_or(!0, |layers| layers.0);
+        let suns: Vec<_> = world
+            .query::<(&DirectionalLight, &GlobalTransform, Option<&Layers>)>()
+            .iter(world)
+            .map(|(light, transform, layers)| ((*light, transform.0), shines_for(layers)))
+            .collect();
+        let lamps: Vec<(Lamp, u32)> = world
+            .query::<(
+                &PointLight,
+                &GlobalTransform,
+                Option<&SpotCone>,
+                Option<&Layers>,
+            )>()
+            .iter(world)
+            .map(|(light, transform, cone, layers)| {
+                let ahead = -transform.0.z_axis.truncate().normalize_or(Vec3::Z);
+                let cone = cone.map(|cone| (ahead, *cone));
+                let lamp = (*light, transform.translation(), cone);
+                (lamp, shines_for(layers))
+            })
+            .collect();
+        let (mut models, skinned) = read_models(world, seen_layers);
+        if let Some((camera, eye, ..)) = cameras.first() {
+            add_standing(world, (camera, *eye), seen_layers, &mut models);
+        }
+        let presences: Vec<Vec4> = world
+            .query::<(&Presence, &GlobalTransform)>()
+            .iter(world)
+            .map(|(presence, transform)| transform.translation().extend(presence.radius.max(0.01)))
+            .collect();
+        let mut sprites: Vec<(Sprite, f32, Mat4, u32)> = world
+            .query_filtered::<(
+                &Sprite,
+                Option<&SpriteFoot>,
+                &GlobalTransform,
+                Option<&Layers>,
+            ), Without<Standing>>()
+            .iter(world)
+            .map(|(sprite, foot, transform, layers)| {
+                let back = foot.map_or(0.0, |foot| foot.back(transform.translation().y));
+                (*sprite, back, transform.0, layers_of(layers))
+            })
+            .filter(|(.., layers)| layers & seen_layers != 0)
+            .collect();
+        let mut tiles: Vec<(TileBlock, Mat4, u32)> = world
+            .query::<(&TileBlock, &GlobalTransform, Option<&Layers>)>()
+            .iter(world)
+            .map(|(block, transform, layers)| {
+                (*block, block.matrix(transform.0), layers_of(layers))
+            })
+            .filter(|(.., layers)| layers & seen_layers != 0)
+            .collect();
+        if world.get_resource::<ArtStyle>() == Some(&ArtStyle::PixelArt) {
+            if let Some(pixels) = world.get_resource::<PixelImages>() {
+                for (sprite, ..) in &mut sprites {
+                    let other = sprite.image.and_then(|image| pixels.get(image));
+                    sprite.image = other.or(sprite.image);
+                }
+                for (block, ..) in &mut tiles {
+                    let other = pixels.get(block.pictures);
+                    block.pictures = other.unwrap_or(block.pictures);
+                }
+            }
+        }
+
+        Self {
+            cameras,
+            suns,
+            lamps,
+            models,
+            skinned,
+            presences,
+            sprites,
+            tiles,
+            flat: Lights2d::collect(world),
+        }
+    }
+
+    /// Puts the matrices of all bones into one list.
+    pub fn place_bones(&mut self, world: &World, bones: &mut Vec<Vec4>) {
+        for (index, entities) in std::mem::take(&mut self.skinned) {
+            place_bones(world, &mut self.models[index], &entities, bones);
+        }
+    }
+}
+
+pub(in crate::render::gpu) fn layers_of(layers: Option<&Layers>) -> u32 {
+    layers.copied().unwrap_or_default().0
+}
+
+/// Whether this is one of the blocks that show a rock while it melts.
+pub(super) fn is_block(world: &World, entity: Entity) -> bool {
+    let renderer = world
+        .get::<Generated>(entity)
+        .and(world.get::<MeshRenderer>(entity));
+    renderer.is_some_and(|renderer| {
+        let material = world.resource::<Assets<Material>>().get(renderer.material);
+        material.is_some_and(|material| material.surface == Surface::Melt)
+    })
+}
+
+/// The number of the thing that `entity` is a part of, as two bytes from 0 to
+/// 1, and how much it blends into others.
+pub(super) fn object_of(world: &World, entity: Entity, has_bones: bool) -> Vec3 {
+    let mut next = Some(entity);
+    let (mut root, mut amount) = (entity, if has_bones { 0.0 } else { 1.0 });
+    while let Some(above) = next {
+        if let Some(blend) = world.get::<EdgeBlend>(above) {
+            (root, amount) = (above, blend.amount.clamp(0.0, 1.0));
+            break;
+        }
+        next = world.get::<ChildOf>(above).map(ChildOf::parent);
+        // The blocks of a rock that melts are one thing, without seams.
+        if let (true, Some(parent)) = (above == entity && is_block(world, entity), next) {
+            root = parent;
+        }
+    }
+    // Zero means nothing is there. Two things would need to be 65535 apart to
+    // be taken for one.
+    let number = root.index_u32() % 0xFFFF + 1;
+    let byte = |value: u32| (value & 0xFF) as f32 / 255.0;
+    Vec3::new(byte(number >> 8), byte(number), amount)
+}
+
+/// How much the largest of a matrix's three scales stretches things.
+pub(super) fn largest_scale(matrix: &Mat4) -> f32 {
+    [matrix.x_axis, matrix.y_axis, matrix.z_axis]
+        .map(|axis| axis.truncate().length())
+        .into_iter()
+        .fold(0.0, f32::max)
+}

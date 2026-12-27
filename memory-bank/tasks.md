@@ -97,6 +97,7 @@ After that, when a game needs it: impostors and baked light (REND-24), phones.
   - [x] REND-44 Light in the air: beams of the sun and of lamps (`air_light`, Taskitty 289)
   - [x] REND-45 A camera like a real one: lens blur, eyes that adapt, light through thin things (Taskitty 289)
   - [ ] REND-46 Smoothing over time, sharper mirror images of rough things, skin and hair (Taskitty 120)
+  - [x] REND-47 The renderer and the shaders in folders, one file for each job (Taskitty 295)
   - [x] REND-34 Many lamps: 256 in one picture instead of 8, sorted into slices of the space around the camera
   - [ ] REND-35 Culling on the graphics card with indirect draws (not in WebGL2)
   - [x] REND-37 A quick first start with WebGL: smaller programs for the ground and the water (Taskitty 154)

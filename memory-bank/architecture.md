@@ -39,7 +39,7 @@ registry, so a registered component needs no editor code.
 Tiles: a `Tilemap` shows a map (`levels/x.tilemap.ron`, rows of signs) with a tileset
 (`tiles/x.tileset.ron`). `real_tiles` puts all pictures of a tileset into one image with a cell per
 shape (`looks.rs`), and cuts each layer into blocks of 64 by 64 tiles. A block is one rectangle: an image
-of 64 by 64 pixels says which cell is where, and `fs_tiles` in `shader.wgsl` looks it up, so there are no edges
+of 64 by 64 pixels says which cell is where, and `fs_tiles` in `shaders/surfaces/tiles.wgsl` looks it up, so there are no edges
 between tiles for lines to show at. `solids.rs` joins solid tiles into large shapes for the
 physics and for 2D shadows. Scripts change a copy, never the file.
 
@@ -47,7 +47,7 @@ Melting: `real_melt` keeps heat and rock in a grid per object (`heat.rs`, `body.
 only made at the first hit, and works on blocks that are hot. Until rock is gone the
 object keeps its mesh and gets heat per corner (`Mesh::heat`). Then its mesh is
 swapped for blocks (`shape.rs`, surface nets) on `Generated` objects below it, with the
-surface `Melt` (`render/melt.wgsl`). Handing meshes over (`cells.rs`) is shared with
+surface `Melt` (`render/shaders/surfaces/melt.wgsl`). Handing meshes over (`cells.rs`) is shared with
 the ground made of volume. `real_runtime/src/melt` has what needs several crates: the
 four weapons and their effects, colliders from the blocks, and `melt.*` for scripts.
 
@@ -116,11 +116,11 @@ Only blocks near the surface are kept. Changed blocks are meshed anew in the sam
 on several threads, so that no gap opens between them. In simpler meshes for the
 distance, points that a neighbor shares stay where they are. `TerrainPart`s are the meshes, and `real_runtime` makes
 collisions from them. What was dug is text (`changes`) against the asset. The images
-of rock, sand and turf are made by `render/terrain.rs`, and `terrain.wgsl` lays them
+of rock, sand and turf are made by `render/terrain.rs`, and `shaders/surfaces/terrain.wgsl` lays them
 on from three sides.
 
 Compressed images: `render/blocks` turns pixels into the blocks of BC, ASTC and ETC2, and
-`Family::of` picks what the card reads. `prepare_image` in `render/gpu.rs` decides: only images of
+`Family::of` picks what the card reads. `prepare_image` in `render/gpu/images.rs` decides: only images of
 materials, not of pictures, sprites or the interface, and none that scripts change. With a window
 `arrive.rs` packs them one after another once nothing else is waiting; without one they are packed
 at once on all processors. `ImageCompression` holds what a project leaves out.
@@ -143,8 +143,19 @@ A mesh with a `Skin` finds its bones by name (`render/skin.rs`), and stays in th
 model's space, so picking, bounds and colliders work without knowing bones. All bone
 matrices of a frame are in one texture, because WebGL2 has no storage buffers.
 
+The renderer is the folder `render/gpu`. `frame.rs` draws one picture from start to end and reads like a list of steps.
+`collect` turns the scene into lists of draws for every camera: `scene.rs` reads the world, `solid.rs` picks versions of
+models and leaves out what is hidden, `shadows.rs` is for the shadow maps, `flat.rs` for everything drawn from back to
+front. `programs.rs` builds shader programs ahead, `reflections.rs` draws what is mirrored, `targets.rs` has the images
+that are drawn into, and `uniforms.rs` the numbers for the shaders. The files see each other through `use super::*`.
+
+The shaders are the folder `render/shaders`, one file for each job: `surfaces` for materials, `screen` for passes over the
+finished picture, `own` for what surrounds shader files of projects. `shaders/mod.rs` joins them into one text, so every
+file can use what is in the others and their order does not matter. A new file has to be added there; a test looks for
+files that are left out. The numbers in `frame.wgsl` and `gpu/uniforms.rs` belong together.
+
 A 3D scene with glow or exposure is drawn into 16-bit floats that keep true light
-(`store_light` in `shader.wgsl`), and `fs_finish` makes the picture for the screen of
+(`store_light` in `shaders/helpers.wgsl`), and `fs_finish` makes the picture for the screen of
 it. The maps for the sun's shadows lie in `render/shadow.rs`, which also decides
 which of them have to be drawn anew. `render/tune.rs` makes the picture cheaper when
 a game is slow.
@@ -152,14 +163,14 @@ a game is slow.
 Pipelines are built when a material first needs them (`render/pipelines.rs`).
 Browsers on Windows may use the old shader compiler FXC, which copies every
 function to every place that calls it and gets slow very fast. After larger
-changes to `shader.wgsl`, run a demo with `WGPU_BACKEND=dx12` and
+changes to a shader, run a demo with `WGPU_BACKEND=dx12` and
 `WGPU_DX12_COMPILER=fxc`: it should start within a few seconds. `noise` and
 `hash2` read a small picture, and what only some need goes behind an `override`
 like `SHOWS_RELIEF`.
 
 Shader files of a project (`Shader` in `render/own_shader.rs`) are small functions,
-`surface` and `vertex`, that the engine puts between its own code: `shader.wgsl`,
-`own_shader.wgsl`, then `own_picture.wgsl` or `own_depth.wgsl`, then what is made for
+`surface` and `vertex`, that the engine puts between its own code: the engine's `shaders`,
+`own/surface.wgsl`, then `own/surface_picture.wgsl` or `own/surface_depth.wgsl`, then what is made for
 the values and images, and the file last. Names of the author get `own_` in front and
 the engine's glue is called `glue_`, so neither can meet the other. The file is checked
 when it is loaded, on every platform, so mistakes name the author's line. What only a
@@ -170,7 +181,7 @@ together. A lit surface with a shader file uses 16 images, which is all that Web
 allows for corners and pixels together: a new one in the engine's own group needs one of them back.
 
 Shaders of three.js pages (`Shader::whole`) are whole programs instead. `three/programs.js` puts the GLSL together from the pieces in
-`three/chunks.js`, `js/glsl` in `real_script` translates it in one pass, and `whole_shader.wgsl` with `whole_picture.wgsl` or `whole_depth.wgsl`
+`three/chunks.js`, `js/glsl` in `real_script` translates it in one pass, and `own/program.wgsl` with `own/program_picture.wgsl` or `own/program_depth.wgsl`
 gives it light, fog, shadows and mirror images. They think as three.js does: the camera looks along -Z, and what they return is a display color.
 Values travel as numbers of the material (`Material.numbers`), so a change of them builds nothing anew. Numbers of corners are `Mesh.extras`.
 

@@ -9,8 +9,8 @@ use super::gpu::{Instance, LineVertex, DEPTH};
 use super::own_shader::Part;
 use super::packed::Packed;
 use super::{
-    BoneWeights, Detail, Material, Quality, QualityLevel, QualityPart, Shader, ShaderProblem,
-    Surface, Transparency, ViewMode,
+    shaders, BoneWeights, Detail, Material, Quality, QualityLevel, QualityPart, Shader,
+    ShaderProblem, Surface, Transparency, ViewMode,
 };
 
 /// A shader file that a material brings.
@@ -175,7 +175,7 @@ impl Look {
     }
 
     /// The program for the first step of the picture, which other things
-    /// mirror. It is covered later, see `shiny_twice` in `gpu.rs`.
+    /// mirror. It is covered later, see `shiny_twice` in `gpu/draws.rs`.
     pub fn mirrored_by_others(self) -> Pipeline {
         Pipeline::Mesh(Self {
             sketch: self.sketch
@@ -546,36 +546,6 @@ struct OwnModules {
 /// which may have different ones.
 const KEPT_VERSIONS: usize = 3;
 
-/// The shader without the parts between `relief{` and `}relief`. WebGL never
-/// shows the relief of the ground, and phones refuse programs that are too long.
-fn without_relief(shader: &str) -> String {
-    let mut inside = false;
-    let mut kept = String::with_capacity(shader.len());
-    for line in shader.lines() {
-        inside |= line.trim_start().starts_with("// relief{");
-        if !inside {
-            kept += line;
-        }
-        // Empty lines keep the numbers in messages right.
-        kept.push('\n');
-        inside &= !line.trim_start().starts_with("// }relief");
-    }
-    kept
-}
-
-/// All of the engine's own programs.
-fn shader_text(for_webgl: bool) -> std::borrow::Cow<'static, str> {
-    let text = concat!(
-        include_str!("shader.wgsl"),
-        include_str!("terrain.wgsl"),
-        include_str!("melt.wgsl")
-    );
-    match for_webgl {
-        true => without_relief(text).into(),
-        false => text.into(),
-    }
-}
-
 /// What a future holds that has nothing to wait for.
 fn at_once<T>(future: impl std::future::Future<Output = T>) -> Option<T> {
     let mut context = std::task::Context::from_waker(std::task::Waker::noop());
@@ -634,8 +604,8 @@ impl Pipelines {
         let may_be_refused = device.adapter_info().backend == wgpu::Backend::Gl;
         Self {
             shader: device.create_shader_module(wgpu::ShaderModuleDescriptor {
-                label: Some("shader.wgsl"),
-                source: wgpu::ShaderSource::Wgsl(shader_text(may_be_refused)),
+                label: Some("shaders"),
+                source: wgpu::ShaderSource::Wgsl(shaders::engine(may_be_refused)),
             }),
             may_be_refused,
             format,
@@ -663,8 +633,8 @@ impl Pipelines {
     pub fn make_aside(&mut self, device: &wgpu::Device, aside: Aside) {
         let shader = (!aside.is_exact()).then(|| {
             device.create_shader_module(wgpu::ShaderModuleDescriptor {
-                label: Some("shader.wgsl"),
-                source: wgpu::ShaderSource::Wgsl(shader_text(self.may_be_refused)),
+                label: Some("shaders"),
+                source: wgpu::ShaderSource::Wgsl(shaders::engine(self.may_be_refused)),
             })
         });
         self.later = Some(Later {
@@ -1713,20 +1683,5 @@ mod tests {
         };
         assert!(outline(false).is_some());
         assert!(outline(true).is_none());
-    }
-
-    #[test]
-    fn the_shader_for_browsers_carries_no_relief() {
-        let whole = include_str!("shader.wgsl");
-        let short = without_relief(whole);
-        assert_eq!(whole.lines().count(), short.lines().count());
-        for (call, there) in [
-            ("top = relief_top(", false),
-            ("hit = ground_hit(", false),
-            ("fn fs_ground(", true),
-        ] {
-            assert!(whole.contains(call));
-            assert_eq!(short.contains(call), there, "{call}");
-        }
     }
 }

@@ -1,5 +1,5 @@
-// What surrounds the shader file of a project, see own_shader.rs. This and
-// shader.wgsl come first, then what is made for the file, and then the file.
+// What surrounds the shader file of a project, see own_shader.rs. The rest of
+// `shaders` and this come first, then what is made for the file, and then the file.
 
 // ------------------------------------------------- what a shader file can use
 

@@ -14,7 +14,7 @@ const OLD: f32 = 24.0;
 /// The same for one meter that the camera went since then.
 const METER: f32 = 60.0;
 
-/// Where each side looks, and what is up there. Also in `shader.wgsl`.
+/// Where each side looks, and what is up there. Also in `shaders/reflections.wgsl`.
 const WAYS: [(Vec3, Vec3); SIDES] = [
     (Vec3::X, Vec3::Y),
     (Vec3::NEG_X, Vec3::Y),

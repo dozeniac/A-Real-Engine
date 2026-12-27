@@ -272,7 +272,7 @@ pub enum ShadePattern {
 impl ShadePattern {
     pub const ALL: [Self; 4] = [Self::Plain, Self::Dots, Self::Lines, Self::Hatching];
 
-    /// What stands for it in the numbers of a material. Also in `shader.wgsl`.
+    /// What stands for it in the numbers of a material. Also in `shaders`.
     pub fn number(self) -> f32 {
         self as u32 as f32
     }
@@ -323,7 +323,7 @@ impl Road {
         Self::Ice,
     ];
 
-    /// What stands for it in the numbers of a material. Also in `shader.wgsl`.
+    /// What stands for it in the numbers of a material. Also in `shaders`.
     pub fn number(self) -> f32 {
         self as u32 as f32
     }
@@ -407,7 +407,7 @@ pub struct Material {
     pub depth_offset: Vec2,
 }
 
-/// Surfaces rougher than this mirror nothing. Also in `shader.wgsl`.
+/// Surfaces rougher than this mirror nothing. Also in `shaders/reflections.wgsl`.
 pub(super) const MIRROR_ROUGHEST: f32 = 0.45;
 
 impl Material {
@@ -566,7 +566,7 @@ impl Material {
     ///
     /// [`Time::elapsed`]: crate::time::Time::elapsed
     pub fn wave_height(&self, place: Vec2, elapsed: f32) -> f32 {
-        // The same sum as `waves` in shader.wgsl.
+        // The same sum as `waves` in shaders/surfaces/water.wgsl.
         const DIRECTIONS: [Vec2; 5] = [
             Vec2::new(0.80, 0.60),
             Vec2::new(-0.45, 0.89),

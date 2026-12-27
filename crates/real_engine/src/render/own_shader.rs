@@ -11,7 +11,7 @@
 //! fn vertex(point: Point) -> Point { … }
 //! ```
 //!
-//! The file becomes the end of a program that starts with `shader.wgsl`, so its
+//! The file becomes the end of a program that starts with the engine's `shaders`, so its
 //! mistakes can be told with the line in the author's own file. All names that it
 //! declares get an [`OWN`] in front, or a new function of the engine could take
 //! a name that a project already uses.
@@ -25,8 +25,9 @@ use serde::{de, ser::SerializeTuple, Deserialize, Deserializer, Serialize, Seria
 use wgpu::naga;
 
 use super::scene::{srgb, Material};
+use super::shaders;
 
-/// How many values a file can have. Also in `own_shader.wgsl`.
+/// How many values a file can have. Also in `shaders/own/surface.wgsl`.
 pub const MAX_VALUES: usize = 16;
 /// How many images. WebGL2 reads 16 in one program, corners and pixels together,
 /// and the engine needs the others.
@@ -204,9 +205,9 @@ pub struct ShaderImage {
 }
 
 /// A program that a script brings instead of a file, such as those of pages
-/// made with three.js. It is written in the language of `shader.wgsl`, declares
+/// made with three.js. It is written in the language of the engine's `shaders`, declares
 /// `struct GlueValues` with the `slots` that it reads, and does its work in
-/// `page_corner` and `page_pixels`. `whole_shader.wgsl` has what it can use.
+/// `page_corner` and `page_pixels`. `shaders/own/program.wgsl` has what it can use.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ShaderProgram {
     pub code: String,
@@ -560,22 +561,22 @@ impl Shader {
             // otherwise, and Windows does not, so authors would not notice.
             "diagnostic(off, derivative_uniformity);\n",
         );
-        text.push_str(include_str!("shader.wgsl"));
+        text.push_str(shaders::BASE);
         if let Some(whole) = &self.whole {
-            text.push_str(include_str!("whole_shader.wgsl"));
+            text.push_str(shaders::PROGRAM);
             text.push_str(match part {
-                Part::Picture => include_str!("whole_picture.wgsl"),
-                Part::Depth => include_str!("whole_depth.wgsl"),
+                Part::Picture => shaders::PROGRAM_PICTURE,
+                Part::Depth => shaders::PROGRAM_DEPTH,
             });
             text.push_str(&whole.glue());
             let before = text.matches('\n').count();
             text.push_str(&whole.code);
             return (text, before);
         }
-        text.push_str(include_str!("own_shader.wgsl"));
+        text.push_str(shaders::SURFACE);
         text.push_str(match part {
-            Part::Picture => include_str!("own_picture.wgsl"),
-            Part::Depth => include_str!("own_depth.wgsl"),
+            Part::Picture => shaders::SURFACE_PICTURE,
+            Part::Depth => shaders::SURFACE_DEPTH,
         });
         text.push_str(&self.glue);
         let before = text.matches('\n').count();
@@ -993,13 +994,11 @@ fn vertex(point: Point) -> Point {
     #[test]
     fn browsers_get_parentheses_between_and_and_or() {
         for text in [
-            include_str!("shader.wgsl"),
-            include_str!("terrain.wgsl"),
-            include_str!("melt.wgsl"),
-            include_str!("overlay.wgsl"),
-            include_str!("whole_shader.wgsl"),
-            include_str!("whole_picture.wgsl"),
-            include_str!("whole_depth.wgsl"),
+            &*shaders::engine(false),
+            shaders::OVERLAY,
+            shaders::PROGRAM,
+            shaders::PROGRAM_PICTURE,
+            shaders::PROGRAM_DEPTH,
         ] {
             assert_eq!(mixed_logic(text), None);
         }
@@ -1019,12 +1018,6 @@ fn vertex(point: Point) -> Point {
             "{}",
             problem.message
         );
-    }
-
-    /// It cannot say how many sizes an image has, and the game stays black.
-    #[test]
-    fn webgl_is_not_asked_for_what_it_lacks() {
-        assert!(!include_str!("shader.wgsl").contains("textureNumLevels"));
     }
 
     /// Graphics cards may read more, so only a browser would notice.

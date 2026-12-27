@@ -1,0 +1,121 @@
+//! The picture of the sky, and light that bounces.
+
+use super::*;
+
+/// Bounced light of the place that the camera is at. See [`BouncedLight`].
+pub(super) struct Bounce {
+    /// The grid that is on the card, and its version.
+    pub(super) source: Option<(u32, u64)>,
+    pub(super) view: wgpu::TextureView,
+    /// Its lowest corner, and how strong it is.
+    pub(super) low: Vec4,
+    /// One by its size, and how far a surface looks into the open, in meters.
+    pub(super) size: Vec4,
+}
+
+/// The picture of the sky, and the light that comes from it.
+pub(super) struct SkyImage {
+    /// The image and its version.
+    pub(super) source: Option<(u32, u64)>,
+    pub(super) view: wgpu::TextureView,
+    pub(super) above: Vec3,
+    pub(super) around: Vec3,
+}
+
+/// The light from a part of a picture of the sky, between two heights from 0 at
+/// the top to 1 at the bottom.
+pub(super) fn average(image: &Image, from: f32, to: f32) -> Vec3 {
+    let row = |part: f32| (part * image.height as f32) as u32;
+    let rows = row(from)..row(to).max(row(from) + 1).min(image.height);
+    // A few thousand looks are enough.
+    let (across, down) = ((image.width / 128).max(1), (image.height / 128).max(1));
+    let (mut sum, mut count) = (Vec3::ZERO, 0.0);
+    for y in rows.step_by(down as usize) {
+        for x in (0..image.width).step_by(across as usize) {
+            let at = (y * image.width + x) as usize * 4;
+            let [r, g, b] = [0, 1, 2].map(|c| image.rgba[at + c] as f32 / 255.0);
+            // As `sky_picture` in the shader does it.
+            let light = srgb(r, g, b).truncate().to_array().map(|y| {
+                let (a, b) = (2.51 - 2.43 * y, 0.03 - 0.59 * y);
+                ((b * b + 0.56 * a * y).sqrt() - b) / (1.6 * a)
+            });
+            sum += Vec3::from(light).min(Vec3::splat(3.0));
+            count += 1.0;
+        }
+    }
+    sum / f32::max(count, 1.0)
+}
+
+impl Renderer {
+    /// Sends the picture of the sky, if there is one and it is new.
+    pub(super) fn prepare_sky(&mut self, world: &World) {
+        let name = &world.resource::<Environment>().skybox.image;
+        let images = world.resource::<Assets<Image>>();
+        let wanted = (!name.is_empty())
+            .then(|| images.find(name))
+            .flatten()
+            .and_then(|handle| {
+                let (image, version) = images.versioned(handle.index)?;
+                (image.width > 0 && image.height > 0).then_some((handle.index, version, image))
+            });
+        let source = wanted.map(|(index, version, _)| (index, version));
+        if source == self.sky.source {
+            return;
+        }
+        // The old sky stays until the new one is there.
+        let index = source.map(|(index, _)| index);
+        if self.prepare_image(world, index, Purpose::Picture).is_none() {
+            return;
+        }
+        self.sky.source = source;
+        self.sky.view = self.white.clone();
+        if let Some((index, _, image)) = wanted {
+            if let Some(sent) = self.images.get(&(index, Purpose::Picture)) {
+                self.sky.view = sent.view.clone();
+            }
+            self.sky.above = average(image, 0.0, 0.4);
+            self.sky.around = average(image, 0.42, 0.5);
+        }
+        self.renew_groups();
+        self.forget_around_slot();
+    }
+
+    /// Sends the bounced light around the camera, if it is another one than before.
+    pub(super) fn prepare_bounce(&mut self, world: &mut World, eye: Option<&Eye>) {
+        let mut cameras = world.query::<(&Camera, &GlobalTransform)>();
+        let camera = cameras.iter(world).min_by_key(|(camera, _)| camera.order);
+        let place = match (eye, camera) {
+            (Some(eye), _) => eye.transform.w_axis.truncate(),
+            (None, Some((_, place))) => place.0.w_axis.truncate(),
+            (None, None) => Vec3::ZERO,
+        };
+        let mut all = world.query::<(&BouncedLight, &GlobalTransform)>();
+        let grids = world.resource::<Assets<LightGrid>>();
+        let nearest = all
+            .iter(world)
+            .filter(|(light, _)| light.strength > 0.0)
+            .filter_map(|(light, at)| {
+                let handle = light.grid?;
+                let (grid, version) = grids.versioned(handle.index)?;
+                let middle = at.0.w_axis.truncate();
+                let outside = ((place - middle).abs() - light.size * 0.5).max(Vec3::ZERO);
+                let rank = (outside.length(), light.size.element_product());
+                (!grid.is_empty()).then_some((rank, handle.index, version, grid, middle, light))
+            })
+            .min_by(|a, b| a.0 .0.total_cmp(&b.0 .0).then(a.0 .1.total_cmp(&b.0 .1)));
+        let Some((_, index, version, grid, middle, light)) = nearest else {
+            self.bounce.low = Vec4::ZERO;
+            return;
+        };
+        // It goes along with its object, such as a ship.
+        let low = middle - grid.size() * 0.5;
+        self.bounce.low = low.extend(light.strength);
+        self.bounce.size = grid.size().recip().extend(grid.outwards());
+        if self.bounce.source != Some((index, version)) {
+            self.bounce.source = Some((index, version));
+            self.bounce.view = grid.send(&self.device, &self.queue);
+            self.renew_groups();
+            self.forget_around_slot();
+        }
+    }
+}

@@ -1,5 +1,5 @@
 //! The names that every shader of three.js can use, and what they are in
-//! `whole_shader.wgsl`.
+//! `real_engine/src/render/shaders/own/program.wgsl`.
 
 use super::{vector, Stage, Type, BOOL, FLOAT};
 

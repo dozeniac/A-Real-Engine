@@ -1,0 +1,716 @@
+//! Draws one picture, from the scene to the finished image.
+
+use super::*;
+
+/// How many dots high a letter is with the gap below it, see `letter_at` in the shader.
+pub(super) const LETTER_PIXELS: f32 = 8.0;
+/// Displays with at least so many pixels to a point are those of phones, which are held
+/// closer. Letters are smaller there by [`LETTER_NEAR`].
+pub(super) const LETTER_DENSE: f32 = 2.5;
+pub(super) const LETTER_NEAR: f32 = 0.75;
+
+/// Looks at the world without needing a camera in it, for tools.
+pub struct Eye<'a> {
+    pub camera: Camera,
+    /// Where the camera is.
+    pub transform: Mat4,
+    /// Drawn in addition to the world's [`Lines`].
+    pub lines: &'a [Line],
+    /// Also mirror what is not in the picture. It is kept for the next picture,
+    /// so this is for views that go on, and not for single small ones.
+    pub surroundings: bool,
+    /// Which [`Layers`] it sees.
+    pub layers: u32,
+}
+
+/// How many pixels high a letter is on a display with so many pixels to a point. The size
+/// of the window does not matter: a larger one shows more letters, not larger ones. Each
+/// dot takes whole pixels, or it would be blurred.
+pub(super) fn letter_height(scale: f32) -> f32 {
+    let dot = match scale >= LETTER_DENSE {
+        true => scale * LETTER_NEAR,
+        false => scale,
+    };
+    dot.round().max(1.0) * LETTER_PIXELS
+}
+
+/// What decides about the last step of a picture.
+struct Asked<'a> {
+    eye: Option<&'a Eye<'a>>,
+    look: &'a crate::render::Look,
+    quality: &'a Quality,
+    /// The picture keeps true light.
+    light: bool,
+    /// It is drawn at another size than it is shown.
+    stretched: bool,
+}
+
+/// The last step of a picture.
+struct Finish {
+    /// The number of the view whose look the picture gets.
+    view: usize,
+    glows: bool,
+    airs: bool,
+    meters: bool,
+}
+
+/// Where a view is drawn.
+struct Onto<'a> {
+    targets: &'a Targets,
+    /// The picture once everything is in it.
+    picture: &'a wgpu::TextureView,
+    /// It is the first view of the picture.
+    is_first: bool,
+    /// How many points the lines have.
+    lines: u32,
+}
+
+impl Renderer {
+    /// Draws what every camera in the world sees into `target`, and the
+    /// [`Overlay`] on top.
+    /// While a browser still translates what the picture needs, `target` stays as
+    /// it is and [`Self::is_waiting`] is true.
+    pub fn render(&mut self, world: &mut World, target: &wgpu::TextureView, size: (u32, u32)) {
+        self.draw_pictures(world);
+        self.draw_around(world, None, false);
+        self.render_from(world, target, size, None);
+    }
+
+    /// Whether the last picture was left out, because programs for it are not
+    /// ready. Only happens in browsers without WebGPU.
+    pub fn is_waiting(&self) -> bool {
+        self.waiting
+    }
+
+    /// Draws what `eye` sees into `target`, ignoring the world's cameras.
+    pub fn render_eye(
+        &mut self,
+        world: &mut World,
+        target: &wgpu::TextureView,
+        size: (u32, u32),
+        eye: &Eye,
+    ) {
+        if eye.surroundings {
+            self.draw_pictures(world);
+            self.draw_around(world, Some(eye), false);
+        }
+        self.render_from(world, target, size, Some(eye));
+    }
+
+    pub(in crate::render) fn render_from(
+        &mut self,
+        world: &mut World,
+        target: &wgpu::TextureView,
+        window: (u32, u32),
+        eye: Option<&Eye>,
+    ) {
+        let started = web_time::Instant::now();
+        let quality = quality_of(world);
+        self.waiting = false;
+        self.pipelines.go_on(&self.device);
+        self.go_by_quality(world, &quality);
+        if eye.is_none() {
+            self.look_for_unseen(world, &quality);
+        }
+        let size = self.inner_size(window, &quality);
+        self.upload_trails(world);
+        self.resized = 0;
+        self.go_on_loading(world);
+        self.prepare_sky(world);
+        self.prepare_bounce(world, eye);
+
+        let mut instances = Vec::new();
+        let mut bones = Vec::new();
+        let mut views = self.collect(world, size, eye, false, &mut instances, &mut bones);
+        let world_now = &*world;
+        let mode = world_now.get_resource::<ViewMode>();
+        let mode = mode.copied().unwrap_or_default();
+        if mode != ViewMode::Material {
+            self.show_as(world_now, mode, &mut views);
+        }
+        self.upload_bones(bones);
+        let lines = self.upload_lines(world_now, eye);
+        let overlay = match eye {
+            Some(_) => &[][..],
+            None => &world_now.resource::<Overlay>().0,
+        };
+        self.prepare_overlay(world_now, window, overlay);
+
+        let environment = allowed(world_now);
+        let look = environment.look;
+        self.airy = environment.air_light > 0.0;
+        let light = mode == ViewMode::Material
+            && views.iter().any(|view| view.sky)
+            && self.keeps_light(&views, &look, &quality);
+        self.pipelines.set_light(&self.device, light);
+        for view in &mut views {
+            view.globals.detail.w = light as u32 as f32;
+        }
+        self.warm_programs(world_now, &quality);
+        self.prepare_draws(world_now, &views);
+        self.show_reflections(world_now, eye, size, &mut views, &instances);
+        let finish = Asked {
+            eye,
+            look: &look,
+            quality: &quality,
+            light,
+            stretched: size != window,
+        };
+        let finish = self.plan_finish(world_now, &mut views, finish);
+        if self.pipelines.is_missing() {
+            // Half of a picture would look broken. What was already sent to the
+            // graphics card is kept, only shadows that were about to be drawn
+            // are not.
+            self.waiting = true;
+            self.kept.forget();
+            self.queue.submit([]);
+            return;
+        }
+
+        self.send_instances(&instances);
+        self.send_views(&views);
+        self.fit_targets(size, light, views.len());
+        let targets = &self.targets[self.targets.len() - 1];
+        // The picture goes through one more step when a camera is under water.
+        let picture = match finish {
+            Some(_) => &targets.resolved,
+            None => target,
+        };
+        let mut encoder = self.device.create_command_encoder(&Default::default());
+        for (index, (view, slot)) in views.iter().zip(&self.views).enumerate() {
+            let onto = Onto {
+                targets,
+                picture,
+                is_first: index == 0,
+                lines,
+            };
+            self.draw_view(&mut encoder, view, slot, &onto);
+        }
+        if views.is_empty() {
+            // Without a camera, still show a defined picture.
+            encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("clear"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: target,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                ..Default::default()
+            });
+        }
+        if let Some(finish) = &finish {
+            let passed = views[finish.view].globals.lens.w;
+            self.draw_finish(&mut encoder, finish, targets, target, passed);
+        }
+        if !overlay.is_empty() {
+            self.overlay.draw(&mut encoder, target, overlay, |image| {
+                let group = self.sprites.get(&image.map(|image| image.index));
+                group.map(|material| &material.group)
+            });
+        }
+        let mut stats = self.count(&views);
+        let glows = finish.as_ref().is_some_and(|finish| finish.glows);
+        stats.passes += finish.map_or(0, |_| 1 + 3 * glows as u32);
+        self.queue.submit([encoder.finish()]);
+        stats.prepare_ms = started.elapsed().as_secs_f32() * 1000.0;
+        world.insert_resource(stats);
+    }
+
+    /// Makes shadow maps and samples as the quality asks for.
+    fn go_by_quality(&mut self, world: &World, quality: &Quality) {
+        self.fit_shadows(
+            allowed(world).shadow_resolution,
+            shadow::count(quality.part(QualityPart::Shadows)),
+        );
+        if quality.samples() != self.samples {
+            self.samples = quality.samples();
+            self.pipelines.set_samples(self.samples);
+            self.targets.clear();
+            // The programs of all materials follow, one per frame.
+            self.warmed = 0;
+            self.unseen.clear();
+            self.unseen_to_warm.clear();
+            self.since_unseen = UNSEEN_EVERY;
+        }
+    }
+
+    /// How large the picture is drawn. A smaller or larger one is made to fit at the
+    /// end.
+    fn inner_size(&self, window: (u32, u32), quality: &Quality) -> (u32, u32) {
+        let largest = self.device.limits().max_texture_dimension_2d as f32;
+        let scale = quality
+            .render_scale()
+            .min(largest / window.0.max(window.1).max(1) as f32);
+        match scale == 1.0 {
+            true => window,
+            false => (
+                ((window.0 as f32 * scale) as u32).max(1),
+                ((window.1 as f32 * scale) as u32).max(1),
+            ),
+        }
+    }
+
+    /// Shows the shape of things instead of their materials.
+    fn show_as(&mut self, world: &World, mode: ViewMode, views: &mut [View]) {
+        for view in views {
+            view.opaque
+                .retain(|draw| !matches!(draw.pipeline, Pipeline::Outline { .. }));
+            for draw in view.opaque.iter_mut().chain(&mut view.blended) {
+                if let Pipeline::Mesh(look) = &mut draw.pipeline {
+                    look.view = mode;
+                    if let (ViewMode::Wire, Some(mesh)) = (mode, draw.mesh) {
+                        self.prepare_edges(world, mesh);
+                    }
+                }
+            }
+            // A calm background instead of the sky, as modelling programs
+            // have it.
+            view.sky = false;
+            view.clear = Some(Vec4::new(0.028, 0.03, 0.036, 1.0));
+        }
+    }
+
+    /// Sends the lines and says how many points they have.
+    fn upload_lines(&mut self, world: &World, eye: Option<&Eye>) -> u32 {
+        let lines: Vec<LineVertex> = world
+            .resource::<Lines>()
+            .0
+            .iter()
+            .filter(|_| !self.is_picture)
+            .chain(eye.map_or(&[][..], |eye| eye.lines))
+            .flat_map(|line| [(line.from, line.color), (line.to, line.color)])
+            .map(|(position, color)| LineVertex {
+                position: position.into(),
+                color: color.into(),
+            })
+            .collect();
+        let bytes: &[u8] = bytemuck::cast_slice(&lines);
+        if bytes.len() as u64 > self.lines.size() {
+            let count = lines.len().next_power_of_two();
+            self.lines = make_vertex_buffer::<LineVertex>(&self.device, count);
+        }
+        self.queue.write_buffer(&self.lines, 0, bytes);
+        lines.len() as u32
+    }
+
+    fn prepare_overlay(&mut self, world: &World, window: (u32, u32), overlay: &[OverlayQuad]) {
+        if overlay.is_empty() {
+            return;
+        }
+        for quads in overlay.chunk_by(|a, b| a.image == b.image) {
+            self.prepare_sprite(world, quads[0].image.map(|image| image.index));
+        }
+        let encode = !self.format.is_srgb();
+        self.overlay
+            .prepare(&self.device, &self.queue, window, encode, overlay);
+    }
+
+    /// Decides whether the picture needs a last step, and what that does.
+    fn plan_finish(&mut self, world: &World, views: &mut [View], asked: Asked) -> Option<Finish> {
+        let Asked {
+            eye,
+            look,
+            quality,
+            light,
+            stretched,
+        } = asked;
+        let airy = self.airy;
+        // The view whose camera is below water, if any.
+        let dived = views.iter().position(|view| view.under_water);
+        // Bumps that are painted into a flat surface have edges in its middle,
+        // where the usual smoothing of outlines does not look.
+        let painted_edges = views.iter().position(|view| {
+            view.sky
+                && view.opaque.iter().any(
+                    |draw| matches!(draw.pipeline, Pipeline::Mesh(look) if look.relief && look.view == ViewMode::Material),
+                )
+        });
+        if let Some(index) = painted_edges {
+            views[index].globals.look_grain.w = 1.0;
+        }
+        // How many pixels high a letter is, if the picture is made of them.
+        let in_letters = world.get_resource::<Ascii>().is_some_and(|ascii| ascii.0);
+        if in_letters {
+            let scale = world.get_resource::<WindowState>();
+            let height = letter_height(scale.map_or(1.0, |window| window.scale_factor));
+            for view in views.iter_mut() {
+                view.globals.light_below.w = height;
+            }
+        }
+        // The view whose look the finished picture gets: the one below water,
+        // or else the first that shows a world.
+        let finished = dived
+            .or_else(|| {
+                // A flat world has no sky. Small pictures of single things
+                // are made without one too, and stay as they are.
+                let is_world = |camera: &Camera| {
+                    camera.sky || matches!(camera.projection, Projection::Orthographic { .. })
+                };
+                let plain = look.is_plain() && !in_letters && !airy;
+                if plain || eye.is_some_and(|eye| !is_world(&eye.camera)) {
+                    return None;
+                }
+                let with_sky = views.iter().position(|view| view.sky);
+                with_sky.or((!views.is_empty()).then_some(0))
+            })
+            .or(painted_edges.filter(|_| eye.is_none_or(|eye| eye.camera.sky)))
+            // The last step is also the one that stretches a smaller picture,
+            // and the one that smooths edges when nothing else does.
+            .or(((stretched || self.samples == 1) && !views.is_empty()).then_some(0))
+            // And the one that turns true light into a picture for the screen.
+            .or(light
+                .then(|| views.iter().position(|view| view.sky))
+                .flatten());
+        if let Some(index) = finished {
+            let smooth = &mut views[index].globals.look_grain.w;
+            match quality.part(QualityPart::Antialiasing) {
+                Detail::Off => *smooth = 0.0,
+                Detail::Low | Detail::Ultra => *smooth = 1.0,
+                _ => {}
+            }
+        }
+        let glows = finished.is_some() && !look.is_plain() && look.bloom > 0.0;
+        let airs = airy && light && finished.is_some_and(|index| views[index].depth);
+        if let Some(index) = finished {
+            views[index].globals.air.z = airs as u32 as f32;
+        }
+        // Only pictures that keep true light tell how bright things are.
+        let meters = finished.is_some()
+            && light
+            && (look.adaptation > 0.0 || (look.blur > 0.0 && look.focus <= 0.0));
+        if let (Some(index), true) = (finished, meters) {
+            let now = world.resource::<Time>().elapsed;
+            let key = (world.id(), views[index].camera.order);
+            let before = self.metered.filter(|(known, _)| *known == key);
+            let passed = before.map_or(f32::MAX, |(_, then)| (now - then).max(0.0) as f32);
+            self.metered = Some((key, now));
+            views[index].globals.lens.w = passed;
+        } else if let Some(index) = finished {
+            // Without the meter, as if everything were as usual.
+            views[index].globals.lens.w = -1.0;
+        }
+        let view = finished?;
+        let steps = [BloomStep::Bright, BloomStep::Across, BloomStep::Down].map(Pipeline::Bloom);
+        let more = [(Pipeline::Meter, meters), (Pipeline::Air, airs)];
+        let more = more
+            .into_iter()
+            .filter(|(_, used)| *used)
+            .map(|(step, _)| step);
+        for pipeline in steps.into_iter().chain([Pipeline::Finish]).chain(more) {
+            self.pipelines.prepare(&self.device, pipeline);
+        }
+        Some(Finish {
+            view,
+            glows,
+            airs,
+            meters,
+        })
+    }
+
+    fn send_instances(&mut self, instances: &[Instance]) {
+        let bytes: &[u8] = bytemuck::cast_slice(instances);
+        if bytes.len() as u64 > self.instances.size() {
+            let count = instances.len().next_power_of_two();
+            self.instances = make_vertex_buffer::<Instance>(&self.device, count);
+        }
+        self.queue.write_buffer(&self.instances, 0, bytes);
+    }
+
+    /// Draws everything that one camera sees, but not the last step.
+    fn draw_view(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        view: &View,
+        slot: &ViewSlot,
+        onto: &Onto,
+    ) {
+        let targets = onto.targets;
+        for pass in &view.shadow_passes {
+            self.draw_shadows(encoder, pass, slot);
+        }
+        if view.depth {
+            self.draw_scene_depth(encoder, view, slot, targets);
+        }
+        if view.occlusion {
+            self.draw_occlusion(encoder, slot, targets);
+        }
+        let load = match view.clear {
+            // A plain color is no light.
+            Some(color) if targets.light => {
+                wgpu::LoadOp::Clear(self.clear_color(color.truncate().extend(0.0)))
+            }
+            Some(color) => wgpu::LoadOp::Clear(self.clear_color(color)),
+            None if onto.is_first => wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+            None => wgpu::LoadOp::Load,
+        };
+        // With mirrors the picture is drawn in steps, and each step can
+        // read what the ones before it drew: first everything solid, then
+        // shiny things again with what they mirror, then water and other
+        // see-through things.
+        // Each entry is where a step ends, and what it reads.
+        let groups = slot.groups();
+        let shiny = view.opaque.iter().any(|draw| draw.late);
+        // Blending edges is a step too: it reads the picture of all solid
+        // things, and see-through ones come on top.
+        let after = view.water || view.seams || view.glass;
+        let steps: &[(Stage, &wgpu::BindGroup)] = match (view.split, shiny, after) {
+            (false, ..) if view.seams => &[
+                (Stage::Shiny, &groups.early),
+                (Stage::Blended, &groups.main),
+            ],
+            (false, ..) => &[(Stage::Blended, &groups.main)],
+            (true, true, true) => &[
+                (Stage::Plain, &groups.early),
+                (Stage::Shiny, &groups.main),
+                (Stage::Blended, &groups.last),
+            ],
+            (true, ..) => &[
+                (Stage::Plain, &groups.early),
+                (Stage::Blended, &groups.main),
+            ],
+        };
+        let mut next = Stage::Plain;
+        for (index, &(end, group)) in steps.iter().enumerate() {
+            let (first, last) = (index == 0, index + 1 == steps.len());
+            let kept = match index {
+                0 => &targets.scene_color,
+                _ => &targets.scene_color_shiny,
+            };
+            // With one sample there is nothing to resolve. The picture is
+            // drawn in its place, and copied for the steps that read it.
+            let (view_of_color, resolve_target) = match &targets.color {
+                Some(color) => (color, Some(if last { onto.picture } else { kept })),
+                None => (&targets.resolved, None),
+            };
+            if targets.color.is_none() && index > 0 {
+                let before = match index {
+                    1 => &targets.scene_color,
+                    _ => &targets.scene_color_shiny,
+                };
+                encoder.copy_texture_to_texture(
+                    targets.resolved.texture().as_image_copy(),
+                    before.texture().as_image_copy(),
+                    extent(targets.size),
+                );
+            }
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("main"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: view_of_color,
+                    depth_slice: None,
+                    resolve_target,
+                    ops: wgpu::Operations {
+                        load: if first { load } else { wgpu::LoadOp::Load },
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                    view: &targets.depth,
+                    depth_ops: Some(wgpu::Operations {
+                        load: if first {
+                            wgpu::LoadOp::Clear(1.0)
+                        } else {
+                            wgpu::LoadOp::Load
+                        },
+                        store: if last {
+                            wgpu::StoreOp::Discard
+                        } else {
+                            wgpu::StoreOp::Store
+                        },
+                    }),
+                    stencil_ops: None,
+                }),
+                ..Default::default()
+            });
+            pass.set_bind_group(0, group, &[]);
+            let stages = [Stage::Plain, Stage::Shiny, Stage::Blended];
+            for stage in stages
+                .into_iter()
+                .filter(|stage| (next..=end).contains(stage))
+            {
+                self.draw_stage(&mut pass, view, stage, onto.lines);
+            }
+            next = match end {
+                Stage::Plain => Stage::Shiny,
+                _ => Stage::Blended,
+            };
+        }
+    }
+
+    fn draw_stage(&self, pass: &mut wgpu::RenderPass, view: &View, stage: Stage, lines: u32) {
+        match stage {
+            Stage::Plain => {
+                if view.sky {
+                    pass.set_pipeline(self.pipelines.get(Pipeline::Sky));
+                    pass.draw(0..3, 0..1);
+                }
+                for draw in &view.opaque {
+                    match (draw.late, draw.pipeline) {
+                        (false, pipeline) => self.draw(pass, draw, pipeline),
+                        (true, Pipeline::Mesh(look)) if view.shiny_twice => {
+                            self.draw(pass, draw, look.mirrored_by_others());
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            Stage::Shiny => {
+                for draw in view.opaque.iter().filter(|draw| draw.late) {
+                    self.draw(pass, draw, draw.pipeline);
+                }
+            }
+            Stage::Blended => {
+                if view.seams {
+                    pass.set_pipeline(self.pipelines.get(Pipeline::Seams));
+                    pass.draw(0..3, 0..1);
+                }
+                for draw in &view.blended {
+                    self.draw(pass, draw, draw.pipeline);
+                }
+                if lines > 0 && view.lines {
+                    pass.set_pipeline(self.pipelines.get(Pipeline::Lines));
+                    pass.set_vertex_buffer(0, self.lines.slice(..));
+                    pass.draw(0..lines, 0..1);
+                }
+            }
+        }
+    }
+
+    /// Puts bloom, light in the air and the look onto the picture.
+    fn draw_finish(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        finish: &Finish,
+        targets: &Targets,
+        target: &wgpu::TextureView,
+        passed: f32,
+    ) {
+        let globals = &self.views[finish.view].groups().early;
+        let [(first, first_group), (second, second_group)] = &targets.bloom;
+        // The glow: what is bright, spread sideways, then up and down. The
+        // last step always runs and adds the result to the picture.
+        let mut steps = vec![(Pipeline::Finish, target, &targets.resolved_group)];
+        if finish.meters {
+            self.draw_meter(encoder, globals, targets, passed);
+        }
+        if finish.glows {
+            steps = vec![
+                (
+                    Pipeline::Bloom(BloomStep::Bright),
+                    first,
+                    &targets.resolved_alone,
+                ),
+                (Pipeline::Bloom(BloomStep::Across), second, first_group),
+                (Pipeline::Bloom(BloomStep::Down), first, second_group),
+                (Pipeline::Finish, target, &targets.resolved_group),
+            ];
+        }
+        if finish.airs {
+            steps.insert(0, (Pipeline::Air, &targets.air, &targets.resolved_alone));
+        }
+        for (pipeline, into, image) in steps {
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("finish"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: into,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                ..Default::default()
+            });
+            pass.set_pipeline(self.pipelines.get(pipeline));
+            pass.set_bind_group(0, globals, &[]);
+            pass.set_bind_group(1, image, &[]);
+            pass.draw(0..3, 0..1);
+        }
+    }
+
+    /// Sends the part of the snow trails that changed.
+    pub(super) fn upload_trails(&mut self, world: &mut World) {
+        let Some(mut trails) = world.get_resource_mut::<SnowTrails>() else {
+            return;
+        };
+        let trails = trails.bypass_change_detection();
+        if !std::mem::replace(&mut self.has_trails, true) {
+            trails.send_all();
+        }
+        let Some(update) = trails.take_update() else {
+            return;
+        };
+        let [left, top, right, bottom] = update.changed;
+        let texel = self.trails.format().block_copy_size(None).unwrap_or(2);
+        let row = update.resolution * texel;
+        self.queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                origin: wgpu::Origin3d {
+                    x: left,
+                    y: top,
+                    z: 0,
+                },
+                ..self.trails.as_image_copy()
+            },
+            update.pixels,
+            wgpu::TexelCopyBufferLayout {
+                offset: (top * row + left * texel) as u64,
+                bytes_per_row: Some(row),
+                rows_per_image: None,
+            },
+            extent((right - left, bottom - top)),
+        );
+    }
+
+    pub(super) fn upload_bones(&mut self, mut bones: Vec<Vec4>) {
+        if bones.is_empty() {
+            return;
+        }
+        let height = (bones.len() as u32).div_ceil(BONES_WIDTH);
+        bones.resize((height * BONES_WIDTH) as usize, Vec4::ZERO);
+        if height > self.bones.height() {
+            self.bones = make_bone_texture(&self.device, height.next_power_of_two());
+            // They refer to the old texture.
+            self.views.clear();
+            self.renewed += 1;
+            self.forget_around_slot();
+        }
+        self.queue.write_texture(
+            self.bones.as_image_copy(),
+            bytemuck::cast_slice(&bones),
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(BONES_WIDTH * size_of::<Vec4>() as u32),
+                rows_per_image: None,
+            },
+            extent((BONES_WIDTH, height)),
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn letters_go_by_the_display() {
+        // Usual displays, dense ones, and phones.
+        for (scale, height) in [
+            (0.0, 8.0),
+            (1.0, 8.0),
+            (1.25, 8.0),
+            (1.5, 16.0),
+            (2.0, 16.0),
+            (2.625, 16.0),
+            (3.0, 16.0),
+            (4.0, 24.0),
+        ] {
+            assert_eq!(letter_height(scale), height, "{scale}");
+        }
+    }
+}

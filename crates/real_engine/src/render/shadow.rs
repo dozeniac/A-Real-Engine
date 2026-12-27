@@ -8,12 +8,12 @@ use glam::{Mat4, Vec2, Vec3, Vec3Swizzles, Vec4};
 
 use super::Detail;
 
-/// Also in `shader.wgsl`.
+/// Also in `shaders/shadows.wgsl`.
 pub(super) const MAX_CASCADES: usize = 4;
 /// How far each map reaches, next to the shadow distance.
 const REACHES: [f32; MAX_CASCADES] = [1.0 / 9.0, 1.0 / 3.0, 1.0, 3.0];
 /// From here to `BLEND_END`, the next wider map takes over. As a share of
-/// the way from the middle of a map to its edge. Also in `shader.wgsl`.
+/// the way from the middle of a map to its edge. Also in `shaders/shadows.wgsl`.
 const BLEND_START: f32 = 0.8;
 /// How far the middle of a map lies in front of the camera, next to its reach.
 const AHEAD: f32 = 0.7;

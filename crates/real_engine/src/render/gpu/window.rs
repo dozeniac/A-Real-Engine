@@ -1,0 +1,136 @@
+//! A window that is drawn into.
+
+use super::*;
+
+/// The format for a window, out of those that it can show. Wayland also offers
+/// ones with 10 or 16 bits per color, and can name them first. Their colors
+/// would look pale, and [`Renderer::read`] needs four bytes per pixel.
+pub(super) fn window_format(
+    offered: &[wgpu::TextureFormat],
+    srgb: bool,
+) -> Option<wgpu::TextureFormat> {
+    use wgpu::TextureFormat::{Bgra8Unorm, Rgba8Unorm};
+    let usual = |format: &&wgpu::TextureFormat| {
+        matches!(format.remove_srgb_suffix(), Bgra8Unorm | Rgba8Unorm)
+    };
+    let mut usual = offered.iter().filter(usual);
+    let first = usual.clone().next();
+    usual
+        .find(|format| format.is_srgb() == srgb)
+        .or(first)
+        .copied()
+}
+
+/// The window's drawable area.
+pub struct WindowSurface {
+    pub(super) surface: wgpu::Surface<'static>,
+    pub(super) config: wgpu::SurfaceConfiguration,
+}
+
+impl WindowSurface {
+    /// `srgb` lets the graphics card convert linear colors when it can. Turn it
+    /// off to mix the engine's picture with tools that write sRGB themselves.
+    pub async fn open(
+        window: Arc<winit::window::Window>,
+        srgb: bool,
+    ) -> Result<(Renderer, Self), String> {
+        let size = window.inner_size();
+        #[cfg(target_arch = "wasm32")]
+        let backends = wgpu::Backends::all();
+        #[cfg(not(target_arch = "wasm32"))]
+        let backends = crate::starting::allowed();
+        let instance = open_instance(backends).await;
+        let surface = instance
+            .create_surface(window)
+            .map_err(|error| error.to_string())?;
+        let adapter = find_adapter(&instance, Some(&surface)).await?;
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::starting::note(&format!("graphics: {:?}", adapter.get_info()));
+        let opened = open_device(&adapter, true).await?;
+        let mut config = surface
+            .get_default_config(&adapter, size.width.max(1), size.height.max(1))
+            .ok_or("this graphics card cannot draw to the window")?;
+        let formats = surface.get_capabilities(&adapter).formats;
+        if let Some(format) = window_format(&formats, srgb) {
+            config.format = format;
+        }
+        config.present_mode = wgpu::PresentMode::AutoVsync;
+        surface.configure(&opened.device, &config);
+        let renderer = Renderer::new(&adapter, opened, config.format);
+        Ok((renderer, Self { surface, config }))
+    }
+
+    /// Gets the next picture, lets `paint` fill it, and shows it. Skips the
+    /// frame when the window cannot show anything. When [`Renderer::is_lost`]
+    /// says so, drop both and open the window's surface again.
+    pub fn draw(
+        &mut self,
+        renderer: &mut Renderer,
+        (width, height): (u32, u32),
+        paint: impl FnOnce(&mut Renderer, &wgpu::TextureView),
+    ) {
+        #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+        lose_on_wish(renderer);
+        if renderer.is_lost() {
+            return;
+        }
+        if (self.config.width, self.config.height) != (width, height) {
+            self.config.width = width;
+            self.config.height = height;
+            self.surface.configure(&renderer.device, &self.config);
+        }
+        use wgpu::CurrentSurfaceTexture as Current;
+        let (frame, stale) = match self.surface.get_current_texture() {
+            Current::Success(frame) => (frame, false),
+            Current::Suboptimal(frame) => (frame, true),
+            Current::Outdated | Current::Lost => {
+                self.surface.configure(&renderer.device, &self.config);
+                return;
+            }
+            Current::Timeout | Current::Occluded => return,
+            Current::Validation => {
+                if !renderer.is_lost() {
+                    log::error!("the window surface is not valid");
+                }
+                return;
+            }
+        };
+        let view = frame.texture.create_view(&Default::default());
+        paint(renderer, &view);
+        if renderer.waiting || renderer.is_lost() {
+            // The page keeps showing what it has.
+            return;
+        }
+        renderer.queue.present(frame);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::starting::shown();
+        if stale {
+            self.surface.configure(&renderer.device, &self.config);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn windows_get_a_format_with_four_bytes_per_pixel() {
+        use wgpu::TextureFormat::*;
+        // What Hyprland offers on an Intel card.
+        let wayland = [
+            Bgra8UnormSrgb,
+            Rgba8UnormSrgb,
+            Rgba16Float,
+            Rgba16Unorm,
+            Rgb10a2Unorm,
+            Bgra8Unorm,
+            Rgba8Unorm,
+        ];
+        assert_eq!(window_format(&wayland, false), Some(Bgra8Unorm));
+        assert_eq!(window_format(&wayland, true), Some(Bgra8UnormSrgb));
+        let few = [Rgba16Float, Rgba8UnormSrgb];
+        assert_eq!(window_format(&few, false), Some(Rgba8UnormSrgb));
+        assert_eq!(window_format(&[Rgba16Float], false), None);
+    }
+}

@@ -7,7 +7,7 @@ use glam::{Vec2, Vec3};
 
 use super::mesh::Vertex;
 
-/// A point of a mesh on the graphics card. `unfold` in `shader.wgsl` makes the
+/// A point of a mesh on the graphics card. `unfold` in `shaders/helpers.wgsl` makes the
 /// normal whole again.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]

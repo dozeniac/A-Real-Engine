@@ -25,6 +25,7 @@ mod pipelines;
 mod plants;
 mod rock;
 mod scene;
+mod shaders;
 mod shadow;
 mod skin;
 mod sky;

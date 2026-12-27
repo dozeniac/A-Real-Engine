@@ -33,7 +33,7 @@ const CLIP: (u32, u32) = (1280, 720);
 
 type Part = fn(&mut Robot, &Path) -> Done;
 
-const PARTS: [(&str, Part); 16] = [
+const PARTS: [(&str, Part); 17] = [
     ("projects", projects),
     ("assistant", assistant),
     ("scripting", scripting),
@@ -47,10 +47,39 @@ const PARTS: [(&str, Part); 16] = [
     ("tiles", tiles),
     ("animation", animation),
     ("landscape", landscape),
+    ("shadows", shadows),
     ("walking", walking),
     ("cameras", cameras),
     ("interface", interface),
 ];
+
+/// The same chest three times: as usual, without a shadow, and only its shadow.
+fn shadows(robot: &mut Robot, folder: &Path) -> Done {
+    let recipe = Recipe::new("Shadows", Kind::ThreeD, Game::Empty);
+    robot.make(folder, &recipe)?;
+    robot.empty_scene("chests")?;
+    stage(robot)?;
+    let chest = |name: &str, x: f32, casts: &str| {
+        json!({ "kind": "Chest", "name": name, "position": [x, 0.0, 0.0], "rotation": [0.0, 20.0, 0.0],
+                "components": {
+                                "ObjectShadow": format!("(casts: {casts})") } })
+    };
+    let objects = json!([
+        chest("Usual", -1.9, "Shadow"),
+        chest("Without a shadow", 0.0, "Nothing"),
+        chest("Only its shadow", 1.9, "OnlyShadow"),
+    ]);
+    robot.tool("objects_create", json!({ "objects": objects }))?;
+    let view = &mut robot.workspace().camera;
+    view.turn_to(-0.55, -0.5);
+    view.look_at(Vec3::new(0.0, 0.2, 0.0), 1.9);
+    let chosen = find_by_name(&robot.workspace().document, "Only its shadow");
+    robot.workspace().select(chosen.ok_or("no chest")?, false);
+    // Without arrows in front of the shadow.
+    robot.workspace().tool = crate::gizmo::Tool::Select;
+    robot.wait(PLAY_FRAMES);
+    robot.save_picture(&folder.join("object-shadow.png"))
+}
 
 /// Takes the pictures of one guide, or of all without a name.
 pub fn tour(robot: &mut Robot, folder: &Path, only: &str) -> Done {

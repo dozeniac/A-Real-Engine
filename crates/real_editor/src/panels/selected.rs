@@ -266,7 +266,14 @@ impl Workspace {
         if AssetKind::of(prefab) != Some(AssetKind::Prefab) {
             return;
         }
+        // Narrower than this, the note stands below the button.
+        const BESIDE: f32 = 150.0;
+        let note = || {
+            let words = RichText::new("Changes below are only for this copy.");
+            egui::Label::new(words.size(12.0).color(WEAK)).wrap()
+        };
         widgets::settings(ui, |ui| {
+            let mut noted = false;
             ui.horizontal(|ui| {
                 let edit =
                     Button::new(icons::PENCIL_SIMPLE, "Change the prefab and all its copies");
@@ -275,9 +282,14 @@ impl Workspace {
                 if edit.clicked() {
                     self.run(Action::EditPrefab(prefab.into()));
                 }
-                let words = RichText::new("Changes below are only for this copy.");
-                ui.add(egui::Label::new(words.size(12.0).color(WEAK)).wrap());
+                if ui.available_width() >= BESIDE {
+                    ui.add(note());
+                    noted = true;
+                }
             });
+            if !noted {
+                ui.add(note());
+            }
         });
     }
 

@@ -5,6 +5,10 @@
 //! and this one watches: if it ends before it showed a picture, the next way to
 //! the graphics card is tried. What worked is kept in a file, and later starts
 //! go that way without a second process.
+//!
+//! One bad start can have other reasons, so a slower way is not kept for good:
+//! after some starts the first one gets another chance, and if it fails again,
+//! the wait for the next one is twice as long.
 
 use std::fmt::Write as _;
 use std::fs::{create_dir_all, read_to_string, write, OpenOptions};
@@ -21,6 +25,10 @@ const CHOSEN: &str = "REAL_GRAPHICS_TRY";
 const TOLD: i32 = 3;
 /// So many pictures on the screen mean that it works.
 const ENOUGH: u32 = 20;
+/// After so many good starts on a slower way, the first one is tried again.
+const FIRST_WAIT: u32 = 5;
+/// It never takes more starts than this.
+const LONGEST_WAIT: u32 = 80;
 /// A report that grew longer than this starts anew.
 const LONGEST_REPORT: u64 = 200_000;
 
@@ -63,8 +71,16 @@ pub(crate) fn shown() {
                 .files
                 .report(&format!("{way} works, after {seconds:.1} s"));
             start.files.remember(start.way, "works");
+            if !is_slower(start.way) {
+                start.files.settle();
+            }
         }
     }
+}
+
+/// Whether this is another library than that of the first way.
+fn is_slower(way: usize) -> bool {
+    WAYS[way].1 != WAYS[0].1
 }
 
 fn works() -> bool {
@@ -102,6 +118,17 @@ pub(crate) fn note(text: &str) {
     }
 }
 
+/// When the first way gets another chance.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Wait {
+    /// Starts until then.
+    left: u32,
+    /// How many it will be after that.
+    next: u32,
+    /// The slower way that worked, while the first one has its chance.
+    known: Option<usize>,
+}
+
 /// Where a program keeps what worked, and its report.
 #[derive(Clone)]
 struct Files {
@@ -137,6 +164,96 @@ impl Files {
                 format!("{}\n{}\n{state}\n", self.version, WAYS[way].0),
             )
             .ok();
+        }
+    }
+
+    fn wait(&self) -> Wait {
+        let read = || {
+            let text = read_to_string(self.path(" graphics again.txt")?).ok()?;
+            let mut lines = text.lines();
+            if lines.next()? != self.version {
+                return None;
+            }
+            Some(Wait {
+                left: lines.next()?.parse().ok()?,
+                next: lines.next()?.parse().ok()?,
+                known: lines
+                    .next()
+                    .and_then(|name| WAYS.iter().position(|way| way.0 == name)),
+            })
+        };
+        read().unwrap_or(Wait {
+            left: FIRST_WAIT,
+            next: FIRST_WAIT * 2,
+            known: None,
+        })
+    }
+
+    fn set_wait(&self, wait: Wait) {
+        if let (Some(folder), Some(path)) = (&self.folder, self.path(" graphics again.txt")) {
+            create_dir_all(folder).ok();
+            let known = wait.known.map_or("", |way| WAYS[way].0);
+            let Wait { left, next, .. } = wait;
+            write(path, format!("{}\n{left}\n{next}\n{known}\n", self.version)).ok();
+        }
+    }
+
+    /// Counts a start on a slower way that works. Says whether the first one
+    /// gets its chance now.
+    fn is_due(&self, way: usize) -> bool {
+        let mut wait = self.wait();
+        let is_due = wait.left == 0;
+        if is_due {
+            // Written before the attempt, which may end in any way.
+            wait = Wait {
+                left: wait.next,
+                next: (wait.next * 2).min(LONGEST_WAIT),
+                known: Some(way),
+            };
+        } else {
+            wait.left -= 1;
+        }
+        self.set_wait(wait);
+        is_due
+    }
+
+    /// The first way works again. The waiting stays as long as it was, in case
+    /// that it only works now and then.
+    fn settle(&self) {
+        let wait = self.wait();
+        if wait.known.is_some() {
+            self.set_wait(Wait {
+                known: None,
+                ..wait
+            });
+        }
+    }
+
+    /// The ways in the order to try them, or `Err` with the one that is known
+    /// to work.
+    fn order(&self) -> Result<Vec<usize>, usize> {
+        let all = 0..WAYS.len();
+        let first = |first: usize| {
+            let others = all.clone().filter(move |way| *way != first);
+            [first].into_iter().chain(others)
+        };
+        match self.last() {
+            Some((way, true)) if is_slower(way) && self.is_due(way) => {
+                // If it fails, back to what worked.
+                let others = all.clone().filter(|other| ![0, way].contains(other));
+                Ok([0, way].into_iter().chain(others).collect())
+            }
+            Some((way, true)) => Err(way),
+            // It ended before it showed anything, or the computer did.
+            Some((way, false)) => Ok(match self.wait().known {
+                Some(known) if !is_slower(way) => first(known).collect(),
+                _ => {
+                    let mut ways: Vec<usize> = all.collect();
+                    ways.rotate_left((way + 1) % WAYS.len());
+                    ways
+                }
+            }),
+            None => Ok(all.collect()),
         }
     }
 
@@ -199,18 +316,16 @@ pub fn start_safely(
             result => result,
         };
     }
-    let mut from = 0;
-    match files.last() {
-        Some((way, true)) => match run(&files, way, start) {
-            Err(problem) if could_help() => files.report(&problem),
+    let ways = match files.order() {
+        Ok(ways) => ways,
+        Err(way) => match run(&files, way, start) {
+            Err(problem) if could_help() => {
+                files.report(&problem);
+                (0..WAYS.len()).collect()
+            }
             result => return result,
         },
-        // It ended before it showed anything, or the computer did.
-        Some((way, false)) => from = (way + 1) % WAYS.len(),
-        None => {}
-    }
-    let mut ways: Vec<usize> = (0..WAYS.len()).collect();
-    ways.rotate_left(from);
+    };
     watch(&files, &ways, |way| {
         Command::new(&program)
             .args(std::env::args_os().skip(1))
@@ -389,6 +504,39 @@ mod tests {
             ..files
         };
         assert_eq!(newer.last(), None);
+        std::fs::remove_dir_all(folder).ok();
+    }
+
+    #[test]
+    fn the_first_way_gets_another_chance() {
+        let folder = std::env::temp_dir().join(format!("real-again-{}", std::process::id()));
+        let files = Files {
+            folder: Some(folder.clone()),
+            name: "test".into(),
+            version: "1".into(),
+        };
+        // How many starts go the known way until the first one is tried.
+        let starts = || (0..1000).take_while(|_| files.order() == Err(2)).count();
+        files.remember(2, "works");
+        assert_eq!(starts(), 5);
+        // This attempt was the one that ended the count. It hangs, and somebody ends it.
+        files.remember(0, "tried");
+        assert_eq!(files.order(), Ok(vec![2, 0, 1, 3]));
+        files.remember(2, "works");
+        assert_eq!(starts(), 10);
+        files.remember(2, "works");
+        assert_eq!(starts(), 20);
+        // Now it works, and later it fails like any other.
+        files.remember(0, "works");
+        files.settle();
+        assert_eq!(files.order(), Err(0));
+        files.remember(0, "tried");
+        assert_eq!(files.order(), Ok(vec![1, 2, 3, 0]));
+        files.remember(3, "works");
+        for _ in 0..40 {
+            assert_eq!(files.order(), Err(3));
+        }
+        assert_eq!(files.order(), Ok(vec![0, 3, 1, 2]));
         std::fs::remove_dir_all(folder).ok();
     }
 }

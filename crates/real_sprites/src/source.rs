@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashSet, VecDeque};
 
 use real_animation::AnimationPlayer;
 use real_engine::prelude::*;
-use real_runtime::{AssetKind, MaterialFile, Project, ProjectSettings};
+use real_runtime::{normal_map_of, AssetKind, MaterialFile, Project, ProjectSettings};
 use real_scene::{Prefabs, Scene, SceneEntity};
 
 use crate::palette::{read_palette, ready_made, Color, Palette};
@@ -303,6 +303,13 @@ fn files_of(project: &Project, prefab: &str) -> Result<Vec<File>, String> {
             if is_part && !text.is_empty() && !known.contains(other) && is_named() {
                 known.insert(other.clone());
                 open.push_back((*kind, other.clone()));
+            }
+        }
+        if kind == AssetKind::Image {
+            // Nothing names the normal maps of sprites and tiles. They go by their name.
+            let bumps = (kind, normal_map_of(&name));
+            if assets.contains(&bumps) && known.insert(bumps.1.clone()) {
+                open.push_back(bumps);
             }
         }
         files.push(File { kind, name, bytes });

@@ -3,6 +3,15 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-27: Small fixes for 0.6.0
+
+- Sprites made from sprites and tilemaps keep their normal maps (Taskitty 230). `real_sprites` lights the picture with 2D suns from four sides, so turned and mirrored tiles are right too. The source now also reads `x_normal.png` of its images, which nothing names.
+- Component `ObjectShadow` (Taskitty 255): an object and all inside of it casts a shadow, none, or only its shadow. In the Inspector, scenes, scripts, the guide about landscapes and the skill. Standing sprites can do it too.
+- After a failed start the slower graphics are not kept for good (Taskitty 232): after some good starts the first way gets another chance, and the wait doubles if it fails again.
+- The rims of cars were inside out (Taskitty 227), and the note beside "Edit prefab" goes below the button when there is no room (Taskitty 231).
+- The rare crash of the editor (Taskitty 294) did not come back in six more runs of the same job. Most likely the computer.
+- Checked: pictures of cars before and after, of the Inspector at 900 and 1280, of the shadows; tests for each. Not checked: a computer whose first way to the graphics card really fails.
+
 ## 2026-12-27: One slider for smooth, pixel art and ASCII
 
 - Taskitty 310. The two cards "One model, smooth or as pixel art" and "Models as letters" of the front page are one: three pictures of the same scene on top of each other, with two lines to drag. A line that meets the other pushes it along. `js/pictures.js` takes any slider with one or two lines, `made.py` draws the three pictures.

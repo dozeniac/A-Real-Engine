@@ -24,6 +24,7 @@ mod plants;
 mod project;
 mod props;
 mod script;
+mod shadows;
 mod terrain;
 mod theme;
 mod tiles;
@@ -48,11 +49,12 @@ pub use pack::{
 pub use parts::{only_in_models, parts_of_models};
 pub use pictures::{refresh_pictures, CameraPicture, OnLayers};
 pub use project::{
-    add_files, open, pack_file, read_materials, AssetKind, Platform, Project, ProjectSettings,
-    CSHARP_END, INPUT_END, JAVASCRIPT_END, MATERIAL_END, NODES_END, PREFAB_END, SCENE_END,
-    SCRIPT_END, SHADER_END, SPRITE_END, TERRAIN_END, TEXTURE_END, TILEMAP_END, TILESET_END,
-    TYPESCRIPT_END,
+    add_files, normal_map_of, open, pack_file, read_materials, AssetKind, Platform, Project,
+    ProjectSettings, CSHARP_END, INPUT_END, JAVASCRIPT_END, MATERIAL_END, NODES_END, PREFAB_END,
+    SCENE_END, SCRIPT_END, SHADER_END, SPRITE_END, TERRAIN_END, TEXTURE_END, TILEMAP_END,
+    TILESET_END, TYPESCRIPT_END,
 };
+pub use shadows::{Casts, ObjectShadow};
 pub use terrain::BUILTIN_TERRAIN;
 pub use theme::{use_theme, ThemeFile};
 pub use tiles::BUILTIN_TILEMAP;
@@ -93,7 +95,8 @@ pub fn plugin(app: &mut App) {
         .add_plugin(limbs::plugin)
         .add_plugin(moves::plugin)
         .add_plugin(parallax::plugin)
-        .add_plugin(pictures::plugin);
+        .add_plugin(pictures::plugin)
+        .add_plugin(shadows::plugin);
     components::register(&mut app.world.resource_mut());
     add_builtin_assets(&mut app.world);
 }

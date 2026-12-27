@@ -156,11 +156,12 @@ fn update(world: &mut World) {
     refresh_pictures(world, delta);
 }
 
-/// Brings cameras that draw into images and layers up to date. Games do it by themselves,
+/// Brings cameras that draw into images, layers and the shadows of objects up to date. Games do it by themselves,
 /// tools that show a scene without playing it call this. `delta` is the time since the
 /// last call in seconds. Says whether there is a new image.
 pub fn refresh_pictures(world: &mut World, delta: f32) -> bool {
     give_layers(world);
+    crate::shadows::give_shadows(world);
     let mut gone = world.query_filtered::<Entity, (With<Made>, Without<CameraPicture>)>();
     let gone: Vec<Entity> = gone.iter(world).collect();
     for entity in gone {

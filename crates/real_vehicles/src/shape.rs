@@ -238,6 +238,22 @@ impl Kit {
         });
     }
 
+    /// Something round and hollow that is open along `axis`, such as a rim or
+    /// a cup: over its edge and into it. It is seen from the open side.
+    pub fn bowl(&mut self, foot: Vec3, axis: Vec3, line: &[(f32, f32)], sides: usize, look: Look) {
+        // Seen from far behind, all of it faces the open side.
+        let deep = line.iter().map(|(up, out)| up.abs() + out).sum::<f32>() * 20.0;
+        let right = axis.any_orthonormal_vector();
+        let front = axis.cross(right);
+        let place = |row: usize, column: usize| {
+            let (up, radius) = line[row];
+            let turn = column as f32 / sides as f32 * TAU;
+            foot + axis * up + (right * turn.cos() + front * turn.sin()) * radius
+        };
+        let inside = foot - axis * deep;
+        self.sheet(line.len() - 1, sides, inside, place, |_, _| Some(look));
+    }
+
     pub fn ball(&mut self, middle: Vec3, size: Vec3, look: Look) {
         let (rows, sides) = (self.many(8, 4), self.many(14, 7));
         let place = |row: usize, column: usize| {

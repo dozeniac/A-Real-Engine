@@ -1425,13 +1425,7 @@ fn wheel_at(kit: &mut Kit, car: &Car, plan: &Plan, at: Vec3, turn: Quat, scale: 
         (half * 0.98, rim * 0.94),
         (half * 0.50, rim * 0.88),
     ];
-    kit.turned(
-        at - axis * half * 3.0,
-        axis,
-        &bowl.map(|(x, out)| (x + half * 3.0, out)),
-        sides,
-        |_| metal,
-    );
+    kit.bowl(at, axis, &bowl, sides, metal);
     kit.plate(at + axis * half * 0.48, axis, rim * 0.90, 24, matte(0.02));
     kit.plate(at - axis * half * 0.80, -axis, rim * 0.98, 24, matte(0.02));
     let disc = |kit: &mut Kit, x: f32, out: f32, look: Look| {

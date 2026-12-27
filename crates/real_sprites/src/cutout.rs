@@ -37,7 +37,8 @@ pub fn cut_out(
 ///
 /// The scene is lit from four sides, one after the other, with everything
 /// painted white. How bright a place is each time tells where it faces. The
-/// sides are those of the picture, wherever the camera looks from.
+/// sides are those of the picture, wherever the camera looks from. Sprites and
+/// tiles tell where their own normal maps face.
 pub fn normals(
     renderer: &mut Renderer,
     world: &mut World,
@@ -90,6 +91,15 @@ pub fn normals(
     let seen_from = seen_from.map_or(Quat::IDENTITY, |place| {
         place.0.to_scale_rotation_translation().1
     });
+    let flat = flat_normals(renderer, world, camera, size);
+    // Without any light for them, sprites are black here.
+    let dark = world.spawn(Light2d {
+        kind: Light2dKind::Surroundings,
+        intensity: 0.0,
+        ..Default::default()
+    });
+    let dark = dark.id();
+    let lamps = remove_lights_2d(world, dark);
     let sides = [Vec3::X, Vec3::NEG_X, Vec3::Y, Vec3::NEG_Y].map(|side| {
         let up = if side.y == 0.0 { Vec3::Y } else { Vec3::Z };
         let place = Transform::from_translation(seen_from * side);
@@ -105,14 +115,12 @@ pub fn normals(
                 GlobalTransform(place.matrix()),
             ))
             .id();
-        let mut view = world.get_mut::<Camera>(camera).expect("this is no camera");
-        view.clear = Some(Vec4::new(0.0, 0.0, 0.0, 1.0));
-        let shot = renderer.capture(world, size.0, size.1);
+        let lit = brightness(renderer, world, camera, size);
         world.despawn(lamp);
-        let shot = shot.expect("could not read the picture back").rgba;
-        let light = |pixel: &[u8]| srgb(pixel[1] as f32 / 255.0, 0.0, 0.0).x;
-        shot.chunks_exact(4).map(light).collect::<Vec<f32>>()
+        lit
     });
+    world.despawn(dark);
+    put_lights_2d(world, lamps);
     *world.resource_mut::<Environment>() = environment;
     let mut all = world.resource_mut::<Assets<Material>>();
     for (handle, material) in kept {
@@ -129,11 +137,115 @@ pub fn normals(
         let at = (y * size.0 + x) as usize;
         let across = (sides[0][at] - sides[1][at]) / full;
         let up = (sides[2][at] - sides[3][at]) / full;
-        let flat = Vec2::new(across, up).clamp_length_max(0.98);
-        let out = (1.0 - flat.length_squared()).sqrt();
+        let own = flat.as_ref().map_or(Vec2::ZERO, |flat| flat[at]);
+        let aside = (Vec2::new(across, up) + own).clamp_length_max(0.98);
+        let out = (1.0 - aside.length_squared()).sqrt();
         let byte = |part: f32| ((part * 0.5 + 0.5) * 255.0).round() as u8;
-        image::Rgba([byte(flat.x), byte(flat.y), byte(out), 255])
+        image::Rgba([byte(aside.x), byte(aside.y), byte(out), 255])
     })
+}
+
+/// How bright every pixel is before black.
+fn brightness(
+    renderer: &mut Renderer,
+    world: &mut World,
+    camera: Entity,
+    size: (u32, u32),
+) -> Vec<f32> {
+    let mut view = world.get_mut::<Camera>(camera).expect("this is no camera");
+    view.clear = Some(Vec4::new(0.0, 0.0, 0.0, 1.0));
+    let shot = renderer.capture(world, size.0, size.1);
+    let shot = shot.expect("could not read the picture back").rgba;
+    let light = |pixel: &[u8]| srgb(pixel[1] as f32 / 255.0, 0.0, 0.0).x;
+    shot.chunks_exact(4).map(light).collect()
+}
+
+fn remove_lights_2d(world: &mut World, but: Entity) -> Vec<(Entity, Light2d)> {
+    let mut lamps = world.query::<(Entity, &Light2d)>();
+    let lamps = lamps.iter(world).map(|(entity, lamp)| (entity, *lamp));
+    let lamps: Vec<_> = lamps.filter(|(entity, _)| *entity != but).collect();
+    for (entity, _) in &lamps {
+        world.entity_mut(*entity).remove::<Light2d>();
+    }
+    lamps
+}
+
+fn put_lights_2d(world: &mut World, lamps: Vec<(Entity, Light2d)>) {
+    for (entity, lamp) in lamps {
+        world.entity_mut(entity).insert(lamp);
+    }
+}
+
+/// So much brighter are sprites that face a light than flat ones, see
+/// `light_on_sprite` in the shaders.
+const FACING: f32 = 1.35;
+
+/// Where sprites and tiles with a normal map of their own face, to the right and
+/// up. Nothing if there are none.
+fn flat_normals(
+    renderer: &mut Renderer,
+    world: &mut World,
+    camera: Entity,
+    size: (u32, u32),
+) -> Option<Vec<Vec2>> {
+    let known: Vec<_> = world.resource::<NormalImages>().images().collect();
+    if known.is_empty() {
+        return None;
+    }
+    // Their colors would change how much light comes back.
+    let mut images = world.resource_mut::<Assets<Image>>();
+    let mut colored = Vec::new();
+    for handle in known {
+        let Some(image) = images.get(handle) else {
+            continue;
+        };
+        let mut white = image.clone();
+        for pixel in white.rgba.chunks_exact_mut(4) {
+            pixel[..3].fill(255);
+        }
+        colored.push((handle, image.clone()));
+        images.set(handle, white);
+    }
+    let mut tints = Vec::new();
+    for (entity, mut sprite) in world.query::<(Entity, &mut Sprite)>().iter_mut(world) {
+        tints.push((entity, sprite.color));
+        sprite.color = Vec4::ONE.with_w(sprite.color.w);
+    }
+    let sun = world.spawn(Light2d {
+        kind: Light2dKind::Sun,
+        intensity: 1.0 / FACING,
+        height: 0.0,
+        layers: f32::MAX,
+        shadows: 0.0,
+        ..Default::default()
+    });
+    let sun = sun.id();
+    let lamps = remove_lights_2d(world, sun);
+    let sides = [Vec3::X, Vec3::NEG_X, Vec3::Y, Vec3::NEG_Y].map(|side| {
+        // A sun shines down, seen from itself.
+        let place = Transform {
+            rotation: Quat::from_rotation_z(side.y.atan2(side.x) - std::f32::consts::FRAC_PI_2),
+            ..Default::default()
+        };
+        world
+            .entity_mut(sun)
+            .insert((place, GlobalTransform(place.matrix())));
+        brightness(renderer, world, camera, size)
+    });
+    world.despawn(sun);
+    put_lights_2d(world, lamps);
+    for (entity, tint) in tints {
+        if let Some(mut sprite) = world.get_mut::<Sprite>(entity) {
+            sprite.color = tint;
+        }
+    }
+    let mut images = world.resource_mut::<Assets<Image>>();
+    for (handle, image) in colored {
+        images.set(handle, image);
+    }
+    let all = 0..sides[0].len();
+    let faces = |at| Vec2::new(sides[0][at] - sides[1][at], sides[2][at] - sides[3][at]);
+    Some(all.map(faces).collect())
 }
 
 /// For materials that cut holes with their picture, the same picture in white.

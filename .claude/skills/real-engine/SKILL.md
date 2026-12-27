@@ -510,6 +510,9 @@ not in the world. They have no `position` of the world.
   stars, northern lights and a panorama image.
 - `environment_get` and `environment_set` are for the sky, fog, shadows,
   ambient occlusion, reflections and the look of the finished picture.
+- `ObjectShadow(casts: Nothing)` on an object and all inside of it takes its shadow away,
+  `casts: OnlyShadow` hides the object and keeps the shadow, `casts: Shadow` on a part goes back to
+  normal. For 3D only, also for sprites with `Standing`.
 - For realistic rooms: an object with `BouncedLight` in the middle, `size` a little larger than the
   room, then `light_bake` (again after moving things or lamps). `air_light` in the environment (0.2 a
   clear morning, 1 a dusty hall) shows beams through windows. In `look`, `blur` 0.1 to 0.3 blurs like a

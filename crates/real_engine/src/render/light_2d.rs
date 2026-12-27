@@ -104,7 +104,15 @@ pub struct Shades2d(pub std::sync::Arc<Vec<Shade2d>>);
 /// Directions on the pictures of sprites, for [`Light2d`]: which image belongs
 /// to which.
 #[derive(Resource, Debug, Clone, Default)]
-pub struct NormalImages(std::collections::HashMap<u32, crate::assets::Handle<super::Image>>);
+pub struct NormalImages(
+    std::collections::HashMap<
+        u32,
+        (
+            crate::assets::Handle<super::Image>,
+            crate::assets::Handle<super::Image>,
+        ),
+    >,
+);
 
 impl NormalImages {
     /// Lights `image` as `normals` says. They are laid out the same, and
@@ -114,7 +122,7 @@ impl NormalImages {
         image: crate::assets::Handle<super::Image>,
         normals: crate::assets::Handle<super::Image>,
     ) {
-        self.0.insert(image.index, normals);
+        self.0.insert(image.index, (image, normals));
     }
 
     pub fn remove(&mut self, image: crate::assets::Handle<super::Image>) {
@@ -125,11 +133,16 @@ impl NormalImages {
         &self,
         image: crate::assets::Handle<super::Image>,
     ) -> Option<crate::assets::Handle<super::Image>> {
-        self.0.get(&image.index).copied()
+        self.0.get(&image.index).map(|(_, normals)| *normals)
     }
 
     pub(super) fn of(&self, image: u32) -> Option<u32> {
-        self.0.get(&image).map(|normals| normals.index)
+        self.0.get(&image).map(|(_, normals)| normals.index)
+    }
+
+    /// All images that have normals.
+    pub fn images(&self) -> impl Iterator<Item = crate::assets::Handle<super::Image>> + '_ {
+        self.0.values().map(|(image, _)| *image)
     }
 }
 

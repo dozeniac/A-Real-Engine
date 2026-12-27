@@ -105,7 +105,7 @@ pub fn of_component(name: &str) -> (&'static str, Color32) {
         "DirectionalLight" => (SUN, YELLOW),
         "PointLight" | "SpotCone" | "Light2d" => (LIGHTBULB, YELLOW),
         "BouncedLight" => (LIGHTBULB_FILAMENT, APRICOT),
-        "Shadow2d" => (MOON, GRAY),
+        "Shadow2d" | "ObjectShadow" => (MOON, GRAY),
         "MeshRenderer" => (CUBE, CYAN),
         "Plant" => (TREE, GREEN),
         "ShaderValues" => (SPHERE, CYAN),

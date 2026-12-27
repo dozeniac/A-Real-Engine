@@ -455,6 +455,14 @@ pub(crate) const PIXEL_ENDING: &str = "_pixel";
 /// `hero_normal.png` says where the parts of `hero.png` face, for 2D lights.
 pub(crate) const NORMAL_ENDING: &str = "_normal";
 
+/// What the normal map of an image has to be called.
+pub fn normal_map_of(image: &str) -> String {
+    match image.rsplit_once('.') {
+        Some((stem, ending)) => format!("{stem}{NORMAL_ENDING}.{ending}"),
+        None => format!("{image}{NORMAL_ENDING}"),
+    }
+}
+
 /// The image that its pixel-art version and normal maps belong to, without its
 /// ending. All others belong to themselves.
 pub(crate) fn plain_image(name: &str) -> &str {

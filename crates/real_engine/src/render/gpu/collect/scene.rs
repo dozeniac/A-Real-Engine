@@ -92,7 +92,7 @@ fn add_standing(
     seen_layers: u32,
     models: &mut Vec<Model>,
 ) {
-    for (entity, sprite, standing, look, transform, tint, no_shadow, layers) in world
+    for (entity, sprite, standing, look, transform, tint, (no_shadow, only_shadow), layers) in world
         .query::<(
             Entity,
             &Sprite,
@@ -100,7 +100,7 @@ fn add_standing(
             &StandingLook,
             &GlobalTransform,
             Option<&Tint>,
-            Option<&NoShadow>,
+            (Option<&NoShadow>, Option<&OnlyShadow>),
             Option<&Layers>,
         )>()
         .iter(world)
@@ -117,7 +117,7 @@ fn add_standing(
             tint: sprite.color * tint.map_or(Vec4::ONE, |tint| tint.0),
             shades: no_shadow.is_none(),
             solid_shadow: false,
-            unseen: false,
+            unseen: only_shadow.is_some(),
             exact: true,
             always: false,
             bones: None,

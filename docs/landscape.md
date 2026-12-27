@@ -672,6 +672,16 @@ In the scene's environment:
 
 ![Without shadows and ambient occlusion](../website/img/docs/shade-without.webp) ![With both](../website/img/docs/shade-with.webp "Shadows and ambient occlusion hold things to the ground.")
 
+A single object can do without a shadow: give it the component **Object shadow** and set
+**Casts** to **Nothing**, for example for a blade of grass, a marker or a thin cable. With **Only
+shadow** it is the other way around: the shadow is there, and the object itself is not seen.
+A plain box can cast the shadow of a detailed machine that way, which is less work for the
+graphics card, or a player who sees through the eyes of a figure still sees its shadow. The
+setting counts for everything inside of the object too, unless a part has its own. From a script:
+`object:set("ObjectShadow", { casts = "OnlyShadow" })`.
+
+![Three chests in the editor: one with its shadow, one without, and of the third one only the shadow is there](../website/img/docs/object-shadow.webp "As usual, with Nothing, and with Only shadow, which is selected here.")
+
 Shadows of things that stand still are kept and not drawn anew for every
 picture. They cost next to nothing until the camera has walked on a bit. What
 costs is a sun that moves all the time, and many things that do.

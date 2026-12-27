@@ -61,6 +61,7 @@ PICTURES = {
     "animation": {"states": ("states", [(1443, 885, 1917, 1692), (1443, 1692, 1917, 2431)]), "sheet": ("sheet", None)},
     "landscape": {"environment": ("environment", [(1443, 285, 1917, 1230), (1443, 1230, 1917, 2338)])},
     "cameras": {"camera-picture": ("cameras", None)},
+    "shadows": {"object-shadow": ("object-shadow", (323, 122, 1920, 740))},
     "walking": {"walkable": ("walkable", None)},
     "interface": {"editor": ("editor", None), "create": ("create", (0, 0, 1000, 800))},
 }

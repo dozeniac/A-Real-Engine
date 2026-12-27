@@ -166,7 +166,17 @@ fn objects_become_pictures() {
     // Tiles are flat already, and still come out as they are.
     let made = make(&mut studio, &project, "island", &recipe("island"));
     assert!((made.own_height - 3.0).abs() < 0.1, "{}", made.own_height);
-    let looks = made.smooth.unwrap().colors;
+    let look = made.smooth.unwrap();
+    // Their own normal map comes along: bricks have edges to all sides.
+    let steep = |part: usize, sign: f32| {
+        let faces = |pixel: &&image::Rgba<u8>| (pixel.0[part] as f32 - 128.0) * sign > 25.0;
+        look.normals.pixels().filter(faces).count()
+    };
+    let all = (look.normals.width() * look.normals.height()) as usize;
+    for (part, sign) in [(0, 1.0), (0, -1.0), (1, 1.0), (1, -1.0)] {
+        assert!(steep(part, sign) * 200 > all, "{part} {sign}");
+    }
+    let looks = look.colors;
     let seen = looks.pixels().filter(|pixel| pixel.0[3] > 200).count();
     assert!(seen * 10 > (looks.width() * looks.height()) as usize * 8);
 

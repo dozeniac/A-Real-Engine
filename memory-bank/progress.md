@@ -3,6 +3,14 @@
 Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
+## 2026-12-27: A start screen for games, "Made with A Real Engine"
+
+- Taskitty 305. Exported games show it before their first scene, which is loaded meanwhile. Any key, click or touch ends it early. Text, picture, color and time are in the settings of the project, with a small picture of it, and it can be turned off
+  (`real_runtime/src/made_with`, `made_with` in `project.ron`, also for the assistant). Projects from before show it too when they are exported again. Play in the editor does not, and neither do the games of the website, which start from Rust.
+- Fixed on the way, for all games in browsers with WebGPU: when a new scene needed programs for the graphics card that the browser was still making, the picture was black until then (up to a second). The engine asked for the canvas and left it empty.
+  Now it asks only when there is something to draw (`WindowSurface::draw_world`), and the last picture stays. The games of the website have it after they are built again.
+- Checked: pictures in the game (dark, light, own logo; phone upright and on its side, wide), of the settings in all states, an exported Coin rush in Chrome with WebGPU and as a phone with WebGL, without a black picture. Not checked: a real phone, Firefox, Safari.
+
 ## 2026-12-27: Bottlefield's Yard with shooting and one bot
 
 - Taskitty 303, and 3777 in Bottlefield's workspace. `tools/real-engine` in Bottlefield's repository builds the slice: a match against one bot with the game's own code, and a small HUD in place of its HTML interface.

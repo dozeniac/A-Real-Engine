@@ -533,9 +533,7 @@ impl Runner {
         }
         if let Some((renderer, surface)) = &mut self.graphics {
             let world = &mut self.app.world;
-            surface.draw(renderer, (width, height), |renderer, target| {
-                renderer.render(world, target, (width, height));
-            });
+            surface.draw_world(renderer, world, (width, height));
             if self.comeback.is_away() && !renderer.is_waiting() && !renderer.is_lost() {
                 self.comeback.is_back();
                 log::info!("the graphics card is back");

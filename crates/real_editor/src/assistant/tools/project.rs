@@ -398,6 +398,10 @@ pub(super) fn project_settings(context: &mut Context, arguments: &Value) -> Answ
     if !workspace.project.path(&new.main_scene).is_file() {
         return Err(format!("There is no scene {}.", new.main_scene));
     }
+    let start = &new.made_with.image;
+    if !start.is_empty() && !workspace.project.path(start).is_file() {
+        return Err(format!("There is no image {start}."));
+    }
     let before = std::mem::replace(&mut workspace.project.settings, new);
     if let Err(error) = workspace.project.save() {
         workspace.project.settings = before;

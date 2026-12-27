@@ -105,6 +105,19 @@ pub(crate) struct Later {
 }
 
 impl Later {
+    /// The same if a single image is shown before the first scene.
+    pub fn start_with(
+        mut self,
+        world: &mut World,
+        image: &str,
+    ) -> Vec<(AssetKind, String, Vec<u8>)> {
+        let place = self.files.iter().position(|(_, name, _)| name == image);
+        let image = place.map(|place| self.files.remove(place));
+        let mut now = self.start(world, "");
+        now.extend(image);
+        now
+    }
+
     /// Makes all files known by name, and gives back those that the scene
     /// needs, which have to be loaded now.
     pub fn start(self, world: &mut World, scene: &str) -> Vec<(AssetKind, String, Vec<u8>)> {

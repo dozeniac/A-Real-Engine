@@ -54,6 +54,9 @@ struct Finish {
     meters: bool,
 }
 
+/// Gives what is drawn onto, or nothing if the window cannot show anything now.
+pub(super) type Target<'a> = &'a mut dyn FnMut(&wgpu::Device) -> Option<wgpu::TextureView>;
+
 /// Where a view is drawn.
 struct Onto<'a> {
     targets: &'a Targets,
@@ -71,9 +74,16 @@ impl Renderer {
     /// While a browser still translates what the picture needs, `target` stays as
     /// it is and [`Self::is_waiting`] is true.
     pub fn render(&mut self, world: &mut World, target: &wgpu::TextureView, size: (u32, u32)) {
+        self.render_onto(world, &mut |_| Some(target.clone()), size);
+    }
+
+    /// Like [`Self::render`], but asks for the target only when there is something to
+    /// draw onto it. A browser with WebGPU shows a black picture for one that was asked
+    /// for and left empty.
+    pub(super) fn render_onto(&mut self, world: &mut World, target: Target, size: (u32, u32)) {
         self.draw_pictures(world);
         self.draw_around(world, None, false);
-        self.render_from(world, target, size, None);
+        self.render_with(world, target, size, None);
     }
 
     /// Whether the last picture was left out, because programs for it are not
@@ -101,6 +111,16 @@ impl Renderer {
         &mut self,
         world: &mut World,
         target: &wgpu::TextureView,
+        window: (u32, u32),
+        eye: Option<&Eye>,
+    ) {
+        self.render_with(world, &mut |_| Some(target.clone()), window, eye);
+    }
+
+    fn render_with(
+        &mut self,
+        world: &mut World,
+        target: Target,
         window: (u32, u32),
         eye: Option<&Eye>,
     ) {
@@ -157,15 +177,19 @@ impl Renderer {
             stretched: size != window,
         };
         let finish = self.plan_finish(world_now, &mut views, finish);
-        if self.pipelines.is_missing() {
-            // Half of a picture would look broken. What was already sent to the
-            // graphics card is kept, only shadows that were about to be drawn
-            // are not.
-            self.waiting = true;
+        // Half of a picture would look broken.
+        self.waiting = self.pipelines.is_missing();
+        let target = match self.waiting {
+            true => None,
+            false => target(&self.device),
+        };
+        let Some(target) = &target else {
+            // What was already sent to the graphics card is kept, only shadows that
+            // were about to be drawn are not.
             self.kept.forget();
             self.queue.submit([]);
             return;
-        }
+        };
 
         self.send_instances(&instances);
         self.send_views(&views);

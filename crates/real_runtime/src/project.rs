@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::images::use_image_settings;
 use crate::loading::Later;
+use crate::made_with::MadeWith;
 use crate::pack::Files;
 use crate::theme::{use_theme, ThemeFile};
 use crate::MaterialFile;
@@ -100,6 +101,8 @@ pub struct ProjectSettings {
     /// up. Off in projects from before this could be chosen.
     #[serde(default)]
     pub auto_quality: bool,
+    /// What the exported game shows before its first scene.
+    pub made_with: MadeWith,
     /// What the game is made for. Projects from before this was asked are for
     /// desktop.
     pub platforms: Vec<Platform>,
@@ -131,6 +134,7 @@ impl Default for ProjectSettings {
             most_frames: 60,
             most_frames_in_background: 15,
             auto_quality: true,
+            made_with: MadeWith::default(),
             platforms: vec![Platform::Desktop],
             theme: ThemeFile::default(),
         }
@@ -597,7 +601,19 @@ fn names_others(file: &str) -> bool {
 /// Sets up a game from the files of a project, which can come from anywhere,
 /// such as the program itself. The names are the paths inside the project's
 /// folder.
-pub fn add_files(app: &mut App, mut files: Files) -> Result<(), String> {
+pub fn add_files(app: &mut App, files: Files) -> Result<(), String> {
+    let settings = add_all(app, files, false)?;
+    real_scene::change(&mut app.world, &settings.main_scene).map_err(|error| error.to_string())?;
+    Ok(())
+}
+
+/// The same without showing a scene yet. If `opens` is set and the project shows
+/// what it was made with, nothing waits for the images of the first scene.
+pub(crate) fn add_all(
+    app: &mut App,
+    mut files: Files,
+    opens: bool,
+) -> Result<ProjectSettings, String> {
     join_models(&mut files, &Files::new());
     let settings = files.iter().find(|(name, _)| name == SETTINGS);
     let (_, settings) = settings.ok_or_else(|| format!("there is no {SETTINGS}"))?;
@@ -663,7 +679,11 @@ pub fn add_files(app: &mut App, mut files: Files) -> Result<(), String> {
     }
     // What the first scene shows has to be there. The rest follows while the
     // game runs.
-    for (kind, name, bytes) in later.start(&mut app.world, &settings.main_scene) {
+    let first = match opens && settings.made_with.show {
+        true => later.start_with(&mut app.world, &settings.made_with.image),
+        false => later.start(&mut app.world, &settings.main_scene),
+    };
+    for (kind, name, bytes) in first {
         if let Err(error) = load_bytes(&mut app.world, &settings, kind, &name, bytes) {
             log::error!("{name}: {error}");
         }
@@ -677,8 +697,7 @@ pub fn add_files(app: &mut App, mut files: Files) -> Result<(), String> {
             .resource_mut::<Assets<Material>>()
             .add_named(name, material);
     }
-    real_scene::change(&mut app.world, &settings.main_scene).map_err(|error| error.to_string())?;
-    Ok(())
+    Ok(settings)
 }
 
 #[cfg(test)]

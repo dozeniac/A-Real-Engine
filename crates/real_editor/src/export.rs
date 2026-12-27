@@ -944,8 +944,14 @@ mod tests {
             .resource::<real_engine::prelude::WindowConfig>()
             .title;
         assert_eq!(title, "Coin rush");
+        // It comes after the start screen, which waits until it is loaded.
         let mut names = app.world.query::<&real_engine::prelude::Name>();
-        assert!(names.iter(&app.world).any(|name| name.as_str() == "Player"));
+        let begin = std::time::Instant::now();
+        while !names.iter(&app.world).any(|name| name.as_str() == "Player") {
+            assert!(begin.elapsed().as_secs() < 60, "the game did not begin");
+            app.tick(1.0 / 10.0);
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
 
         // Without the file of licenses, the export says so.
         let export = export_with(

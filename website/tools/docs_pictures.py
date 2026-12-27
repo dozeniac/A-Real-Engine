@@ -207,6 +207,8 @@ def take(guide):
             for name in ("marble", "lighthouse"):
                 save(Image.open(Path(folder) / f"{name}.png"), name)
         if guide == "projects":
+            subprocess.run(["cargo", "run", "--release", "-q", "-p", "real_runtime", "--example", "made_with", "--", folder], cwd=root, check=True)
+            save(Image.open(Path(folder) / "1280x720-1.png"), "start-screen")
             # A drift, for the guide about driving.
             save(Image.open(sorted((taken / "kart").iterdir())[DRIFT]), "driving")
             grid("games", 4, [(label, previews / f"{file}.jpg") for label, file in GAMES])

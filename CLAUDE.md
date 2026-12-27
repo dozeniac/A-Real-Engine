@@ -107,6 +107,7 @@ cargo fmt --check
   `cargo run -p real_demos --example interface_parts -- --tour <folder> 390x844
   fingers`. Its scene is written by `python games/tools/interface_parts/build.py`.
   The editor's Interface tab: `cargo run -p real_editor -- --shot <folder> parts`.
+- The start screen of exported games ("Made with"): `cargo run -p real_runtime --example made_with -- <folder> [project]`, and its settings: `cargo run -p real_editor -- --shot <folder> start`.
 - The card while the editor starts and the loading screen of projects: `cargo run -p real_editor -- --shot <folder> opening`.
 - The sprites of the Platformer: `python crates/real_demos/tools/platformer_pictures.py`.
   The letters of Glyph Mine: `cargo run -p real_demos --example letter_pictures -- <photos>`, `python

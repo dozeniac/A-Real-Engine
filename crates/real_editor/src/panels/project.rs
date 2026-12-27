@@ -1,5 +1,6 @@
 //! The settings of the project.
 
+use super::made_with;
 use crate::icons;
 use crate::inspector;
 use crate::parts::Shown;
@@ -47,6 +48,13 @@ impl Workspace {
                     }
                 });
             ui.end_row();
+            made_with::settings(
+                ui,
+                &mut settings.made_with,
+                &self.assets,
+                &self.project,
+                &mut self.spots,
+            );
             inspector::name(ui, "Interface theme");
             let theme = settings.theme.name().unwrap_or("Your own");
             let hint = "Colors, corners and fonts of all ready-made interface parts";

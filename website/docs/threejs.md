@@ -133,11 +133,21 @@ most of those that calculate light are empty, because the engine does that.
 If a shader cannot be translated, the thing looks plain, and the console says why and
 names the line. These are missing:
 
-- Numbers that differ for each copy of an `InstancedMesh`, besides its place and color
 - Images that `vertexShader` reads, or more of them than a material has room for
 - The lists of lights, such as `directionalLights`
 - Shaders for `Points` and lines
 - `switch`, and images handed to functions
+
+Numbers can differ for each copy of an `InstancedMesh`, or of an
+`InstancedBufferGeometry`: give its geometry an `InstancedBufferAttribute`, and read it
+in the shader like any other attribute.
+
+## The picture so far
+
+`renderer.copyFramebufferToTexture(texture)` puts what is on the screen into a
+`FramebufferTexture`, for example for a lens or for glass that bends what is behind it.
+It draws the scenes once more for that, so use it for one or two things at a time. It
+only knows scenes that one camera drew on the screen.
 
 ## Split screens and small pictures
 

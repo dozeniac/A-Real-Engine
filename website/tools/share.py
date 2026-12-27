@@ -47,7 +47,7 @@ def icon(size, room=0, back=(0, 0, 0, 0)):
 icon(48).save(site / "favicon.ico", append_images=[icon(32), icon(16)], sizes=[(48, 48), (32, 32), (16, 16)])
 icon(192).save(site / "img" / "icon-192.png", optimize=True)
 # The editor and its installer: the window, the taskbar and Explorer.
-icon(256).save(site.parent / "crates/real_editor/src/logo.png", optimize=True)
+icon(256).save(site.parent / "crates/real_runtime/src/made_with/logo.png", optimize=True)
 sizes = (256, 128, 64, 48, 32, 24, 16)
 icon(256).save(site.parent / "installer/icon.ico", append_images=[icon(size) for size in sizes[1:]], sizes=[(size, size) for size in sizes])
 # iPhones put black behind see-through icons.

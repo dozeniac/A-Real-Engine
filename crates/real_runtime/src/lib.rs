@@ -9,6 +9,7 @@ mod images;
 mod interface;
 mod limbs;
 mod loading;
+pub mod made_with;
 mod material;
 mod melt;
 mod model;

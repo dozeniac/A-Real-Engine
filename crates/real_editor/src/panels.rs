@@ -3,6 +3,7 @@
 mod dialogs;
 mod game;
 mod hierarchy;
+mod made_with;
 mod project;
 mod scene;
 mod selected;

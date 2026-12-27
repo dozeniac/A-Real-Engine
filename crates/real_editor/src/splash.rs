@@ -26,8 +26,6 @@ const TRACK_TOP: f32 = 198.0;
 const WANDERS: f32 = 0.34;
 /// Seconds that it takes from one end to the other.
 const WAY: f32 = 1.1;
-/// The name of the engine. `tools/wordmark.py` writes it.
-const WORDS: &[u8] = include_bytes!("wordmark.png");
 /// Something went wrong if the window is not there by then.
 #[cfg_attr(not(windows), allow(dead_code))]
 const LONGEST: Duration = Duration::from_secs(30);
@@ -99,7 +97,8 @@ pub fn card(scale: f32, hue: u16) -> RgbaImage {
     let left = i64::from((width - side) / 2);
     image::imageops::overlay(&mut card, &gem, left, (GEM_TOP * scale) as i64);
 
-    let words = image::load_from_memory(WORDS).expect("it is a picture");
+    let words =
+        image::load_from_memory(real_runtime::made_with::WORDMARK).expect("it is a picture");
     let wide = (NAME * scale).round() as u32;
     let filter = image::imageops::FilterType::Lanczos3;
     let words = words.resize(wide, height, filter).to_luma8();

@@ -757,6 +757,10 @@ for nodes, blocks or something without code. They run everywhere, also in browse
   use `dt`.
 - In a phone's browser the game fills the screen from the first touch on, without the
   address bar. `full_screen_on_phones: false` in `project_settings` turns that off.
+- Before its first scene the game shows "Made with A Real Engine" for a moment. Change it
+  in `project_settings` with all its fields, for example `(made_with: (text: "A game by",
+  image: "images/studio.png", background: (10, 12, 20), seconds: 2.5))`, or remove it with
+  `(made_with: (show: false))`. Pressing Play in the editor does not show it.
 - It takes the project as it is saved, so `scene_save` first. The game's icon is
   `icon` in `project_settings`, a square image of the project.
 - Pass its notes on to the user: a game with C# scripts needs .NET on the

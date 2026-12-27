@@ -161,6 +161,22 @@ scene that `project.ron` names as `main_scene`, as **Play** does.
   has the engine's gem.
 - Windows may warn about a program it does not know.
 
+### The start screen
+
+Before its first scene, an exported game shows "Made with A Real Engine" for a moment.
+The first scene is loaded meanwhile, and any key, click or touch ends it early. It is
+the same on computers, on phones and in browsers.
+
+It is yours to change, under **Project**:
+
+- **Start text** and **Start picture**: for example "A game by" with the logo of your studio
+- **Start color** and **Start time**: what is behind it, and how long it stays
+- **Start screen**: untick it, and the game begins right away
+
+**Play** in the editor leaves it out.
+
+![The words Made with above a golden gem and the name A Real Engine](../website/img/docs/start-screen.webp "The start screen, as players see it.")
+
 ### For Linux
 
 Only an editor that runs on Linux exports games for Linux. The files are the same as [for Windows](#for-windows), but the program is

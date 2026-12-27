@@ -337,7 +337,7 @@ pub fn open_pack_bytes(bytes: &[u8]) -> Result<App, String> {
 
 fn open_files(files: Files) -> Result<App, String> {
     let mut app = App::new();
-    crate::add_files(&mut app, files)?;
+    crate::made_with::start(&mut app, files)?;
     Ok(app)
 }
 

@@ -77,3 +77,48 @@ pub(super) fn tour(robot: &mut Robot, folder: &Path) -> Result<(), String> {
     }
     Ok(())
 }
+
+/// The settings of the start screen of a game: as they are, with an image of
+/// the project on a light background, and turned off with the mouse.
+pub(super) fn start_screen(robot: &mut Robot, folder: &Path) -> Result<(), String> {
+    for (width, height) in SIZES {
+        robot.size = (width, height);
+        let project = folder.join(format!("start-{}-{width}", std::process::id()));
+        copy_folder(Path::new("games/coin_rush"), &project).map_err(|error| error.to_string())?;
+        robot.editor.open(&project);
+        robot.wait(20);
+        robot.workspace().selection.clear();
+        robot.wait(20);
+        let inspector = Pos2::new(width as f32 - 150.0, height as f32 * 0.5);
+        for _ in 0..200 {
+            // With room for all that is below it.
+            if robot.spot("start screen")?.y < height as f32 * 0.35 {
+                break;
+            }
+            robot.scroll(inspector, 1.0);
+            robot.wait(2);
+        }
+        // Away from what explains itself under the mouse.
+        robot.point(Pos2::new(width as f32 * 0.5, 4.0));
+        robot.wait(20);
+        robot.save_picture(&folder.join(format!("{width}-start.png")))?;
+        let look = &mut robot.workspace().project.settings.made_with;
+        look.background = [236, 232, 220];
+        robot.wait(10);
+        robot.save_picture(&folder.join(format!("{width}-start-light.png")))?;
+        let look = &mut robot.workspace().project.settings.made_with;
+        look.text = "A game by".into();
+        look.image = ISLAND.into();
+        robot.wait(10);
+        robot.save_picture(&folder.join(format!("{width}-start-own.png")))?;
+        let check = robot.spot("start screen")?;
+        robot.click(check);
+        robot.wait(10);
+        robot.save_picture(&folder.join(format!("{width}-start-off.png")))?;
+        let settings = real_runtime::Project::load(&project)?.settings;
+        if settings.made_with.show || settings.made_with.text != "A game by" {
+            return Err("the start screen was not saved".into());
+        }
+    }
+    Ok(())
+}

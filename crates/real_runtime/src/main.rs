@@ -42,7 +42,7 @@ fn main() {
     };
     let result = real_engine::start_safely(env!("CARGO_PKG_VERSION"), || {
         let game = match &project {
-            Ok(folder) => real_runtime::open(Path::new(folder)),
+            Ok(folder) => real_runtime::made_with::play(Path::new(folder)),
             Err(pack) => real_runtime::open_pack(pack),
         };
         game?.run().map_err(|error| error.to_string())

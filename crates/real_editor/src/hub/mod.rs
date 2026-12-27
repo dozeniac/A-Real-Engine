@@ -32,7 +32,7 @@ const PAGE_MOST: f32 = 1540.0;
 /// How large the logo is in the menu.
 const LOGO_SIZE: f32 = 40.0;
 /// The gem of the website, cut out of its square.
-const LOGO: &[u8] = include_bytes!("../logo.png");
+const LOGO: &[u8] = real_runtime::made_with::LOGO;
 
 /// The logo, `size` pixels wide.
 pub fn logo_picture(size: u32) -> image::RgbaImage {

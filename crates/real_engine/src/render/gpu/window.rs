@@ -21,6 +21,14 @@ pub(super) fn window_format(
         .copied()
 }
 
+/// A picture of the window that is not shown yet.
+struct Next {
+    frame: wgpu::SurfaceTexture,
+    view: wgpu::TextureView,
+    /// The surface no longer fits the window well.
+    stale: bool,
+}
+
 /// The window's drawable area.
 pub struct WindowSurface {
     pub(super) surface: wgpu::Surface<'static>,
@@ -69,42 +77,79 @@ impl WindowSurface {
         (width, height): (u32, u32),
         paint: impl FnOnce(&mut Renderer, &wgpu::TextureView),
     ) {
+        if !self.is_ready(renderer, (width, height)) {
+            return;
+        }
+        let lost = renderer.lost.clone();
+        if let Some(frame) = self.next(&renderer.device, &lost) {
+            paint(renderer, &frame.view);
+            self.show(renderer, frame);
+        }
+    }
+
+    /// The same for what the cameras of a world see. While a browser still translates
+    /// what that needs, the page keeps showing the last picture.
+    pub fn draw_world(&mut self, renderer: &mut Renderer, world: &mut World, size: (u32, u32)) {
+        if !self.is_ready(renderer, size) {
+            return;
+        }
+        let lost = renderer.lost.clone();
+        let mut frame = None;
+        let mut target = |device: &wgpu::Device| {
+            frame = self.next(device, &lost);
+            frame.as_ref().map(|frame| frame.view.clone())
+        };
+        renderer.render_onto(world, &mut target, size);
+        if let Some(frame) = frame {
+            self.show(renderer, frame);
+        }
+    }
+
+    /// Fits the surface to the window. False if the graphics card is gone.
+    fn is_ready(&mut self, renderer: &mut Renderer, (width, height): (u32, u32)) -> bool {
         #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
         lose_on_wish(renderer);
         if renderer.is_lost() {
-            return;
+            return false;
         }
         if (self.config.width, self.config.height) != (width, height) {
             self.config.width = width;
             self.config.height = height;
             self.surface.configure(&renderer.device, &self.config);
         }
+        true
+    }
+
+    /// The next picture of the window, if it can show one now.
+    fn next(&self, device: &wgpu::Device, lost: &AtomicBool) -> Option<Next> {
         use wgpu::CurrentSurfaceTexture as Current;
         let (frame, stale) = match self.surface.get_current_texture() {
             Current::Success(frame) => (frame, false),
             Current::Suboptimal(frame) => (frame, true),
             Current::Outdated | Current::Lost => {
-                self.surface.configure(&renderer.device, &self.config);
-                return;
+                self.surface.configure(device, &self.config);
+                return None;
             }
-            Current::Timeout | Current::Occluded => return,
+            Current::Timeout | Current::Occluded => return None,
             Current::Validation => {
-                if !renderer.is_lost() {
+                if !lost.load(Ordering::Relaxed) {
                     log::error!("the window surface is not valid");
                 }
-                return;
+                return None;
             }
         };
         let view = frame.texture.create_view(&Default::default());
-        paint(renderer, &view);
-        if renderer.waiting || renderer.is_lost() {
-            // The page keeps showing what it has.
+        Some(Next { frame, view, stale })
+    }
+
+    fn show(&self, renderer: &Renderer, next: Next) {
+        if renderer.is_lost() {
             return;
         }
-        renderer.queue.present(frame);
+        renderer.queue.present(next.frame);
         #[cfg(not(target_arch = "wasm32"))]
         crate::starting::shown();
-        if stale {
+        if next.stale {
             self.surface.configure(&renderer.device, &self.config);
         }
     }

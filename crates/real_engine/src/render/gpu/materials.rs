@@ -124,6 +124,7 @@ pub(super) fn same_besides_numbers(one: &Material, other: &Material) -> bool {
         && (one.uv, one.uv_slant) == (other.uv, other.uv_slant)
         && one.depth_offset == other.depth_offset
         && one.cuts == other.cuts
+        && one.views == other.views
         && one.texture == other.texture
         && one.normal_texture == other.normal_texture
         && one.surface_texture == other.surface_texture
@@ -174,8 +175,9 @@ pub(super) fn images_of(
         });
     }
     // Ground and rock keep more in this image than directions.
+    // So do pictures from all around, where alpha is the depth.
     let normals = match material.surface {
-        Surface::Lit | Surface::Toon => Purpose::Normals,
+        Surface::Lit | Surface::Toon if material.views.is_none() => Purpose::Normals,
         _ => Purpose::Data,
     };
     [
@@ -304,6 +306,12 @@ impl Renderer {
         let cut = if material.is_cut() { cut } else { &[] };
         let mut cuts = [Vec4::ZERO; Material::MOST_CUTS];
         cuts[..cut.len()].copy_from_slice(cut);
+        // Below zero, it is no number of planes but says what is in their place.
+        let mut count = cut.len() as f32;
+        if let Some(views) = material.views {
+            cuts[..views.len()].copy_from_slice(&views);
+            count = -1.0;
+        }
         let uniform = MaterialUniform {
             color: material.color,
             color2: material.color2,
@@ -320,7 +328,7 @@ impl Renderer {
             uv: material.uv,
             slant: material
                 .uv_slant
-                .extend(cut.len() as f32)
+                .extend(count)
                 .extend(f32::from(u8::from(material.no_shadows))),
             cuts,
         };

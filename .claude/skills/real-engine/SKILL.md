@@ -429,6 +429,15 @@ not in the world. They have no `position` of the world.
   back under a camera from above). `SpriteMoves` works with it. For a game that changes between looks,
   put what belongs to each look into a group, start the others with `Off`, and switch `group.active`, `style.set`
   and `camera:set("Camera", …)` in a script: `hybrid` in a new Hybrid project does that.
+- Fake 3D (directional sprites, impostors): `sprite_set` with
+  `change: "(views: Some((sides: 16, heights: 3, highest: 60.0)))"` takes pictures from all around, and the prefab
+  gets `SpriteViews`, which shows the one that fits to the camera and to how the object is turned. Turn and
+  move it like a 3D object. Light, normal maps and shadows work. `tilt` is the lowest height, `mirrored: true` halves the
+  pictures of symmetric things, and `Animations` work too. For a camera at a fixed angle use `heights: 1` and set `tilt`
+  to that angle. The depth in the alpha of the normal map lets
+  it turn without jumps. For the look of old games set `smooth: false`, `blend: 0.0` and `size_steps: 6` in `SpriteViews` and
+  keep its other fields as sprite_make wrote them, since a component is replaced as a whole. All pictures have to fit
+  into an image of 4096 pixels: with an error, take fewer pixels per meter, sides or heights.
 - `Light2d` has the kinds Lamp, Sun and Surroundings, made with the kinds
   "Lamp (2D)", "Sun (2D)" and "Surroundings (2D)". With the first of them,
   sprites are dark where no light is, so add Surroundings too. `unlit: true` in

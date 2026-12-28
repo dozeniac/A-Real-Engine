@@ -19,7 +19,7 @@ pub use palette::{
     palette_text, read_palette, ready_made, Color, Palette, PALETTES, PALETTE_END, READY,
 };
 pub use recipe::{
-    fingerprint, Directions, Dither, Looks, Made, PixelArt, Show, SpriteRecipe, Take,
+    fingerprint, Directions, Dither, Looks, Made, PixelArt, Show, SpriteRecipe, Take, Views,
     MOST_PICTURES, WAYS,
 };
 pub use source::{animations_of, is_left_out, parts_of, Setup, Source, AHEAD, WAITING};

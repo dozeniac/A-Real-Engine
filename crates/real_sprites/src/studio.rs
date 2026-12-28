@@ -4,11 +4,12 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use image::{Rgba, RgbaImage};
 use real_animation::{find_clip, AnimationPlayer, Playback, SpriteClip};
+use real_engine::glam::Vec3Swizzles;
 use real_engine::prelude::*;
 use real_engine::render::Renderer;
 use real_scene::{spawn_one, SceneEntity};
 
-use crate::cutout::{cut_out, normals};
+use crate::cutout::{cut_out, depth, normals};
 use crate::recipe::Shot;
 use crate::shrink::{bleed, Area, Sheet};
 use crate::source::{AHEAD, AHEAD_TAKES, WAITING, WAITING_TAKES};
@@ -33,6 +34,8 @@ const AWAY: f32 = 8.0;
 /// How fast things move for [`AHEAD`], in meters per second. The wheels of a
 /// usual car turn once in that time.
 const SPEED: f32 = 4.2;
+/// Nothing is quite at the end of what depth can say.
+const ROOM_IN_DEPTH: f32 = 1.06;
 /// Seconds of one step of the game while something moves by itself.
 const STEP: f32 = 1.0 / 60.0;
 
@@ -60,6 +63,8 @@ pub struct Pictures {
     pub own_height: f32,
     /// What a `SpriteAnimation` plays. Empty for a single picture.
     pub clips: Vec<SpriteClip>,
+    /// What chooses between views from all around, if there are some.
+    pub views: Option<SpriteViews>,
 }
 
 #[derive(Debug, Clone)]
@@ -80,9 +85,12 @@ impl Pictures {
                 continue;
             };
             files.push((format!("{stem}{more}.png"), png(&look.colors)?));
-            // The direction needs no transparency.
-            let normals = image::DynamicImage::ImageRgba8(look.normals.clone()).to_rgb8();
-            let normals = image::DynamicImage::ImageRgb8(normals);
+            // The direction needs no transparency, but depth is kept there.
+            let normals = image::DynamicImage::ImageRgba8(look.normals.clone());
+            let normals = match self.views {
+                Some(_) => normals,
+                None => image::DynamicImage::ImageRgb8(normals.to_rgb8()),
+            };
             files.push((format!("{stem}{more}_normal.png"), encode(&normals)?));
         }
         Ok(files)
@@ -138,11 +146,16 @@ struct Frame {
     foot: Vec2,
     /// Pixels in one meter of a photograph.
     sharpness: f32,
+    /// Between the nearest and the furthest of all pictures, in meters. The object is in
+    /// the middle.
+    deep: f32,
 }
 
 struct Photo {
     colors: RgbaImage,
     normals: RgbaImage,
+    /// Only for views from all around.
+    depth: Option<image::GrayImage>,
 }
 
 impl Studio {
@@ -183,6 +196,11 @@ impl Studio {
         let own_height = subject.place(recipe)?;
         let shots = recipe.shots();
         let frame = subject.frame(recipe, &shots)?;
+        let stands = recipe
+            .views
+            .is_some()
+            .then(|| subject.stands(recipe, &shots));
+        let stands = stands.transpose()?;
         let count = shots.len() as u32;
         if !progress(0, count) {
             return Ok(None);
@@ -190,7 +208,7 @@ impl Studio {
         let mut photos = Vec::new();
         for (index, shot) in shots.iter().enumerate() {
             subject.pose(recipe, shot)?;
-            photos.push(subject.photograph(renderer, recipe, &frame)?);
+            photos.push(subject.photograph(renderer, recipe, &frame, shot.tilt)?);
             if !progress(index as u32 + 1, count) {
                 return Ok(None);
             }
@@ -199,6 +217,22 @@ impl Studio {
         let clips = recipe.clips(length);
         let mut pictures = develop(recipe, &frame, photos, clips, colors.as_deref())?;
         pictures.own_height = own_height;
+        if let (Some(views), Some((low, high))) = (&recipe.views, stands) {
+            pictures.views = Some(SpriteViews {
+                columns: pictures.columns,
+                rows: pictures.rows,
+                sides: views.sides,
+                heights: views.heights,
+                lowest: recipe.tilt,
+                highest: views.highest.max(recipe.tilt),
+                mirrored: views.mirrored,
+                origin: pictures.origin,
+                reach: low.abs().max(high.abs()).xz(),
+                below: (-low.y).max(0.0),
+                depth: frame.deep,
+                ..Default::default()
+            });
+        }
         Ok(Some(pictures))
     }
 }
@@ -313,7 +347,7 @@ impl Subject {
         self.can_move.then_some(seconds)
     }
 
-    /// Gives the object its size, and the camera and the light their direction.
+    /// Gives the object its size.
     /// Returns how tall it was before.
     fn place(&mut self, recipe: &SpriteRecipe) -> Result<f32, String> {
         if self.moved {
@@ -335,14 +369,16 @@ impl Subject {
             _ => 1.0,
         };
         self.turn(recipe.turn, scale);
-        let look = seen_from(recipe);
+        Ok(own.max(0.0))
+    }
+
+    /// Lets the light come from where it always does, as seen by the camera.
+    fn shine(&mut self, look: Quat) {
         let world = &mut self.app.world;
-        world.get_mut::<Transform>(self.camera).unwrap().rotation = look;
         // From the upper left, a little from the front.
         let light = look * Vec3::new(-1.2, 1.8, 2.2);
         let place = Transform::from_translation(light).looking_at(Vec3::ZERO, look * Vec3::Y);
         *world.get_mut::<Transform>(self.sun).unwrap() = place;
-        Ok(own.max(0.0))
     }
 
     fn turn(&mut self, degrees: f32, scale: f32) {
@@ -505,20 +541,31 @@ impl Subject {
         extent
     }
 
+    /// The box around the object as it stands before it is turned, in all its poses.
+    fn stands(&mut self, recipe: &SpriteRecipe, shots: &[Shot]) -> Result<Extent, String> {
+        let mut all = NOTHING;
+        for shot in shots {
+            if shot.turn == 0.0 && shot.tilt == recipe.tilt {
+                self.pose(recipe, shot)?;
+                all = both(all, self.extent(Quat::IDENTITY));
+            }
+        }
+        Ok(all)
+    }
+
     /// Chooses what the camera sees, so that everything fits into each picture
     /// and nobody jumps around when the pictures follow each other.
     fn frame(&mut self, recipe: &SpriteRecipe, shots: &[Shot]) -> Result<Frame, String> {
-        let seen = seen_from(recipe);
         let mut all = NOTHING;
         for shot in shots {
             self.pose(recipe, shot)?;
-            all = both(all, self.extent(seen));
+            all = both(all, self.extent(seen_from(shot.tilt)));
         }
         let (mut low, high) = all;
         // Cut from how it stands, or a raised arm would raise the cut.
         if recipe.cut > 0.0 {
             self.pose(recipe, &shots[0])?;
-            let (bottom, top) = self.extent(seen);
+            let (bottom, top) = self.extent(seen_from(shots[0].tilt));
             low.y = bottom.y + (top.y - bottom.y) * recipe.cut;
         }
         let pixel_art = recipe.pixel_art.pixels_per_meter as f32;
@@ -558,6 +605,7 @@ impl Subject {
             size: (columns as u32, rows as u32),
             foot: Vec2::new(middle, low.y),
             sharpness: sharpest.min(most / largest),
+            deep: (low.z.abs().max(high.z.abs()) * 2.0 * ROOM_IN_DEPTH).max(0.01),
         })
     }
 
@@ -566,6 +614,7 @@ impl Subject {
         renderer: &mut Renderer,
         recipe: &SpriteRecipe,
         frame: &Frame,
+        tilt: f32,
     ) -> Result<Photo, String> {
         let meters = Vec2::new(frame.size.0 as f32, frame.size.1 as f32) / frame.grid;
         // Even, because normal maps have half of the size.
@@ -575,7 +624,8 @@ impl Subject {
         };
         let size = (side(meters.x), side(meters.y));
         let height = size.1 as f32 / frame.sharpness;
-        let seen = seen_from(recipe);
+        let seen = seen_from(tilt);
+        self.shine(seen);
         // The lower edges of the photograph and of the picture are the same.
         let away = meters.max_element().max(0.1) * AWAY;
         let center = Vec3::new(frame.foot.x, frame.foot.y + height * 0.5, away);
@@ -615,7 +665,14 @@ impl Subject {
             }
         }
         let normals = normals(renderer, world, self.camera, size);
-        Ok(Photo { colors, normals })
+        let depth = recipe
+            .views
+            .map(|_| depth(renderer, world, self.camera, size, frame.deep));
+        Ok(Photo {
+            colors,
+            normals,
+            depth,
+        })
     }
 }
 
@@ -654,8 +711,9 @@ fn standing(world: &World, model: &str) -> Option<String> {
         .map(String::from)
 }
 
-fn seen_from(recipe: &SpriteRecipe) -> Quat {
-    Quat::from_rotation_x(-recipe.tilt.to_radians())
+/// How a camera is turned that looks from this far above, in degrees.
+fn seen_from(tilt: f32) -> Quat {
+    Quat::from_rotation_x(-tilt.to_radians())
 }
 
 /// The colors alone, without light.
@@ -757,6 +815,16 @@ fn develop(
         ));
     }
 
+    let deep = photos.iter().map(|photo| {
+        let depth = photo.depth.as_ref()?;
+        let picture = RgbaImage::from_fn(depth.width(), depth.height(), |x, y| {
+            let near = depth.get_pixel(x, y).0[0];
+            Rgba([near, near, near, if near > 0 { 255 } else { 0 }])
+        });
+        let size = half(widest, recipe.looks);
+        Some(Sheet::read(&picture).shrink(area(&picture, 0.5), size))
+    });
+    let deep: Vec<Option<Sheet>> = deep.collect();
     let shrunk: Vec<(Sheet, Sheet)> = photos
         .into_iter()
         .map(|photo| {
@@ -814,7 +882,14 @@ fn develop(
         normals: put_together(
             shrunk
                 .iter()
-                .map(|(_, bumps)| directions(bumps, true))
+                .zip(&deep)
+                .map(|((_, bumps), deep)| {
+                    let mut cell = directions(bumps, true);
+                    if let Some(deep) = deep {
+                        with_depth(&mut cell, deep);
+                    }
+                    cell
+                })
                 .collect(),
         ),
     });
@@ -842,7 +917,18 @@ fn develop(
         origin: -middle,
         own_height: 0.0,
         clips,
+        views: None,
     })
+}
+
+/// Puts the depth into the alpha of a normal map. 0 is where nothing is.
+fn with_depth(directions: &mut RgbaImage, depth: &Sheet) {
+    let mut depth = depth.picture();
+    // As far as neighbors mix, or the edge would fall away.
+    bleed(&mut depth);
+    for (pixel, near) in directions.pixels_mut().zip(depth.pixels()) {
+        pixel.0[3] = near.0[0];
+    }
 }
 
 /// The size of a normal map. Pixel art needs one direction for each pixel.

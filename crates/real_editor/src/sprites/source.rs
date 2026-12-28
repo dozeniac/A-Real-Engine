@@ -16,6 +16,8 @@ use crate::workspace::{file_label, safe_name, Dialog, Workspace};
 
 /// What the copy of an object has behind the name of its recipe.
 const COPY: &str = " 3D";
+/// Things whose upper side looks up at least this much only turn around.
+const UPRIGHT: f32 = 0.9999;
 /// What still makes sense on a flat picture, and so stays.
 const STAYS: [&str; 2] = ["AudioSource", "Scripts"];
 
@@ -94,7 +96,7 @@ impl Workspace {
             _ => self.document.world_matrix(id),
         };
         let (scale, rotation, _) = matrix.to_scale_rotation_translation();
-        let is_upright = (rotation * Vec3::Y).y > 0.9999;
+        let is_upright = (rotation * Vec3::Y).y > UPRIGHT;
         let front = rotation * Vec3::Z;
         let turn = match is_upright {
             true => front.x.atan2(front.z).to_degrees(),
@@ -212,7 +214,11 @@ impl Workspace {
         let base = safe_name(named.unwrap_or(&name), "sprite");
         let copied = stands.scene.to_ron().map_err(|error| error.to_string())?;
         let shows_it = |file: &str, recipe: &SpriteRecipe| match &stands.same {
-            Some(same) => recipe.model == *same && (recipe.turn - stands.turn).abs() < 0.5,
+            // One from all around is turned as its object is.
+            Some(same) => {
+                recipe.model == *same
+                    && (recipe.views.is_some() || (recipe.turn - stands.turn).abs() < 0.5)
+            }
             None => {
                 let copy = copy_of(file);
                 let text = || std::fs::read_to_string(self.project.path(&copy)).ok();
@@ -279,6 +285,20 @@ impl Workspace {
         }
     }
 
+    /// How a sprite from all around has to be turned to look like the object it was made
+    /// from.
+    fn turned_as(&self, file: &str, object: Mat4) -> Quat {
+        let (_, turned, _) = object.to_scale_rotation_translation();
+        if (turned * Vec3::Y).y <= UPRIGHT {
+            // Whatever is not upright was photographed as it lies there.
+            return Quat::IDENTITY;
+        }
+        let recipe = self.known_sprites().get(file);
+        let recipe = recipe.and_then(|known| known.recipe.as_ref().ok());
+        let turn = recipe.map_or(0.0, |recipe| recipe.turn);
+        turned * Quat::from_rotation_y(-turn.to_radians())
+    }
+
     /// Lets the sprite stand where the object is, as large as it is. The object
     /// becomes the sprite, so its name and its place among the others stay.
     /// Returns what there is to say.
@@ -309,8 +329,13 @@ impl Workspace {
             return Err("Its images have to be made first".into());
         }
         let matrix = self.document.world_matrix(id);
-        let at = matrix.w_axis.truncate() - pictures.origin.extend(0.0);
-        let local = self.document.parent_matrix(id).inverse() * Mat4::from_translation(at);
+        let place = matrix.w_axis.truncate();
+        let world = match pictures.views.is_some() {
+            // It is seen from all around, so it stays turned as the object is.
+            true => Mat4::from_rotation_translation(self.turned_as(file, matrix), place),
+            false => Mat4::from_translation(place - pictures.origin.extend(0.0)),
+        };
+        let local = self.document.parent_matrix(id).inverse() * world;
         let (scale, rotation, translation) = local.to_scale_rotation_translation();
         if !local.is_finite() || !scale.is_finite() {
             return Err("The object is inside of one that has no size".into());

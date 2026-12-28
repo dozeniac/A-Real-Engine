@@ -145,6 +145,88 @@ pub fn normals(
     })
 }
 
+/// Paints how far everything is toward the camera as a gray. The curve is the opposite of
+/// the one for screens, so that the picture has even steps.
+const DEPTH_SHADER: &str = "value toward: vec3 = (0, 0, 1);
+value deep: f32 = 1.0;
+fn surface(at: Place, look: Look) -> Look {
+    var out = look;
+    let near = clamp(dot(at.world, toward) / deep + 0.5, 0.02, 1.0);
+    let light = select(near / 12.92, pow((near + 0.055) / 1.055, 2.4), near > 0.04045);
+    out.color = vec3<f32>(light);
+    return out;
+}
+";
+
+/// How far everything is toward the camera, for pictures from all around: from 1, where
+/// nothing is, up to 255. In between are `deep` meters, with the origin of the world in the
+/// middle. It has half of the size, as [`normals`] have. 0 is where nothing is. Sprites and
+/// tiles are flat and count as nothing.
+pub fn depth(
+    renderer: &mut Renderer,
+    world: &mut World,
+    camera: Entity,
+    (width, height): (u32, u32),
+    deep: f32,
+) -> image::GrayImage {
+    let size = ((width / 2).max(1), (height / 2).max(1));
+    let mut shaders = world.resource_mut::<Assets<Shader>>();
+    let shader = shaders
+        .find(DEPTH_SHADER)
+        .unwrap_or_else(|| shaders.add_named(DEPTH_SHADER, Shader::new(DEPTH_SHADER)));
+    let toward = world.get::<GlobalTransform>(camera);
+    let toward = toward.map_or(Vec3::Z, |place| place.0.z_axis.truncate().normalize());
+    let mut parts = world.query::<&MeshRenderer>();
+    let used: std::collections::HashSet<_> = parts.iter(world).map(|part| part.material).collect();
+    let mut all = world.resource_mut::<Assets<Material>>();
+    let mut kept = Vec::new();
+    for handle in used {
+        let Some(material) = all.get_mut(handle) else {
+            continue;
+        };
+        let mut gray = Material {
+            texture: material.texture,
+            transparency: material.transparency,
+            double_sided: material.double_sided,
+            color2: material.color2,
+            uv: material.uv,
+            uv_slant: material.uv_slant,
+            unlit: true,
+            shader: Some(shader),
+            ..Material::lit(Vec4::ONE)
+        };
+        gray.values
+            .insert("toward".into(), ShaderValue::new(&toward.to_array()));
+        gray.values.insert("deep".into(), ShaderValue::new(&[deep]));
+        kept.push((handle, std::mem::replace(material, gray)));
+    }
+    let environment = world.resource::<Environment>().clone();
+    let mut even = world.resource_mut::<Environment>();
+    even.fog_density = 0.0;
+    even.look = Look::default();
+    let mut flat = Vec::new();
+    for (entity, mut sprite) in world.query::<(Entity, &mut Sprite)>().iter_mut(world) {
+        flat.push((entity, sprite.color));
+        sprite.color.w = 0.0;
+    }
+    let picture = cut_out(renderer, world, camera, size);
+    for (entity, color) in flat {
+        if let Some(mut sprite) = world.get_mut::<Sprite>(entity) {
+            sprite.color = color;
+        }
+    }
+    *world.resource_mut::<Environment>() = environment;
+    let mut all = world.resource_mut::<Assets<Material>>();
+    for (handle, material) in kept {
+        *all.get_mut(handle).unwrap() = material;
+    }
+    image::GrayImage::from_fn(size.0, size.1, |x, y| {
+        let [_, gray, _, alpha] = picture.get_pixel(x, y).0;
+        // At an edge, what is behind it is mixed in.
+        image::Luma([if alpha > 250 { gray.max(1) } else { 0 }])
+    })
+}
+
 /// How bright every pixel is before black.
 fn brightness(
     renderer: &mut Renderer,

@@ -59,14 +59,42 @@ pub(super) fn textures(ui: &Ui, pictures: &Pictures) -> Textures {
     }
 }
 
+/// Which picture shows a pose from where one looks, and whether it is mirrored. Without
+/// views from all around, each pose is one picture.
+fn seen(pictures: &Pictures, pose: u32, from: egui::Vec2) -> (u32, bool) {
+    let Some(views) = &pictures.views else {
+        return (pose, false);
+    };
+    let stored = match views.mirrored {
+        true => views.sides / 2 + 1,
+        false => views.sides,
+    };
+    let part = (from.x / 360.0).rem_euclid(1.0) * views.sides as f32;
+    let side = part.round() as u32 % views.sides;
+    let span = views.highest - views.lowest;
+    let up = match span > 0.0 {
+        true => ((from.y - views.lowest) / span).clamp(0.0, 1.0),
+        false => 0.0,
+    };
+    let height = (up * (views.heights - 1) as f32).round() as u32;
+    let mirrored = side >= stored;
+    let side = if mirrored { views.sides - side } else { side };
+    ((pose * views.heights + height) * stored + side, mirrored)
+}
+
 /// Where a picture is in its sheet.
-fn part_of(pictures: &Pictures, index: u32) -> Rect {
+fn part_of(pictures: &Pictures, pose: u32, from: egui::Vec2) -> Rect {
+    let (index, mirrored) = seen(pictures, pose, from);
     let (columns, rows) = (pictures.columns as f32, pictures.rows as f32);
     let at = vec2(
         (index % pictures.columns) as f32 / columns,
         (index / pictures.columns) as f32 / rows,
     );
-    Rect::from_min_size(at.to_pos2(), vec2(1.0 / columns, 1.0 / rows))
+    let part = Rect::from_min_size(at.to_pos2(), vec2(1.0 / columns, 1.0 / rows));
+    match mirrored {
+        true => Rect::from_min_max(part.right_top(), part.left_bottom()),
+        false => part,
+    }
 }
 
 pub(super) fn preview(
@@ -153,8 +181,17 @@ pub(super) fn preview(
     if made.is_some() {
         let id = ui.scope_id().with("stage");
         let stage = ui.interact(stage, id, Sense::drag());
-        let stage = stage.on_hover_and_drag_cursor(egui::CursorIcon::ResizeHorizontal);
-        if stage.dragged() {
+        let views = made.and_then(|made| made.views);
+        let cursor = match views {
+            Some(_) => egui::CursorIcon::Move,
+            None => egui::CursorIcon::ResizeHorizontal,
+        };
+        let stage = stage.on_hover_and_drag_cursor(cursor);
+        if let (Some(views), true) = (views, stage.dragged()) {
+            open.from.x = around(open.from.x + stage.drag_delta().x * 0.7);
+            let up = open.from.y + stage.drag_delta().y * 0.4;
+            open.from.y = up.clamp(views.lowest, views.highest);
+        } else if stage.dragged() {
             open.recipe.turn = around(open.recipe.turn + stage.drag_delta().x * 0.5);
         }
     }
@@ -192,7 +229,7 @@ pub(super) fn preview(
         ((gone * speed) as u32).min(clip.count - 1)
     });
     let index = clip.map_or(0, |clip| clip.first) + step;
-    let part = part_of(made, index);
+    let part = part_of(made, index, open.from);
     let textures = open.textures.as_ref().expect("they were just loaded");
     let of = |view| match view {
         View::Smooth => (textures.colors.as_ref(), "Smooth"),
@@ -225,7 +262,7 @@ pub(super) fn preview(
         let inside = inside.with_max_y(inside.bottom() - label);
         let mut size = shape * (inside.width() / shape.x).min(inside.height() / shape.y);
         // Whole pixels look as they do in a game.
-        let own = texture.resolution_vec2() * part.size() / ui.pixels_per_point();
+        let own = texture.resolution_vec2() * part.size().abs() / ui.pixels_per_point();
         if texture.name() == "sprite pixels" && size.x > own.x {
             size = own * (size.x / own.x + 0.01).floor();
         }
@@ -247,6 +284,11 @@ pub(super) fn preview(
             painter.rect_filled(back, 8.0, Color32::from_black_alpha(150));
             painter.galley(back.min + vec2(7.0, 2.0), words, Color32::WHITE);
         }
+    }
+    if made.views.is_some() {
+        let words = "Drag to look at it from all around";
+        let at = stage.center_top() + vec2(0.0, 8.0);
+        painter.text(at, Align2::CENTER_TOP, words, font(11.5), WEAK);
     }
     working(ui, stage, progress);
     if let Some(problem) = &open.problem {
@@ -327,7 +369,7 @@ pub(super) fn preview(
             let top = row.bottom() + 4.0;
             let place = Rect::from_min_size(pos2(stage.left(), top), vec2(stage.width(), STRIP));
             let texture = textures.colors.as_ref().or(textures.pixels.as_ref());
-            if let Some(chosen) = strip_of(ui, place, made, &clip, texture, step) {
+            if let Some(chosen) = strip_of(ui, place, made, &clip, texture, step, open.from) {
                 open.held = Some(chosen);
             }
         }
@@ -436,6 +478,7 @@ fn strip_of(
     clip: &real_animation::SpriteClip,
     texture: Option<&TextureHandle>,
     now: u32,
+    from: egui::Vec2,
 ) -> Option<u32> {
     let mut chosen = None;
     let height = place.height() - 10.0;
@@ -457,7 +500,7 @@ fn strip_of(
                         };
                         ui.painter().rect_filled(rect, 4.0, fill);
                         if let Some(texture) = texture {
-                            let part = part_of(made, clip.first + step);
+                            let part = part_of(made, clip.first + step, from);
                             let shape = vec2(made.size.x, made.size.y);
                             let room = rect.shrink(3.0).size();
                             let size = shape * (room.x / shape.x).min(room.y / shape.y);

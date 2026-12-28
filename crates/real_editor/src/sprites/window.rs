@@ -95,6 +95,8 @@ pub(super) struct Open {
     clip: usize,
     /// The direction that is shown, as its number.
     way: usize,
+    /// From where fake 3D is looked at: around and from above, in degrees.
+    from: egui::Vec2,
     /// The picture of the clip that is held still.
     held: Option<u32>,
     begun: f64,
@@ -123,6 +125,7 @@ impl Open {
             ground: Ground::Dark,
             clip: 0,
             way: 0,
+            from: vec2(30.0, 20.0),
             held: None,
             begun: 0.0,
             detailed: None,
@@ -665,9 +668,13 @@ fn bottom(
         );
         clicked.make = button.on_hover_text(hint).clicked();
         if let Some((_, name)) = &open.object {
+            let faces = match open.recipe.views {
+                Some(_) => "looks the same from all around",
+                None => "faces the camera of a 2D game",
+            };
             let hint = format!(
-                "The sprite stands where {name} is in the scene, as large as it is, and faces \
-                 the camera of a 2D game. Undo brings the 3D object back."
+                "The sprite stands where {name} is in the scene, as large as it is, and {faces}. \
+                 Undo brings the 3D object back."
             );
             ui.add_enabled_ui(can && !playing, |ui| {
                 let button = widgets::secondary(ui, icons::SWAP, "Put in its place");

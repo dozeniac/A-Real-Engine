@@ -11,7 +11,7 @@ use crate::workspace::file_label;
 use egui::{Color32, DragValue, Rect, RichText, Ui};
 use real_engine::prelude::Vec3;
 use real_sprites::{
-    Directions, Dither, Looks, Palette, PixelArt, Show, Take, AHEAD, MOST_PICTURES, WAITING,
+    Directions, Dither, Looks, Palette, PixelArt, Show, Take, Views, AHEAD, MOST_PICTURES, WAITING,
 };
 
 /// How far from above games look that look down at an angle, in degrees.
@@ -113,29 +113,15 @@ pub(super) fn shape(
             });
             ui.end_row();
 
-            name(ui, "Seen from").on_hover_text("Where the camera of the game is");
-            let views = [
-                (0.0, "Side", "For games that are seen from the side"),
-                (
-                    ANGLE,
-                    "Angle",
-                    "For games that look down at an angle, such as most adventures",
-                ),
-                (90.0, "Above", "For games that look straight down"),
-            ];
-            let width = (ui.available_width() - 4.0) / 3.0 - 2.0;
-            widgets::group(ui, |ui| {
-                for (tilt, text, hint) in views {
-                    let tool = Tool::new("", hint).text(text).wide(width);
-                    let button = tool.on(recipe.tilt == tilt).show(ui);
-                    spots.push((format!("seen {text}"), button.rect));
-                    if button.clicked() {
-                        recipe.tilt = tilt;
-                    }
-                }
-            });
-            ui.end_row();
-            name(ui, "From above").on_hover_text(
+            let all_around = recipe.views.is_some();
+            if !all_around {
+                seen_from(ui, &mut recipe.tilt, spots);
+            }
+            let above = match all_around {
+                true => "Lowest view",
+                false => "From above",
+            };
+            name(ui, above).on_hover_text(
                 "0 is from the side, 90 straight from above, and 30 to 45 is usual for games \
                  that look down at an angle",
             );
@@ -180,6 +166,32 @@ pub(super) fn shape(
             ui.end_row();
         });
     });
+}
+
+/// Buttons for where most games look from.
+fn seen_from(ui: &mut Ui, angle: &mut f32, spots: &mut Vec<(String, Rect)>) {
+    name(ui, "Seen from").on_hover_text("Where the camera of the game is");
+    let views = [
+        (0.0, "Side", "For games that are seen from the side"),
+        (
+            ANGLE,
+            "Angle",
+            "For games that look down at an angle, such as most adventures",
+        ),
+        (90.0, "Above", "For games that look straight down"),
+    ];
+    let width = (ui.available_width() - 4.0) / 3.0 - 2.0;
+    widgets::group(ui, |ui| {
+        for (tilt, text, hint) in views {
+            let tool = Tool::new("", hint).text(text).wide(width);
+            let button = tool.on(*angle == tilt).show(ui);
+            spots.push((format!("seen {text}"), button.rect));
+            if button.clicked() {
+                *angle = tilt;
+            }
+        }
+    });
+    ui.end_row();
 }
 
 /// The same angle between -180 and 180 degrees.
@@ -255,6 +267,9 @@ pub(super) fn movement(
             ],
         );
         if changed {
+            if kind == 1 {
+                open.recipe.set_views(None);
+            }
             open.recipe.show = match kind {
                 0 => Show::Still,
                 1 => Show::Turn {
@@ -360,38 +375,131 @@ fn hint_of(animation: &str) -> &'static str {
     }
 }
 
+/// From where it is shown.
+#[derive(Clone, Copy, PartialEq)]
+enum Around {
+    Some(Directions),
+    /// Fake 3D.
+    All,
+}
+
 /// From how many sides it is shown.
 pub(super) fn sides(ui: &mut Ui, open: &mut Open, spots: &mut Vec<(String, Rect)>) {
     let recipe = &mut open.recipe;
-    let before = recipe.directions;
-    let hint = "Down is how it stands now, so it should look at you";
+    let before = match recipe.views {
+        Some(_) => Around::All,
+        None => Around::Some(recipe.directions),
+    };
+    let mut chosen = before;
     let changed = segments(
         ui,
-        &mut recipe.directions,
+        &mut chosen,
         spots,
         &[
-            (Directions::One, "", "1 side", "Only the side that is seen"),
             (
-                Directions::Four,
+                Around::Some(Directions::One),
+                "",
+                "1 side",
+                "Only the side that is seen",
+            ),
+            (
+                Around::Some(Directions::Four),
                 "",
                 "4 sides",
                 "Down, right, up and left, for games that are seen from above",
             ),
-            (Directions::Eight, "", "8 sides", "Also those between"),
+            (
+                Around::Some(Directions::Eight),
+                "",
+                "8 sides",
+                "Also those between",
+            ),
+            (
+                Around::All,
+                "",
+                "Fake 3D",
+                "From all around. The game shows the picture that fits to where its camera is",
+            ),
         ],
     );
     if changed {
-        if before == Directions::One && recipe.tilt == 0.0 {
-            recipe.tilt = ANGLE;
+        match chosen {
+            Around::All => recipe.set_views(Some(Views::default())),
+            Around::Some(directions) => {
+                recipe.set_views(None);
+                recipe.directions = directions;
+                if before == Around::Some(Directions::One) && recipe.tilt == 0.0 {
+                    recipe.tilt = ANGLE;
+                }
+            }
         }
         (open.way, open.held) = (0, None);
     }
-    if recipe.directions != Directions::One {
+    let hint = match chosen {
+        Around::Some(Directions::One) => "",
+        Around::Some(_) => {
+            "Down is how it stands now, so it should look at you. Scripts choose one with \
+             play_toward."
+        }
+        Around::All => {
+            "Also called directional sprites or an impostor. More sides and heights turn more \
+             smoothly, and need more memory."
+        }
+    };
+    if !hint.is_empty() {
         ui.add_space(3.0);
-        let words = format!("{hint}. Scripts choose one with play_toward.");
-        ui.add(egui::Label::new(RichText::new(words).size(12.0).color(WEAK)).wrap());
+        ui.add(egui::Label::new(RichText::new(hint).size(12.0).color(WEAK)).wrap());
     }
     ui.add_space(6.0);
+    let lowest = recipe.tilt;
+    if let Some(views) = &mut recipe.views {
+        all_around(ui, views, lowest, spots);
+        ui.add_space(6.0);
+    }
+}
+
+/// From how many sides and heights fake 3D has pictures.
+fn all_around(ui: &mut Ui, views: &mut Views, lowest: f32, spots: &mut Vec<(String, Rect)>) {
+    grid(ui, "sprite views", |ui| {
+        name(ui, "Sides").on_hover_text("How many pictures there are of a full turn");
+        let mut half = views.sides / 2;
+        let field = DragValue::new(&mut half).range(2..=Views::MOST_SIDES / 2);
+        // Only even numbers have a picture from the front and one from the back.
+        let field = field
+            .speed(0.1)
+            .custom_formatter(|half, _| format!("{}", half * 2.0));
+        let field = field.custom_parser(|text| Some(text.trim().parse::<f64>().ok()? / 2.0));
+        if number(ui, field) {
+            views.sides = half * 2;
+        }
+        ui.end_row();
+        name(ui, "Heights").on_hover_text(
+            "From how many heights it is seen, from the lowest view up to the highest. 1 is \
+             enough for a camera that always looks at the same angle.",
+        );
+        number(
+            ui,
+            DragValue::new(&mut views.heights)
+                .range(1..=Views::MOST_HEIGHTS)
+                .speed(0.05),
+        );
+        ui.end_row();
+        if views.heights > 1 {
+            name(ui, "Highest view").on_hover_text("90 is straight from above");
+            let least = (lowest + 1.0).min(90.0);
+            views.highest = views.highest.clamp(least, 90.0);
+            let slider = egui::Slider::new(&mut views.highest, least..=90.0);
+            ui.add(slider.suffix("°").max_decimals(0));
+            ui.end_row();
+        }
+        name(ui, "Mirrored").on_hover_text(
+            "Takes only half of the pictures and mirrors them for the other half. For things \
+             whose left and right are the same.",
+        );
+        let button = ui.checkbox(&mut views.mirrored, "");
+        spots.push(("mirrored views".into(), button.rect));
+        ui.end_row();
+    });
 }
 
 /// One animation: what it is, how many pictures it has, and whether it repeats.

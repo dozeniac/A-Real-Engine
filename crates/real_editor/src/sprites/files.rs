@@ -139,6 +139,13 @@ fn prefab_text(
         });
     }
     let root = &mut scene.entities[0].components;
+    let made = &finished.pictures;
+    if made.views.is_none() {
+        root.remove("SpriteViews");
+    }
+    if made.clips.is_empty() {
+        root.remove("SpriteAnimation");
+    }
     let mut change = |name: &str, change: &str| -> Result<(), String> {
         let text = match root.get(name) {
             Some(old) => merge(old.get_ron(), change),
@@ -150,7 +157,6 @@ fn prefab_text(
         root.insert(name.into(), closed);
         Ok(())
     };
-    let made = &finished.pictures;
     let image = recipe.main_image(file);
     let size = made.size;
     change(
@@ -160,9 +166,31 @@ fn prefab_text(
             size.x, size.y
         ),
     )?;
-    if made.clips.is_empty() {
-        root.remove("SpriteAnimation");
-    } else {
+    if let Some(views) = &made.views {
+        // How it goes from one picture to the next is chosen in the game.
+        change(
+            "SpriteViews",
+            &format!(
+                "(columns: {}, rows: {}, sides: {}, heights: {}, lowest: {:?}, highest: {:?}, \
+                 mirrored: {}, origin: ({:?}, {:?}), reach: ({:?}, {:?}), below: {:?}, \
+                 depth: {:?})",
+                views.columns,
+                views.rows,
+                views.sides,
+                views.heights,
+                views.lowest,
+                views.highest,
+                views.mirrored,
+                views.origin.x,
+                views.origin.y,
+                views.reach.x,
+                views.reach.y,
+                views.below,
+                views.depth
+            ),
+        )?;
+    }
+    if !made.clips.is_empty() {
         let clips = ron::to_string(&made.clips).map_err(|error| error.to_string())?;
         change(
             "SpriteAnimation",

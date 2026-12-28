@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     ArtStyle, Camera, Image, Material, Mesh, MeshRenderer, NormalImages, PixelImages, Projection,
-    Sprite, Transparency, Vertex,
+    Sprite, SpriteViews, Transparency, Vertex,
 };
 use crate::assets::{Assets, Handle};
 
@@ -82,12 +82,15 @@ impl Standing {
 #[derive(Component, Debug, Clone, Copy)]
 pub struct StandingLook(pub(super) MeshRenderer);
 
+/// The image, its normals, whether light falls on it, and what is in the image if it is
+/// seen from all around, see [`SpriteViews`].
+type Dressed = (Option<u32>, Option<u32>, bool, Option<[[u32; 4]; 4]>);
+
 /// Shapes and materials that standing sprites share.
 #[derive(Resource, Debug, Default)]
 pub(crate) struct StandingParts {
     shapes: HashMap<[u32; 6], Handle<Mesh>>,
-    /// By the image, its normals, and whether light falls on it.
-    materials: HashMap<(Option<u32>, Option<u32>, bool), Handle<Material>>,
+    materials: HashMap<Dressed, Handle<Material>>,
 }
 
 impl StandingParts {
@@ -137,19 +140,26 @@ pub(crate) fn dress_standing_sprites(
     style: Option<Res<ArtStyle>>,
     pixels: Option<Res<PixelImages>>,
     normals: Option<Res<NormalImages>>,
-    sprites: Query<(Entity, &Sprite, Option<&StandingLook>), (With<Standing>, Allow<Disabled>)>,
+    sprites: Query<
+        (Entity, &Sprite, Option<&SpriteViews>, Option<&StandingLook>),
+        (With<Standing>, Allow<Disabled>),
+    >,
     old: Query<Entity, (With<StandingLook>, Without<Standing>, Allow<Disabled>)>,
 ) {
     for entity in &old {
         commands.entity(entity).remove::<StandingLook>();
     }
     let in_pixels = style.is_some_and(|style| *style == ArtStyle::PixelArt);
-    for (entity, sprite, look) in &sprites {
-        let mut region = sprite.region;
-        if sprite.flip_x {
+    for (entity, sprite, views, look) in &sprites {
+        let mut region = match views {
+            // Its program finds the part of the image.
+            Some(_) => Vec4::new(0.0, 0.0, 1.0, 1.0),
+            None => sprite.region,
+        };
+        if sprite.flip_x && views.is_none() {
             (region.x, region.z) = (region.z, region.x);
         }
-        if sprite.flip_y {
+        if sprite.flip_y && views.is_none() {
             (region.y, region.w) = (region.w, region.y);
         }
         let key = [
@@ -166,12 +176,14 @@ pub(crate) fn dress_standing_sprites(
             .entry(key)
             .or_insert_with(|| meshes.add(shape(sprite.size, region)));
         let other = |image: Handle<Image>| pixels.as_ref()?.get(image);
-        let mut material_for = |image: Option<Handle<Image>>| {
+        let mut material_for = |image: Option<Handle<Image>>, softly: bool| {
+            let views = views.map(|views| views.sheet(sprite.size, softly));
             let bumps = image.and_then(|image| normals.as_ref()?.get(image));
             let key = (
                 image.map(|image| image.index),
                 bumps.map(|bumps| bumps.index),
                 sprite.unlit,
+                views.map(|views| views.map(|row| row.to_array().map(f32::to_bits))),
             );
             *parts.materials.entry(key).or_insert_with(|| {
                 let mut material = Material::lit(Vec4::ONE);
@@ -181,12 +193,13 @@ pub(crate) fn dress_standing_sprites(
                 material.transparency = Transparency::Cutout(HOLE);
                 material.double_sided = true;
                 material.unlit = sprite.unlit;
+                material.views = views;
                 materials.add(material)
             })
         };
-        let plain = material_for(sprite.image);
+        let plain = material_for(sprite.image, true);
         let pixel = sprite.image.and_then(other);
-        let pixel = pixel.map(|image| material_for(Some(image)));
+        let pixel = pixel.map(|image| material_for(Some(image), false));
         let material = pixel.filter(|_| in_pixels).unwrap_or(plain);
         let same = |look: &StandingLook| look.0.mesh == mesh && look.0.material == material;
         if !look.is_some_and(same) {

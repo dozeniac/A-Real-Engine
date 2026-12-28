@@ -5,6 +5,7 @@ mod by_mouse;
 mod clean;
 mod company;
 mod docs;
+mod fake_3d;
 mod fields;
 mod fields_web;
 mod flat;
@@ -493,6 +494,8 @@ pub fn save_part(folder: &Path, part: &str, setup: fn(&mut App)) -> Result<(), S
         "walking" => walking::tour(&mut robot, folder),
         "sprites" => sprites_tour(&mut robot, folder),
         "flat" => flat::tour(&mut robot, folder),
+        "fake 3d" => fake_3d::tour(&mut robot, folder),
+        "fake 3d web" => fake_3d::web(&mut robot, folder),
         "textures" => textures::tour(&mut robot, folder),
         "urage" => new_model::urage(&mut robot, folder),
         "new model" => new_model::tour(&mut robot, folder),

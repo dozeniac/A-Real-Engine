@@ -77,6 +77,8 @@ pub(super) struct Look {
     pub picture: bool,
     /// Shows through everything that is in front of it.
     pub on_top: bool,
+    /// Shows pictures from all around, see views.rs.
+    pub views: bool,
     pub own: Own,
     /// Plain gray or edges only have programs of their own, so that the
     /// usual look pays nothing for them.
@@ -128,6 +130,7 @@ impl Look {
                 && material.unlit
                 && !matches!(blend, Blend::None | Blend::Add),
             on_top: material.on_top && blend.is_see_through() && own != Own::Broken,
+            views: material.views.is_some() && material.surface == Surface::Lit && own == Own::None,
             own,
             offset: material
                 .depth_offset
@@ -135,6 +138,11 @@ impl Look {
                 .map(|part| (part * OFFSET_STEPS) as i16),
             view: ViewMode::Material,
         }
+    }
+
+    /// Whether it is drawn with the programs in `views.wgsl`.
+    fn is_views(self) -> bool {
+        self.views && self.view == ViewMode::Material
     }
 
     /// Which surfaces the quality draws with small programs.
@@ -412,6 +420,7 @@ impl Pipeline {
                 own: Own::Shader { whole: true, .. },
                 ..
             }) => &[],
+            Self::Mesh(look) if look.is_views() => &["fs_views_simple"],
             Self::Mesh(look) if look.view == ViewMode::Material => match look.surface {
                 Surface::Lit | Surface::Toon => &["fs_lit_simple"],
                 Surface::Ground => &["fs_ground_simple", "fs_lit_simple"],
@@ -1120,6 +1129,7 @@ impl Pipelines {
                 // Shown plain, it is a mesh like any other.
                 let shaded = look.view == ViewMode::Material;
                 let (buffers, mesh) = match look.skinned {
+                    _ if look.is_views() => (Buffers::Mesh, "vs_views"),
                     true => (Buffers::Skinned, "vs_mesh_skinned"),
                     false if shaded && look.surface == Surface::Rock => (Buffers::Mesh, "vs_rock"),
                     false if shaded && look.surface == Surface::Melt => (Buffers::Melt, "vs_melt"),
@@ -1127,6 +1137,7 @@ impl Pipelines {
                 };
                 let (vertex, fragment) = match look.surface {
                     _ if look.own == Own::Broken => (mesh, "fs_broken"),
+                    _ if look.is_views() => (mesh, "fs_views"),
                     Surface::Lit => (mesh, "fs_lit"),
                     Surface::Toon => (mesh, "fs_toon"),
                     Surface::Water => ("vs_water", "fs_water"),
@@ -1640,6 +1651,7 @@ mod tests {
             sketch: false,
             picture: false,
             on_top: false,
+            views: false,
             view: ViewMode::Material,
             offset: [0, 0],
         };
@@ -1659,6 +1671,13 @@ mod tests {
             let problems = renderer.pipelines().problems(renderer.device(), pipeline);
             assert!(problems.is_empty(), "{problems:?}");
         }
+        let views = Pipeline::Mesh(Look {
+            blend: Blend::Cutout,
+            views: true,
+            ..look
+        });
+        let problems = renderer.pipelines().problems(renderer.device(), views);
+        assert!(problems.is_empty(), "{problems:?}");
         let own = Own::Shader {
             version: 1,
             bends: true,

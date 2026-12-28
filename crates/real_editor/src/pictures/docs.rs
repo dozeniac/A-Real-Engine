@@ -33,7 +33,7 @@ const CLIP: (u32, u32) = (1280, 720);
 
 type Part = fn(&mut Robot, &Path) -> Done;
 
-const PARTS: [(&str, Part); 17] = [
+const PARTS: [(&str, Part); 18] = [
     ("projects", projects),
     ("assistant", assistant),
     ("scripting", scripting),
@@ -44,6 +44,7 @@ const PARTS: [(&str, Part); 17] = [
     ("shaders", shaders),
     ("2d", two_d),
     ("sprites", sprites),
+    ("fake-3d", fake_3d),
     ("tiles", tiles),
     ("animation", animation),
     ("landscape", landscape),
@@ -1278,6 +1279,39 @@ fn sprites(robot: &mut Robot, folder: &Path) -> Done {
     }
     robot.flat_scene("palettes", &objects, 0.35, 2.05)?;
     robot.save_scene(folder, "palettes")
+}
+
+/// Pictures of a van from all around, and the van beside its sprite while the camera
+/// goes around both, a part of the guide about 2D.
+fn fake_3d(robot: &mut Robot, folder: &Path) -> Done {
+    const FRAMES: u32 = 240;
+    super::fake_3d::scene(robot, folder)?;
+    let van = find_by_name(&robot.workspace().document, "Van").ok_or("no van")?;
+    robot.workspace().open_sprite_of(van);
+    robot.finish_sprite()?;
+    robot.click_spot("choice Fake 3D")?;
+    robot.finish_sprite()?;
+    robot.wait(4);
+    robot.save_picture(&folder.join("window.png"))?;
+    robot.workspace().close_sprite();
+    robot.workspace().dialog = None;
+    super::fake_3d::sprites(robot)?;
+    robot.workspace().selection.clear();
+    robot.workspace().grid = false;
+    robot.workspace().tool = crate::gizmo::Tool::Select;
+    let film = folder.join("turn");
+    std::fs::create_dir_all(&film).map_err(|error| error.to_string())?;
+    for frame in 0..FRAMES {
+        let part = frame as f32 / FRAMES as f32 * std::f32::consts::TAU;
+        let camera = &mut robot.workspace().camera;
+        camera.turn_to(part, -0.4 + 0.22 * (part * 2.0).sin());
+        camera.look_at(Vec3::new(0.0, 0.9, 0.0), 3.0);
+        robot.wait(if frame == 0 { SETTLE } else { 1 });
+        robot.save_scene(&film, &format!("{frame:04}"))?;
+        std::fs::remove_file(film.join(format!("{frame:04}-whole.png")))
+            .map_err(|error| error.to_string())?;
+    }
+    Ok(())
 }
 
 impl Robot {

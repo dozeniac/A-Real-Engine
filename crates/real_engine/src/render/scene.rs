@@ -405,6 +405,9 @@ pub struct Material {
     /// Pulls it nearer to the camera when both lie in the same place, such as a mark on
     /// a wall: by its slope, and by the smallest steps of depth. Below zero is nearer.
     pub depth_offset: Vec2,
+    /// The image has pictures from all around, see [`SpriteViews`](super::SpriteViews).
+    /// The engine makes such materials itself.
+    pub views: Option<[Vec4; 4]>,
 }
 
 /// Surfaces rougher than this mirror nothing. Also in `shaders/reflections.wgsl`.
@@ -505,6 +508,7 @@ impl Material {
             on_top: false,
             cuts: Vec::new(),
             depth_offset: Vec2::ZERO,
+            views: None,
         }
     }
 

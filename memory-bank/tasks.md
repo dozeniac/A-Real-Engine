@@ -293,7 +293,8 @@ tool.
 - [x] GAME-26 three.js: own shaders (`ShaderMaterial`, `onBeforeCompile`), translated from GLSL (Taskitty 257)
 - [x] GAME-19 Footprints and dust that fit the ground (`Footsteps`)
 - [x] GAME-30 three.js: pages make their own sound with `AudioContext` (Taskitty 324)
-- [ ] GAME-31 Directional sprites: objects in 3D shown by pictures from many angles (Taskitty 323), then whole scenes (325)
+- [x] GAME-31 Fake 3D: objects shown by pictures from many sides and heights, moved by their depth (Taskitty 323)
+- [ ] GAME-32 A whole scene into fake 3D with one button (Taskitty 325), and a race with sprite cars as its demo
 - [x] GAME-20 Paths and roads as one object (`Pathway`, crate `real_paths`)
 - [x] GAME-27 ASCII for any game, in every style (`style.set_ascii(true)`)
 - [x] GAME-18 Vehicles made from code: cars first, then a pirate ship, with settings and a seed, without ComfyUI

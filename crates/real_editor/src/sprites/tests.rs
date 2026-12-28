@@ -313,6 +313,62 @@ fn any_object_becomes_a_sprite_and_the_sprite_takes_its_place() {
 }
 
 #[test]
+fn fake_3d_stays_turned_as_its_object_was() {
+    use real_engine::prelude::SpriteViews;
+    let mut test = Test::new("around");
+    with_objects(&mut test);
+    let truck = id(&mut test, "Truck");
+    let before = test.robot.workspace().document.world_matrix(truck);
+    let place = json!({ "sprite": "Truck", "object": "Truck", "in_its_place": true, "change":
+        "(views: Some((sides: 4, heights: 2, highest: 45.0, mirrored: true)), pixels_per_meter: 32)" });
+    match test.tool("sprite_set", place) {
+        Ok(said) => assert!(said.contains("Fake 3D"), "{said}"),
+        Err(problem) if problem.contains("graphics") => return println!("skipped: {problem}"),
+        Err(problem) => panic!("{problem}"),
+    }
+    test.robot.wait(2);
+    let recipe = &test.robot.workspace().known_sprites()["sprites/Truck.sprite.ron"];
+    let recipe = recipe.recipe.clone().unwrap();
+    assert_eq!((recipe.turn, recipe.shade), (0.0, 0.0));
+    let workspace = test.robot.workspace();
+    let after = workspace.document.world_matrix(truck);
+    let turned = |matrix: real_engine::glam::Mat4| matrix.to_scale_rotation_translation().1;
+    assert!(turned(before).dot(turned(after)).abs() > 0.9999, "{after}");
+    assert!(before.w_axis.abs_diff_eq(after.w_axis, 1e-3), "{after}");
+    let entity = workspace.live.entity(truck).unwrap();
+    let views = *workspace.live.app.world.get::<SpriteViews>(entity).unwrap();
+    // Three of the four sides, and the fourth is mirrored.
+    assert_eq!((views.sides, views.heights, views.mirrored), (4, 2, true));
+    assert!(
+        views.columns * views.rows >= 6 && views.depth > 1.0,
+        "{views:?}"
+    );
+    let picture = image::open(test.folder.join("images/Truck_normal.png")).unwrap();
+    let depth: Vec<u8> = picture
+        .to_rgba8()
+        .pixels()
+        .map(|pixel| pixel.0[3])
+        .collect();
+    assert!(depth.contains(&0) && depth.iter().any(|near| *near > 128));
+
+    // What was chosen in the prefab stays, and without views it is a usual sprite again.
+    let prefab = test.folder.join("sprites/Truck.prefab.ron");
+    let text = std::fs::read_to_string(&prefab).unwrap();
+    let hard = text.replace("blend:0.6", "blend:0.25");
+    assert_ne!(hard, text);
+    std::fs::write(&prefab, hard).unwrap();
+    let wider = json!({ "sprite": "Truck", "change": "(pixels_per_meter: 40)" });
+    test.tool("sprite_set", wider).unwrap();
+    assert!(std::fs::read_to_string(&prefab)
+        .unwrap()
+        .contains("blend:0.25"));
+    let flat = json!({ "sprite": "Truck", "change": "(views: None)" });
+    test.tool("sprite_set", flat).unwrap();
+    let text = std::fs::read_to_string(&prefab).unwrap();
+    assert!(!text.contains("SpriteViews"), "{text}");
+}
+
+#[test]
 fn sprites_follow_what_their_objects_are_made_of() {
     let mut test = Test::new("parts");
     with_objects(&mut test);

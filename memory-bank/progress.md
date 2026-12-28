@@ -4,6 +4,21 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
 
+## 2026-12-28: Fake 3D
+
+- Taskitty 323: **Turn into 2D…** has **Fake 3D** beside 1, 4 and 8 sides. It takes pictures from all around and from several heights,
+  also of animations, and the prefab gets the component `SpriteViews` (`render/views.rs`), which shows the fitting one. Smooth or in hard
+  steps, pixel art, mirrored sides, with sun, lamps and a shadow. `sprite_set` has `views` for assistants.
+- How: the alpha of the normal map holds the depth of each picture. `surfaces/views.wgsl` follows the line of sight through up to four
+  pictures until it meets the object. The steps are only taken inside the box around the object. In even steps over the whole depth
+  they jumped over corners, and the outline had notches.
+- `object_change` replaces a component as a whole, so `SpriteViews` needs all its fields there. Scripts change single fields.
+- Limits: an image is at most 4096 pixels wide, the first camera decides the view, no reflections, two of them cannot stick into each
+  other, and what no picture shows (under a car, between the legs of a runner) is guessed and looks soft from close.
+- Checked: beside the real van from all sides, close, at night with a lamp, as pixel art, mirrored, with hard steps, and exported in Chrome
+  with WebGPU and WebGL. The window from 430 to 2560 wide. Not checked: how fast many of them are, a phone.
+- Missing: the race with sprite cars, whole scenes (GAME-32).
+
 ## 2026-12-28: Start from a finished game
 
 - Taskitty 327: the page for a new project has **Start from**: a preset or a finished game. A finished game is a copy of a folder in

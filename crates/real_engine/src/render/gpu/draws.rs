@@ -162,6 +162,8 @@ pub(super) struct Model {
     pub(super) order: (i32, u32),
     /// The number of the thing it is a part of, and how much that blends.
     pub(super) object: Vec3,
+    /// Which pictures it shows, see `SpriteViews`.
+    pub(super) picked: Option<Vec4>,
 }
 
 /// The parts of a picture, in the order they are drawn.

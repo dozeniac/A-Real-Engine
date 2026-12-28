@@ -39,6 +39,7 @@ mod texture;
 mod tiles;
 mod trail;
 mod tune;
+mod views;
 mod water;
 
 pub use arrive::{Preload, Upload, Uploads};
@@ -67,4 +68,5 @@ pub use tiles::TileBlock;
 pub(crate) use trail::leave_trails;
 pub use trail::{SnowTrail, SnowTrails, TrailKind};
 pub(crate) use tune::tune_quality;
+pub use views::SpriteViews;
 pub use water::water_height;

@@ -6,7 +6,8 @@ use serde::{Deserialize, Serialize};
 use crate::FinishedAnimations;
 
 /// Shows one picture after another from the image of the [`Sprite`], which has
-/// them in rows of the same size.
+/// them in rows of the same size. With a [`SpriteViews`], it goes through its poses, and
+/// `columns` and `rows` say nothing.
 #[derive(Component, Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[require(Transform, SpritePlayback)]
 #[serde(default)]
@@ -214,9 +215,15 @@ impl SpritePlayback {
 pub(crate) fn advance(
     In(delta): In<f32>,
     mut finished: ResMut<FinishedAnimations>,
-    mut sprites: Query<(Entity, &SpriteAnimation, &mut SpritePlayback, &mut Sprite)>,
+    mut sprites: Query<(
+        Entity,
+        &SpriteAnimation,
+        &mut SpritePlayback,
+        &mut Sprite,
+        Option<&mut SpriteViews>,
+    )>,
 ) {
-    for (entity, animation, mut playback, mut sprite) in &mut sprites {
+    for (entity, animation, mut playback, mut sprite, views) in &mut sprites {
         let Some(clip) = animation.current() else {
             continue;
         };
@@ -243,6 +250,13 @@ pub(crate) fn advance(
             finished.0.push((entity, clip.name.clone()));
         }
         let picture = (picture.max(0.0) as u32).min(count - 1);
+        if let Some(mut views) = views {
+            // Each pose has pictures from all around, and the camera chooses one.
+            if views.pose != clip.first + picture {
+                views.pose = clip.first + picture;
+            }
+            continue;
+        }
         let region = animation.region(clip.first + picture);
         if sprite.region != region {
             sprite.region = region;

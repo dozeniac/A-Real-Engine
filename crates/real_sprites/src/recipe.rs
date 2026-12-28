@@ -40,6 +40,9 @@ pub struct SpriteRecipe {
     pub show: Show,
     /// From how many sides everything is shown. A full turn has them already.
     pub directions: Directions,
+    /// Pictures from all around for fake 3D, which a `SpriteViews` chooses from. Then
+    /// `directions` says nothing, and `tilt` is the lowest height.
+    pub views: Option<Views>,
     pub looks: Looks,
     /// Of the smooth version.
     pub pixels_per_meter: u32,
@@ -62,12 +65,57 @@ impl Default for SpriteRecipe {
             shade: 1.0,
             show: Show::Still,
             directions: Directions::One,
+            views: None,
             looks: Looks::Both,
             pixels_per_meter: 96,
             pixel_art: PixelArt::default(),
             by_itself: false,
             made: None,
         }
+    }
+}
+
+/// From where an object is seen for fake 3D.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Views {
+    /// How many in a full turn.
+    pub sides: u32,
+    /// From how many heights, evenly between the recipe's `tilt` and `highest`.
+    pub heights: u32,
+    /// How far from above the highest ones are, in degrees.
+    pub highest: f32,
+    /// Only half of the sides are made, and the others are their mirror images. For
+    /// things that are the same on their left and right.
+    pub mirrored: bool,
+}
+
+impl Default for Views {
+    fn default() -> Self {
+        Self {
+            sides: 16,
+            heights: 3,
+            highest: 60.0,
+            mirrored: false,
+        }
+    }
+}
+
+impl Views {
+    pub const MOST_SIDES: u32 = 64;
+    pub const MOST_HEIGHTS: u32 = 8;
+
+    /// How many of the sides are in the image.
+    pub fn stored(&self) -> u32 {
+        match self.mirrored {
+            true => self.sides / 2 + 1,
+            false => self.sides,
+        }
+    }
+
+    /// How many pictures there are of each pose.
+    pub fn count(&self) -> u32 {
+        self.stored().saturating_mul(self.heights)
     }
 }
 
@@ -256,6 +304,8 @@ pub(crate) struct Shot {
     pub at: f32,
     /// How far the object is turned, in degrees, besides the recipe's `turn`.
     pub turn: f32,
+    /// How far from above it is seen, in degrees.
+    pub tilt: f32,
 }
 
 /// A number that stands for some content (FNV-1a).
@@ -309,6 +359,17 @@ impl SpriteRecipe {
         format!("{}{more}.png", Self::images_of(file))
     }
 
+    /// Changes to pictures from all around, or back. They get their light and their turn
+    /// from the game, so neither is painted in.
+    pub fn set_views(&mut self, views: Option<Views>) {
+        match (views.is_some(), self.views.is_some()) {
+            (true, false) => (self.turn, self.shade, self.tilt) = (0.0, 0.0, 0.0),
+            (false, true) => self.shade = 1.0,
+            _ => {}
+        }
+        self.views = views;
+    }
+
     /// Says what is wrong with the values, if something is.
     pub fn check(&self) -> Result<(), String> {
         let good = |good: bool, problem: &str| good.then_some(()).ok_or(problem.to_string());
@@ -343,6 +404,20 @@ impl SpriteRecipe {
             (0.0..=1.0).contains(&self.pixel_art.dithering),
             "The strength of the dithering has to be between 0 and 1.",
         )?;
+        if let Some(views) = &self.views {
+            good(
+                (4..=Views::MOST_SIDES).contains(&views.sides) && views.sides.is_multiple_of(2),
+                "Views from all around need an even number of sides, from 4 to 64.",
+            )?;
+            good(
+                (1..=Views::MOST_HEIGHTS).contains(&views.heights),
+                "There can be views from 1 to 8 heights.",
+            )?;
+            good(
+                views.heights == 1 || views.highest > self.tilt && views.highest <= 90.0,
+                "The highest view has to be above the lowest one, and at most 90 degrees.",
+            )?;
+        }
         if let Show::Animations(takes) = &self.show {
             good(!takes.is_empty(), "Add at least one animation.")?;
             for (index, take) in takes.iter().enumerate() {
@@ -388,17 +463,22 @@ impl SpriteRecipe {
     pub fn count(&self) -> u32 {
         let each = match &self.show {
             Show::Still => 1,
+            Show::Turn { .. } if self.views.is_some() => 1,
             Show::Turn { pictures, .. } => *pictures,
             Show::Animations(takes) => takes
                 .iter()
                 .fold(0u32, |sum, take| sum.saturating_add(take.pictures)),
         };
-        each.saturating_mul(self.sides().count())
+        let sides = self
+            .views
+            .map_or(self.sides().count(), |views| views.count());
+        each.saturating_mul(sides)
     }
 
     /// The directions that there are pictures of.
     pub fn sides(&self) -> Directions {
         match self.show {
+            _ if self.views.is_some() => Directions::One,
             Show::Turn { .. } => Directions::One,
             _ => self.directions,
         }
@@ -406,7 +486,18 @@ impl SpriteRecipe {
 
     /// Whether the pictures follow each other, and so have to stay in place.
     pub(crate) fn moves(&self) -> bool {
-        self.show != Show::Still || self.directions != Directions::One
+        self.show != Show::Still || self.views.is_some() || self.directions != Directions::One
+    }
+
+    /// All views from below to above, and for each all around.
+    fn all_around(&self, views: &Views) -> impl Iterator<Item = (f32, f32)> {
+        let (views, lowest) = (*views, self.tilt);
+        let raise = (views.highest - lowest) / (views.heights - 1).max(1) as f32;
+        let turn = 360.0 / views.sides as f32;
+        (0..views.heights).flat_map(move |height| {
+            let tilt = lowest + raise * height as f32;
+            (0..views.stored()).map(move |side| (turn * side as f32, tilt))
+        })
     }
 
     pub(crate) fn shots(&self) -> Vec<Shot> {
@@ -414,7 +505,27 @@ impl SpriteRecipe {
             take: None,
             at: 0.0,
             turn: 0.0,
+            tilt: self.tilt,
         };
+        if let Some(views) = &self.views {
+            let poses: Vec<Shot> = match &self.show {
+                Show::Animations(takes) => {
+                    let takes = takes.iter().enumerate();
+                    let poses = takes.flat_map(|(index, take)| {
+                        let take = take.moments().map(move |at| (Some(index), at));
+                        take.map(|(take, at)| Shot { take, at, ..still })
+                    });
+                    poses.collect()
+                }
+                _ => vec![still],
+            };
+            let around = |pose: &Shot| {
+                let pose = *pose;
+                let views = self.all_around(views);
+                views.map(move |(turn, tilt)| Shot { turn, tilt, ..pose })
+            };
+            return poses.iter().flat_map(around).collect();
+        }
         let ways: Vec<f32> = self.sides().ways().map(|(_, turn)| turn).collect();
         match &self.show {
             Show::Still => ways.iter().map(|&turn| Shot { turn, ..still }).collect(),
@@ -432,6 +543,7 @@ impl SpriteRecipe {
                             take: Some(index),
                             at,
                             turn,
+                            tilt: self.tilt,
                         }));
                     }
                 }
@@ -441,11 +553,13 @@ impl SpriteRecipe {
     }
 
     /// The clips of a `SpriteAnimation`. `length` tells how many seconds an
-    /// animation of the object takes.
+    /// animation of the object takes. With views from all around, they count poses and
+    /// not pictures.
     pub(crate) fn clips(&self, length: impl Fn(&str) -> f32) -> Vec<SpriteClip> {
         let sides = self.sides();
         match &self.show {
             Show::Still if sides == Directions::One => Vec::new(),
+            Show::Turn { .. } if self.views.is_some() => Vec::new(),
             Show::Still => (0..)
                 .zip(sides.ways())
                 .map(|(first, (name, _))| SpriteClip {
@@ -605,6 +719,33 @@ mod tests {
             pictures_per_second: 8.0,
         };
         assert_eq!((recipe.count(), recipe.clips(|_| 0.0).len()), (6, 1));
+    }
+
+    #[test]
+    fn views_go_around_and_then_higher() {
+        let mut recipe = walker();
+        recipe.views = Some(Views {
+            sides: 8,
+            heights: 3,
+            highest: 90.0,
+            mirrored: true,
+        });
+        recipe.check().unwrap();
+        let shots = recipe.shots();
+        // Five of eight sides, because the others are mirrored.
+        assert_eq!(shots.len(), 16 * 5 * 3);
+        assert_eq!(recipe.count(), shots.len() as u32);
+        assert_eq!((shots[4].turn, shots[4].tilt), (180.0, 0.0));
+        assert_eq!((shots[6].turn, shots[6].tilt), (45.0, 45.0));
+        assert_eq!((shots[14].tilt, shots[15].tilt), (90.0, 0.0));
+        assert_eq!(shots[15].at, 0.25, "then comes the next pose");
+        let clips = recipe.clips(|_| 0.8);
+        let firsts: Vec<u32> = clips.iter().map(|clip| clip.first).collect();
+        assert_eq!(firsts, [0, 4, 12, 13]);
+        recipe.show = Show::Still;
+        assert_eq!((recipe.count(), recipe.clips(|_| 0.0).len()), (15, 0));
+        recipe.tilt = 90.0;
+        assert!(recipe.check().unwrap_err().contains("highest"));
     }
 
     #[test]

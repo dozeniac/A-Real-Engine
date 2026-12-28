@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::render::joined::{Joined, Whole};
+use crate::render::views::From as ViewFrom;
 
 /// A camera with its place, its own light, and which layers it sees.
 pub(super) type Seer = (Camera, Mat4, Option<PlainLight>, u32);
@@ -105,6 +106,7 @@ fn read_models(world: &mut World, seen_layers: u32) -> (Vec<Model>, Skinned) {
                 turn.map_or(0, |turn| turn.0),
             ),
             object: object_of(world, entity, bones.is_some()),
+            picked: None,
         });
     }
     (models, skinned)
@@ -114,31 +116,47 @@ fn read_models(world: &mut World, seen_layers: u32) -> (Vec<Model>, Skinned) {
 fn add_standing(
     world: &mut World,
     (camera, eye): (&Camera, Mat4),
+    to_sun: Option<Vec3>,
     seen_layers: u32,
     models: &mut Vec<Model>,
 ) {
-    for (entity, sprite, standing, look, transform, tint, (no_shadow, only_shadow), layers) in world
-        .query::<(
-            Entity,
-            &Sprite,
-            &Standing,
-            &StandingLook,
-            &GlobalTransform,
-            Option<&Tint>,
-            (Option<&NoShadow>, Option<&OnlyShadow>),
-            Option<&Layers>,
-        )>()
-        .iter(world)
+    let up = eye.y_axis.truncate();
+    let eye_at = match camera.projection {
+        Projection::Perspective { .. } => ViewFrom::Place(eye.w_axis.truncate()),
+        _ => ViewFrom::Way(eye.z_axis.truncate()),
+    };
+    type Shown<'a> = (
+        Entity,
+        &'a Sprite,
+        &'a Standing,
+        Option<&'a SpriteViews>,
+        &'a StandingLook,
+        &'a GlobalTransform,
+        Option<&'a Tint>,
+        (Option<&'a NoShadow>, Option<&'a OnlyShadow>),
+        Option<&'a Layers>,
+    );
+    for (
+        entity,
+        sprite,
+        standing,
+        views,
+        look,
+        transform,
+        tint,
+        (no_shadow, only_shadow),
+        layers,
+    ) in world.query::<Shown>().iter(world)
     {
         if layers_of(layers) & seen_layers == 0 {
             continue;
         }
-        models.push(Model {
+        let mut model = Model {
             renderer: look.0,
             low_poly: None,
             values: None,
             variants: [0; 2],
-            matrix: standing.matrix(transform.0, sprite.size, camera, eye),
+            matrix: Mat4::IDENTITY,
             tint: sprite.color * tint.map_or(Vec4::ONE, |tint| tint.0),
             shades: no_shadow.is_none(),
             solid_shadow: false,
@@ -150,7 +168,33 @@ fn add_standing(
             layers: layers_of(layers),
             order: (0, 0),
             object: object_of(world, entity, false),
-        });
+            picked: None,
+        };
+        let Some(views) = views else {
+            model.matrix = standing.matrix(transform.0, sprite.size, camera, eye);
+            models.push(model);
+            continue;
+        };
+        // The sun sees another side of it than the camera, so its shadow is another
+        // picture.
+        if let (true, Some(to_sun)) = (model.shades, to_sun) {
+            let seen = views.seen(transform.0, ViewFrom::Way(to_sun), Vec3::Y);
+            models.push(Model {
+                renderer: model.renderer,
+                values: None,
+                matrix: seen.matrix,
+                unseen: true,
+                picked: Some(seen.picked),
+                ..model
+            });
+        }
+        if !model.unseen {
+            let seen = views.seen(transform.0, eye_at, up);
+            model.matrix = seen.matrix;
+            model.picked = Some(seen.picked);
+            model.shades = false;
+            models.push(model);
+        }
     }
 }
 
@@ -203,7 +247,10 @@ impl Scene {
             .collect();
         let (mut models, skinned) = read_models(world, seen_layers);
         if let Some((camera, eye, ..)) = cameras.first() {
-            add_standing(world, (camera, *eye), seen_layers, &mut models);
+            let sun = suns
+                .first()
+                .map(|((_, sun), _): &((_, Mat4), _)| sun.z_axis.truncate());
+            add_standing(world, (camera, *eye), sun, seen_layers, &mut models);
         }
         let presences: Vec<Vec4> = world
             .query::<(&Presence, &GlobalTransform)>()

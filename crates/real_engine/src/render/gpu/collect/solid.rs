@@ -176,14 +176,14 @@ impl Shared<'_> {
         let instance = Instance {
             model: *matrix,
             color: model.tint,
-            region: Vec4::new(
+            region: model.picked.unwrap_or(Vec4::new(
                 model.bones.unwrap_or(0) as f32,
                 model.object.x,
                 model.object.y,
                 // What shines on its own or is a flat picture
                 // has no light to share.
                 if material.unlit { 0.0 } else { model.object.z },
-            ),
+            )),
         };
         let (material_index, full) = (renderer.material.index, self.versions.shown(renderer));
         let prepared = gpu.materials.get(&material_index);
@@ -312,6 +312,7 @@ impl Shared<'_> {
                     let number = [full as u64, version, material_index as u64]
                         .into_iter()
                         .chain(versions)
+                        .chain([instance.region.x.to_bits() as u64])
                         .fold(number_of(matrix), mix);
                     casters.push(Caster {
                         look: casts,

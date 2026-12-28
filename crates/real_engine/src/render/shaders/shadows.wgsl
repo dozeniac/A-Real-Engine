@@ -23,12 +23,15 @@ fn shadow_map_at(world: vec3<f32>) -> i32 {
     return map;
 }
 
+// Shadows are looked for this far from where the surface is, see views.wgsl.
+var<private> shadow_shift: vec3<f32> = vec3<f32>(0.0);
+
 // The shadow on a thing whose material may do without.
 fn shadow_on(world: vec3<f32>, normal: vec3<f32>) -> f32 {
     if material.slant.w > 0.5 {
         return 1.0;
     }
-    return shadow(world, normal);
+    return shadow(world + shadow_shift, normal);
 }
 
 fn shadow(world: vec3<f32>, normal: vec3<f32>) -> f32 {

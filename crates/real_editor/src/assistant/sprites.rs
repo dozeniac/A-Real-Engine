@@ -168,7 +168,29 @@ fn changed(
                 missing.join("`, `")
             ));
         }
-        recipe = SpriteRecipe { made, ..new };
+        let (views, given) = (new.views, new.clone());
+        recipe.set_views(views);
+        let named = |field: &str| change.contains(field);
+        recipe = SpriteRecipe {
+            made,
+            // Fake 3D begins without painted light and turned to the front.
+            turn: if named("turn:") {
+                given.turn
+            } else {
+                recipe.turn
+            },
+            tilt: if named("tilt:") {
+                given.tilt
+            } else {
+                recipe.tilt
+            },
+            shade: if named("shade:") {
+                given.shade
+            } else {
+                recipe.shade
+            },
+            ..new
+        };
     }
     if let Some(wanted) = text(arguments, "palette") {
         recipe.pixel_art.palette = palette(workspace, wanted)?;
@@ -317,6 +339,17 @@ fn described(file: &str, made: &Pictures) -> String {
             .map(|clip| format!("{} ({})", clip.name, clip.count))
             .collect();
         let _ = write!(text, " Animations: {}.", clips.join(", "));
+    }
+    if let Some(views) = &made.views {
+        let _ = write!(
+            text,
+            " Fake 3D: {} sides from {}, {:.0} to {:.0} degrees above. Its SpriteViews chooses \
+             the picture that fits to the camera.",
+            views.sides,
+            counted(views.heights as usize, "height"),
+            views.lowest,
+            views.highest
+        );
     }
     let _ = write!(text, "\nThe prefab for the scene: {}", prefab_of(file));
     text

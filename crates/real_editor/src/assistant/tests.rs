@@ -402,17 +402,22 @@ fn the_files_for_an_assistant_keep_what_the_user_wrote() {
     let other = r#"{"mcpServers": {"other": {"command": "x"}}}"#;
     std::fs::write(folder.0.join(".mcp.json"), other).unwrap();
     let written = super::set_up(&folder.0).unwrap();
-    assert_eq!(written.kept, ["AGENTS.md"]);
-    assert_eq!(
-        std::fs::read_to_string(folder.0.join("AGENTS.md")).unwrap(),
-        "mine"
+    assert_eq!(written.renewed, [".mcp.json", "AGENTS.md"]);
+    let note = std::fs::read_to_string(folder.0.join("AGENTS.md")).unwrap();
+    assert!(
+        note.starts_with("mine\n\n<!-- A Real Engine: begin."),
+        "{note}"
     );
     let servers = std::fs::read_to_string(folder.0.join(".mcp.json")).unwrap();
     let servers: Value = serde_json::from_str(&servers).unwrap();
     assert_eq!(servers["mcpServers"]["other"]["command"], "x");
     assert!(servers["mcpServers"]["real-engine"]["command"].is_string());
     // A second time changes nothing.
-    assert!(super::set_up(&folder.0).unwrap().made.is_empty());
+    let again = super::set_up(&folder.0).unwrap();
+    assert!(
+        again.made.is_empty() && again.renewed.is_empty(),
+        "{again:?}"
+    );
 }
 
 #[test]

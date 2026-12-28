@@ -4,7 +4,7 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
 
-## 2026-12-28: The editor answers while a window of the system is open
+## 2026-12-28: The editor answers while a window of the system is open, and projects find the engine
 
 - "Export…" opened the window for the folder on the thread that also answers the system. After about five seconds Hyprland said that
   the editor does not respond, although it only waited. All six buttons that open such a window go through `choosing.rs` now: the
@@ -15,9 +15,13 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
   seconds here. `Renderer::hurry` lets threads make them: a picture waits 60 ms for them, and is left out as in browsers if that is not
   enough (`is_waiting`). The picture of the project stays until the scene is ready. Only the editor does that. Games on the desktop
   still make them in one go. Pictures for assistants and exports wait for everything, as before.
+- "Set up for this project" renews what is there: the path in `.mcp.json`, and the engine's part of `AGENTS.md`, which has a beginning
+  and an end now. Old notes that nobody changed are recognized and replaced. What the user wrote stays.
+- A project from another computer gets the path of this one when it is opened. `real_editor --set-up <project folder>` does what the
+  menu does, and `engine.txt` in the settings folder says where the editor is, so that an assistant can repair it alone.
 - Checked: on Hyprland with a project of a user, before and after. With the window for the folder open for 20 seconds, and at a first
-  start with an empty store of graphics programs, the system no longer asks. Playing right after it, an export for Linux.
-  All tests but one, clippy, fmt. `objects_become_pictures` of `real_sprites`
+  start with an empty store of graphics programs, the system no longer asks. Playing right after it, an export for Linux, `--set-up`
+  twice, a project with the path of a Windows computer. All tests but one, clippy, fmt. `objects_become_pictures` of `real_sprites`
   fails now and then on this graphics card, also without these changes: 345 pixels differ, and 287 may.
   Not checked: Windows and macOS.
 

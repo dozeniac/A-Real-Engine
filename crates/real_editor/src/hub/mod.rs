@@ -54,6 +54,15 @@ pub enum Page {
     NewProject,
 }
 
+/// Writes down where this editor is, for assistants.
+pub fn leave_address() {
+    let settings = recent::settings_folder();
+    let left = settings.map_or(Ok(()), |folder| crate::assistant::leave_address(&folder));
+    if let Err(error) = left {
+        log::warn!("could not write down where the editor is: {error}");
+    }
+}
+
 /// What a folder is for that the user chooses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Chosen {

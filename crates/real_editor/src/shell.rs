@@ -104,6 +104,7 @@ pub fn run(setup: fn(&mut App), project: Option<&Path>, link: Option<&str>) -> R
     if let Some(link) = link {
         editor.follow(link);
     }
+    crate::hub::leave_address();
     let assistant = Assistant::open()
         .map_err(|problem| log::warn!("{problem}"))
         .ok();

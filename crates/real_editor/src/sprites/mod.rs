@@ -6,6 +6,7 @@
 mod colors;
 mod export;
 mod files;
+pub mod scene;
 mod source;
 #[cfg(test)]
 mod tests;
@@ -76,6 +77,8 @@ enum Purpose {
     ByItself,
     /// Somebody waits for them.
     Asked,
+    /// A whole scene becomes fake 3D.
+    Scene,
 }
 
 /// Something that was read to know whether it changed.
@@ -111,6 +114,8 @@ pub struct Sprites {
     open: Option<Open>,
     /// How work ended that somebody waits for.
     answer: Option<Result<Box<Finished>, String>>,
+    /// The scene that becomes fake 3D.
+    whole: Option<scene::Whole>,
     /// What is typed to find a model or a prefab.
     search: String,
 }
@@ -430,9 +435,10 @@ impl Workspace {
         }
         if self.sprites.open.is_some() {
             self.order_preview();
-        } else if self.sprites.job.is_none() && self.play.is_none() {
+        } else if self.sprites.job.is_none() && self.play.is_none() && !self.is_faking() {
             self.order_by_itself();
         }
+        self.follow_fake_scene();
     }
 
     /// Makes one of the recipes that take care of themselves, if there is
@@ -468,6 +474,7 @@ impl Workspace {
         match job.purpose {
             Purpose::Preview => self.show_preview(result),
             Purpose::Asked => self.sprites.answer = Some(result),
+            Purpose::Scene => self.take_scene_pictures(job.file, result),
             Purpose::ByItself => {
                 let written = result.map_err(Refused::Problem);
                 let written = written.and_then(|made| self.write_sprite(&job.file, &made, false));

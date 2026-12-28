@@ -78,7 +78,9 @@ fn read_models(world: &mut World, seen_layers: u32) -> (Vec<Model>, Skinned) {
         (no_shadow, only_shadow, full_shadow, exact, always, joined),
         layers,
         (order, turn),
-    ) in world.query_filtered::<Shown, Without<Joined>>().iter(world)
+    ) in world
+        .query_filtered::<Shown, (Without<Joined>, Without<Unshown>)>()
+        .iter(world)
     {
         if layers_of(layers) & seen_layers == 0 {
             continue;

@@ -83,6 +83,7 @@ impl App {
         world.init_resource::<Quality>();
         world.init_resource::<ArtStyle>();
         world.init_resource::<Ascii>();
+        world.init_resource::<crate::render::Fake3dShown>();
         world.init_resource::<SimpleMeshes>();
         world.init_resource::<crate::render::PathPlaces>();
         world.init_resource::<PixelImages>();

@@ -106,6 +106,7 @@ cargo fmt --check
   their place, and all of them under a moving lamp), and `sprites` for the states of the window.
   `"fake 3d"` shows a van and a figure as sprites from all around beside the real ones, `"fake 3d web"` exports them for browsers
   (then `node web/fields.mjs <folder>/web <pictures>`), and `docs_pictures.py fake-3d` makes the clip of the guide.
+  Whole scenes: `"fake 3d scene"` shows the window and a village in all looks, `"fake 3d games [name]"` turns starter games into it and plays them. Their pictures: `docs_pictures.py fake-3d-scene`.
 - The asset library lies in the repository A-Real-Engine-Assets next to this one. `python games/tools/library/build.py <its folder>` writes our entries,
   `cargo run -p real_editor -- --library <its folder> [ids]` checks them, takes their pictures and writes the list; then `update.mjs`. Its commits need the noreply
   address of GitHub. Pictures of the tab: `cargo run -p real_editor -- --shot <folder> "library <its folder>"`, and `"library-camp <its folder>"` for the pictures of the website. `"library-link <its folder>"` shows what links of the website lead to. `"library-systems <its folder>"` plays the systems in new projects.

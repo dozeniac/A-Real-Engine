@@ -4,6 +4,21 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
 
+## 2026-12-28: A whole scene as fake 3D
+
+- Taskitty 325: **File**, **Scene to fake 3D…** (tool `scene_fake_3d`) lists what is in the scene, those that look alike in one line, suggests
+  sprite, flat picture or 3D for each and says why, and takes the pictures. Smooth, Pixel art or Old games. Code: `sprites/scene`.
+- The objects stay. Each gets the component `Fake3d` (`real_runtime/src/fake_3d.rs`): its meshes get the marker `Unshown`, and the sprite is a child
+  without a name, or `find("Car")` in a script found the sprite. If a script rebuilds the model, the model is shown again.
+  `style.set_fake_3d(on)` switches in a game, and a button above the scene view in the editor.
+- Plants that differ only in size share pictures. Small things get fewer pixels. The memory is estimated before, and large scenes begin with
+  Small. The starters adventure, platformer and kart needed 156, 193 and 348 MB as Small, against about 10 as 3D, and had a quarter to a half of
+  the triangles. That was measured before platforms and other things one stands on stayed 3D, which takes less memory and leaves more triangles.
+- Limits: things one can stand on stay 3D, because a sprite has one depth for the thing as a whole and hides what is on top of it (333).
+- Checked: a village and three starters before and after, also played. The window from 430 to 2560 wide. Undo, going back, switching, all looks.
+  Not checked: a browser or a phone, and whether it is really faster there (329).
+- Not in it: a background taken with its depth for a fixed camera (332).
+
 ## 2026-12-28: Fake 3D
 
 - Taskitty 323: **Turn into 2D…** has **Fake 3D** beside 1, 4 and 8 sides. It takes pictures from all around and from several heights,
@@ -17,7 +32,7 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
   other, and what no picture shows (under a car, between the legs of a runner) is guessed and looks soft from close.
 - Checked: beside the real van from all sides, close, at night with a lamp, as pixel art, mirrored, with hard steps, and exported in Chrome
   with WebGPU and WebGL. The window from 430 to 2560 wide. Not checked: how fast many of them are, a phone.
-- Missing: the race with sprite cars, whole scenes (GAME-32).
+- Missing: the race with sprite cars (GAME-33).
 
 ## 2026-12-28: Start from a finished game
 

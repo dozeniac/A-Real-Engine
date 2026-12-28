@@ -17,7 +17,7 @@ type Done = Result<(), String>;
 
 const VAN: &str = "sprites/Van.prefab.ron";
 
-fn tool(robot: &mut Robot, name: &str, arguments: Value) -> Done {
+pub(super) fn tool(robot: &mut Robot, name: &str, arguments: Value) -> Done {
     let state = &mut State::default();
     let answer = call(&mut robot.editor, state, name, &arguments);
     answer.map_err(|error| format!("{name}: {error}"))?;

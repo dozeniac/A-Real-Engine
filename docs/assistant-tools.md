@@ -571,6 +571,17 @@ Takes the pictures of a sprite again, for example after its model or prefab chan
 - `replace`: Also replace images that somebody painted on. Only if the user agrees.
 - `sprite`
 
+## scene_fake_3d
+
+Turns the whole 3D scene into fake 3D (directional sprites, also called impostors): takes pictures from all around of each kind of object once, and lets the objects show them instead of their models. The objects stay as they are, with scripts, physics, names and animations. Ground, water, walls, see-through and very large things stay 3D, and large things far away become a flat picture. Call it with only_look first to see what would become what, then change that with `choices`. Afterwards look at the scene with view_picture. For a single object use sprite_set. In a game, style.set_fake_3d(false) shows the models again, and true the sprites.
+
+- `back`: Takes the sprites off all objects again.
+- `choices`: What some things become, by their names from only_look, for example Tower: Stays 3D.
+- `look`: Old games is pixel art from 8 sides that changes at once and grows in steps. One of: Smooth, Pixel art, Old games.
+- `only_look`: Only say what each object would become and why.
+- `show`: Only switches what the editor shows, without changing the scene: true for the sprites, false for the models, to compare them.
+- `size`: How large the pictures are. Large ones take more memory. One of: Small, Medium, Large.
+
 ## texture_get
 
 Textures of the texture generator. Without a name, lists those of the project, and all kinds, looks and covers there are. With a name, shows its recipe with all values, its images and its material.

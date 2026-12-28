@@ -92,6 +92,13 @@ impl Playback {
         name.filter(|name| !name.is_empty())
     }
 
+    /// The clip that is seen most, and which part of it has passed, from 0 to 1.
+    pub fn shown(&self) -> Option<(Handle<AnimationClip>, f32)> {
+        let layer = self.layers.last()?;
+        let most = layer.clips.iter().max_by(|a, b| a.1.total_cmp(&b.1))?;
+        Some((most.0, layer.phase()))
+    }
+
     /// An animation that does not repeat has reached its end.
     pub fn is_finished(&self) -> bool {
         self.layers.last().is_some_and(|layer| layer.finished)

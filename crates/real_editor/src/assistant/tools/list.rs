@@ -15,8 +15,8 @@ use super::scenes::{object_get, scene_new, scene_objects, scene_open, scene_save
 use super::surfaces::{environment_get, environment_set, material_get, material_set, sky_set};
 use super::Tool;
 use crate::assistant::{
-    animation, building, cleaning, generate, input, interface, library, light, melting, nodes,
-    particles, prefabs, scripts, speed, sprites, terrain, textures, tiles, walking,
+    animation, building, cleaning, fake_scene, generate, input, interface, library, light, melting,
+    nodes, particles, prefabs, scripts, speed, sprites, terrain, textures, tiles, walking,
 };
 
 pub(super) const OBJECT: &str = r#"{"description": "An object of the scene: its number from scene_objects, or its name if only one object has it.", "type": ["integer", "string"]}"#;
@@ -780,6 +780,19 @@ pub(crate) const TOOLS: &[Tool] = &[
             "replace": {"type": "boolean", "description": "Also replace images that somebody painted on. Only if the user agrees."}
         }"#,
         run: sprites::make,
+    },
+    Tool {
+        name: "scene_fake_3d",
+        about: "Turns the whole 3D scene into fake 3D (directional sprites, also called impostors): takes pictures from all around of each kind of object once, and lets the objects show them instead of their models. The objects stay as they are, with scripts, physics, names and animations. Ground, water, walls, see-through and very large things stay 3D, and large things far away become a flat picture. Call it with only_look first to see what would become what, then change that with `choices`. Afterwards look at the scene with view_picture. For a single object use sprite_set. In a game, style.set_fake_3d(false) shows the models again, and true the sprites.",
+        input: r#""properties": {
+            "only_look": {"type": "boolean", "description": "Only say what each object would become and why."},
+            "look": {"type": "string", "enum": ["Smooth", "Pixel art", "Old games"], "description": "Old games is pixel art from 8 sides that changes at once and grows in steps."},
+            "size": {"type": "string", "enum": ["Small", "Medium", "Large"], "description": "How large the pictures are. Large ones take more memory."},
+            "choices": {"type": "object", "description": "What some things become, by their names from only_look, for example Tower: Stays 3D.", "additionalProperties": {"type": "string", "enum": ["Fake 3D", "Flat picture", "Stays 3D"]}},
+            "show": {"type": "boolean", "description": "Only switches what the editor shows, without changing the scene: true for the sprites, false for the models, to compare them."},
+            "back": {"type": "boolean", "description": "Takes the sprites off all objects again."}
+        }"#,
+        run: fake_scene::run,
     },
     Tool {
         name: "texture_get",

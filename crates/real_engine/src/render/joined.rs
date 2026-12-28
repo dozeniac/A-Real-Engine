@@ -19,7 +19,7 @@ use glam::{IVec3, Mat3, Mat4, Vec3, Vec4};
 use super::{
     AllTriangles, AlwaysDrawn, Culling, DrawOrder, EdgeBlend, FullShadow, Layers, LowPoly,
     Material, Mesh, MeshRenderer, NoShadow, OnlyShadow, ShaderValues, SimpleMeshes, Surface, Tint,
-    Transparency, Vertex, ViewMode,
+    Transparency, Unshown, Vertex, ViewMode,
 };
 use crate::assets::{Assets, Handle};
 use crate::time::Time;
@@ -84,6 +84,7 @@ type Special = Or<(
     With<DrawOrder>,
     Changed<EdgeBlend>,
     With<Whole>,
+    With<Unshown>,
 )>;
 type Usual = (
     (
@@ -100,7 +101,20 @@ type Usual = (
     ),
     Without<Joined>,
     Without<Restless>,
+    Without<Unshown>,
 );
+
+/// Shows the mesh of an object, or leaves it out, see [`Unshown`].
+pub fn show_mesh(world: &mut World, entity: Entity, shown: bool) {
+    let Ok(mut entity) = world.get_entity_mut(entity) else {
+        return;
+    };
+    match shown {
+        // It did not move, so it may be joined with others again.
+        true => entity.remove::<(Unshown, Restless)>(),
+        false => entity.insert(Unshown),
+    };
+}
 
 /// What a thing looked like when it was last looked at.
 #[derive(Clone, Copy, PartialEq)]

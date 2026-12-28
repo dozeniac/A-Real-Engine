@@ -79,6 +79,17 @@ impl Default for SpriteViews {
     }
 }
 
+/// Whether objects show their fake 3D version if they have one, instead of their model.
+/// Changing it while the game runs changes all of them at once.
+#[derive(Resource, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Fake3dShown(pub bool);
+
+impl Default for Fake3dShown {
+    fn default() -> Self {
+        Self(true)
+    }
+}
+
 /// The shader gets which picture to show as one whole number. It has this many steps
 /// from one side to the next, and from one height to the next.
 const STEPS: u32 = 128;

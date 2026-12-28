@@ -6,6 +6,7 @@ mod clean;
 mod company;
 mod docs;
 mod fake_3d;
+mod fake_scene;
 mod fields;
 mod fields_web;
 mod flat;
@@ -495,6 +496,11 @@ pub fn save_part(folder: &Path, part: &str, setup: fn(&mut App)) -> Result<(), S
         "sprites" => sprites_tour(&mut robot, folder),
         "flat" => flat::tour(&mut robot, folder),
         "fake 3d" => fake_3d::tour(&mut robot, folder),
+        "fake 3d scene" => fake_scene::tour(&mut robot, folder),
+        _ if part.starts_with("fake 3d games") => {
+            let only = part.trim_start_matches("fake 3d games").trim();
+            fake_scene::games(&mut robot, folder, only)
+        }
         "fake 3d web" => fake_3d::web(&mut robot, folder),
         "textures" => textures::tour(&mut robot, folder),
         "urage" => new_model::urage(&mut robot, folder),

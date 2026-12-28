@@ -5,6 +5,7 @@
 mod animation;
 mod building;
 mod cleaning;
+mod fake_scene;
 mod files;
 mod generate;
 mod input;

@@ -9,7 +9,7 @@ use bevy_ecs::prelude::*;
 use real_audio::{Audio, Sound};
 use real_engine::prelude::*;
 use real_engine::render::LightGrid;
-use real_scene::{Prefabs, Registry, SceneEntity, Scenes};
+use real_scene::{OfEditor, Prefabs, Registry, SceneEntity, Scenes};
 use real_script::ScriptFiles;
 use real_terrain::Volume;
 use real_ui::{Created, Font, UiElement};
@@ -245,7 +245,7 @@ impl Live {
         for id in rebuild {
             let node = &document.get(id).expect("comes from the document");
             let entity = spawn(world, node);
-            world.entity_mut(entity).insert(Shows(id));
+            world.entity_mut(entity).insert((Shows(id), OfEditor));
             for (name, text) in &node.components {
                 insert(world, &registry, entity, node, name, text);
             }

@@ -140,6 +140,7 @@ impl Workspace {
             if real_runtime::refresh_pictures(world, delta) {
                 self.collect_names();
             }
+            real_runtime::refresh_fake_3d(&mut self.live.app.world);
         }
         self.live.app.update_transforms();
 

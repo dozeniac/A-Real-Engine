@@ -492,3 +492,63 @@ fn things_from_numbers_become_sprites() {
     assert!(seen(&loot) > 900, "{}", seen(&loot));
     assert!(seen(&walker) > 4 * 900, "{}", seen(&walker));
 }
+
+#[test]
+fn a_whole_scene_becomes_fake_3d_and_comes_back() {
+    let mut test = Test::new("whole");
+    let boxes: Vec<Value> = (0..3)
+        .map(|x| {
+            json!({ "kind": "Cube", "name": format!("Box {x}"), "position": [x * 3, 1, 0],
+                "rotation": [0, x * 30, 0] })
+        })
+        .collect();
+    test.tool("objects_create", json!({ "objects": boxes }))
+        .unwrap();
+    let ground = json!({ "objects": [
+        { "kind": "Plane", "name": "Field", "scale": [50, 1, 50] },
+        { "name": "Hero", "prefab": "models/hero.glb", "position": [0, 0, 5], "components": {
+            "AnimationPlayer": "(clip: \"Run\", model: \"models/hero.glb\")" } },
+    ]});
+    test.tool("objects_create", ground).unwrap();
+    test.robot.wait(3);
+    let plan = test
+        .tool("scene_fake_3d", json!({ "only_look": true }))
+        .unwrap();
+    // The same thing at another angle needs no pictures of its own.
+    assert!(plan.contains("Box (3,"), "{plan}");
+    assert!(
+        plan.contains("Field (1, 50.0 m, 2 triangles): Stays 3D"),
+        "{plan}"
+    );
+    assert!(!test.robot.workspace().has_fakes());
+
+    let all = json!({ "size": "Small", "look": "Old games", "choices": { "Box": "Fake 3D" } });
+    let made = test.tool("scene_fake_3d", all).unwrap();
+    if made.contains("graphics") {
+        return println!("skipped: {made}");
+    }
+    assert!(made.starts_with("4 objects"), "{made}");
+    assert!(!made.contains("Problem"), "{made}");
+    test.robot.wait(3);
+    let shown = |test: &mut Test| {
+        let world = &mut test.robot.workspace().live.app.world;
+        let mut pictures = world.query::<&real_runtime::FakePicture>();
+        let mut hidden = world.query::<&real_engine::prelude::Unshown>();
+        (
+            pictures.iter(world).count(),
+            hidden.iter(world).count() >= 4,
+        )
+    };
+    assert_eq!(shown(&mut test), (4, true));
+    test.tool("scene_fake_3d", json!({ "show": false }))
+        .unwrap();
+    test.robot.wait(2);
+    assert_eq!(shown(&mut test), (0, false));
+    test.tool("scene_fake_3d", json!({ "show": true })).unwrap();
+    test.robot.wait(2);
+    assert_eq!(shown(&mut test), (4, true));
+    // One step takes all of it back.
+    test.robot.workspace().undo();
+    test.robot.wait(2);
+    assert_eq!(shown(&mut test), (0, false));
+}

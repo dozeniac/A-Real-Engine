@@ -1778,6 +1778,7 @@ fn tool_of_dialog(dialog: &Dialog) -> Option<&'static str> {
         Dialog::Export | Dialog::Exported(_) => Some("project_export"),
         Dialog::Worlds => Some("world_build"),
         Dialog::Sprite => Some("sprite_set"),
+        Dialog::FakeScene => Some("scene_fake_3d"),
         Dialog::Texture => Some("texture_set"),
         Dialog::NewModel => Some("model_build"),
         Dialog::Tileset(_) => Some("tileset_change"),
@@ -1810,6 +1811,7 @@ fn assistants_reach_what_the_menus_reach() {
         Dialog::Export,
         Dialog::Worlds,
         Dialog::Sprite,
+        Dialog::FakeScene,
         Dialog::Texture,
         Dialog::NewModel,
     ];

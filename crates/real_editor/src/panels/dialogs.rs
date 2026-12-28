@@ -85,6 +85,7 @@ impl Workspace {
                 }
                 Dialog::Worlds => crate::via::show(ui, self),
                 Dialog::Sprite => crate::sprites::show(ui, self),
+                Dialog::FakeScene => crate::sprites::scene::show(ui, self),
                 Dialog::Texture => crate::textures::show(ui, self),
                 Dialog::NewModel => crate::new_model::show(ui, self),
                 Dialog::CleanUp(cleaning) => crate::clean::show(ui, self, cleaning),

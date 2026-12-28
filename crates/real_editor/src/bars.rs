@@ -116,6 +116,9 @@ impl Workspace {
             self.worlds.look_again();
             self.dialog = Some(Dialog::Worlds);
         }
+        if entry(ui, icons::CARDS, PINK, "Scene to fake 3D…") {
+            self.open_fake_scene();
+        }
         if entry(ui, icons::CUBE, PURPLE, "New model…") {
             self.open_new_model(None);
         }

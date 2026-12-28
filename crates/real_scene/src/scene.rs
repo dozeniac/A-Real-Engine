@@ -152,6 +152,11 @@ pub struct Prefab(pub String);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct FromPrefab;
 
+/// Marks objects that an editor put into the world one by one, without the [`SceneId`]
+/// that those of a file have.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct OfEditor;
+
 /// Components from the file that are not registered. They are kept, so saving
 /// a scene never loses data that this program does not know.
 #[derive(Component, Debug, Clone, Default)]

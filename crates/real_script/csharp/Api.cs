@@ -323,6 +323,10 @@ public static class Style
     public static bool IsAscii() => Host.Function("style.is_ascii").Bool;
     /// <summary>Shows the whole game as colored letters, whatever its style is. The interface stays as it is.</summary>
     public static void SetAscii(bool on) => Host.Function("style.set_ascii", on);
+    /// <summary>Whether objects with a fake 3D version show that instead of their model.</summary>
+    public static bool IsFake3d() => Host.Function("style.is_fake_3d").Bool;
+    /// <summary>Shows the fake 3D version of all objects that have one, or their models again. The editor makes them for a whole scene.</summary>
+    public static void SetFake3d(bool on) => Host.Function("style.set_fake_3d", on);
 }
 
 public static class Scene

@@ -151,6 +151,7 @@ fn dialog_name(dialog: &Dialog) -> &'static str {
         Dialog::Tileset(_) => "what the tiles of an image do",
         Dialog::NewModel => "the window for a new model",
         Dialog::Sprite => "the window for sprites made from objects",
+        Dialog::FakeScene => "the window that turns the scene into fake 3D",
         Dialog::Texture => "the texture generator",
         Dialog::CleanUp(_) => "how to clean up a model",
     }

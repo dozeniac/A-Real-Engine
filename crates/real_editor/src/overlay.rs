@@ -11,6 +11,7 @@ use real_nav::{LinkKind, NavLink, NavObstacle};
 use real_particles::ParticleEmitter;
 use real_paths::{PathPart, Pathway};
 use real_physics::{Collider, ColliderShape, Dimension};
+use real_runtime::FakePicture;
 use real_terrain::{Terrain, Volume};
 
 use crate::camera::{EditorCamera, Ray, Screen};
@@ -131,7 +132,10 @@ impl Picker {
         let mut points = Vec::new();
         while let Some(part) = inside.pop() {
             let children = world.get::<Children>(part).into_iter().flatten();
-            let own = children.filter(|&&child| world.get::<Shows>(child).is_none());
+            // The sprite of a fake 3D object is as large as its model.
+            let own = children.filter(|&&child| {
+                world.get::<Shows>(child).is_none() && world.get::<FakePicture>(child).is_none()
+            });
             inside.extend(own);
             if part == entity {
                 points.extend(self.bounds(world, part).iter().flat_map(|b| [b.min, b.max]));
@@ -167,9 +171,12 @@ impl Picker {
             });
         }
         let half = world.get::<Sprite>(entity)?.size.extend(0.0) * 0.5;
+        // Pictures from all around know where the object is from their middle.
+        let views = world.get::<SpriteViews>(entity);
+        let middle = views.map_or(Vec3::ZERO, |views| -views.origin.extend(0.0));
         Some(Bounds {
-            min: -half,
-            max: half,
+            min: middle - half,
+            max: middle + half,
         })
     }
 

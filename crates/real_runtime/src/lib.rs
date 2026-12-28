@@ -5,6 +5,7 @@ mod actions;
 mod animation;
 pub mod bounce;
 mod components;
+mod fake_3d;
 pub mod footsteps;
 mod images;
 mod interface;
@@ -34,6 +35,7 @@ mod ui_parts;
 mod vehicles;
 
 pub use actions::{use_actions, HearsActions, TouchControl};
+pub use fake_3d::{refresh_fake_3d, Fake3d, FakePicture};
 pub use footsteps::{Footsteps, StepGround};
 pub use images::use_image_settings;
 pub use limbs::{LimbState, Limbs, Reach, Target};
@@ -98,6 +100,7 @@ pub fn plugin(app: &mut App) {
         .add_plugin(limbs::plugin)
         .add_plugin(moves::plugin)
         .add_plugin(parallax::plugin)
+        .add_plugin(fake_3d::plugin)
         .add_plugin(pictures::plugin)
         .add_plugin(shadows::plugin);
     components::register(&mut app.world.resource_mut());

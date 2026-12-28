@@ -40,17 +40,17 @@ pub mod prelude {
     pub use crate::input::{GamepadAxis, GamepadButton, Input, KeyCode, MouseButton};
     pub use crate::pace::FrameRate;
     pub use crate::render::{
-        srgb, AllTriangles, AlwaysDrawn, ArtStyle, Ascii, Billboard, Billboards, Camera, Culling,
-        Detail, DirectionalLight, DrawOrder, DrawTurn, Drawing, EdgeBlend, Environment, FineGround,
-        FogShape, FrameStats, FullShadow, Image, ImageCompression, Layers, Light2d, Light2dKind,
-        Line, Lines, Look, LookPreset, LowPoly, Material, Mesh, MeshRenderer, MirroredColors,
-        NoShadow, NormalImages, OnlyShadow, Overlay, OverlayQuad, OwnLight, PathEdge, PathPlaces,
-        PathShape, PictureCamera, PixelImages, PlainLight, PointLight, Presence, Projection,
-        Quality, QualityLevel, QualityPart, Road, ShadePattern, Shader, ShaderField, ShaderKind,
-        ShaderProgram, ShaderValue, ShaderValues, Shades2d, Shadow2d, SimpleMeshes, SkyPreset,
-        Skybox, SnowTrail, SnowTrails, SpareMaterials, SpotCone, Sprite, SpriteFoot, SpriteViews,
-        Standing, Surface, TextureSize, TileBlock, Tint, TrailKind, Transparency, Uploads,
-        ViewMode,
+        show_mesh, srgb, AllTriangles, AlwaysDrawn, ArtStyle, Ascii, Billboard, Billboards, Camera,
+        Culling, Detail, DirectionalLight, DrawOrder, DrawTurn, Drawing, EdgeBlend, Environment,
+        Fake3dShown, FineGround, FogShape, FrameStats, FullShadow, Image, ImageCompression, Layers,
+        Light2d, Light2dKind, Line, Lines, Look, LookPreset, LowPoly, Material, Mesh, MeshRenderer,
+        MirroredColors, NoShadow, NormalImages, OnlyShadow, Overlay, OverlayQuad, OwnLight,
+        PathEdge, PathPlaces, PathShape, PictureCamera, PixelImages, PlainLight, PointLight,
+        Presence, Projection, Quality, QualityLevel, QualityPart, Road, ShadePattern, Shader,
+        ShaderField, ShaderKind, ShaderProgram, ShaderValue, ShaderValues, Shades2d, Shadow2d,
+        SimpleMeshes, SkyPreset, Skybox, SnowTrail, SnowTrails, SpareMaterials, SpotCone, Sprite,
+        SpriteFoot, SpriteViews, Standing, Surface, TextureSize, TileBlock, Tint, TrailKind,
+        Transparency, Unshown, Uploads, ViewMode,
     };
     pub use crate::time::Time;
     pub use crate::transform::{FixedMatrix, Generated, GlobalTransform, Transform};

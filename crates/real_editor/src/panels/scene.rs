@@ -99,6 +99,15 @@ impl Workspace {
                 let hint = "Show how models move while editing";
                 let button = Button::new(icons::PERSON_SIMPLE_RUN, hint);
                 self.animate ^= button.on(self.animate).show(ui).clicked();
+                if self.has_fakes() {
+                    let shown = self.shows_fake_3d();
+                    let hint = "Show the scene as fake 3D";
+                    let button = Button::new(icons::CARDS, hint).on(shown).show(ui);
+                    self.spots.push(("fake 3D".into(), button.rect));
+                    if button.clicked() {
+                        self.show_fake_3d(!shown);
+                    }
+                }
                 let button = Button::new("", "Look at a flat world from the front");
                 let two_d = &mut self.camera.two_d;
                 *two_d ^= button.text("2D").on(*two_d).show(ui).clicked();

@@ -138,6 +138,8 @@ const FUNCTIONS: &[(&str, &str)] = &[
     ("style.set", "(name: \"stylized\" | \"low poly\" | \"pixel art\"): void"),
     ("style.is_ascii", "(): boolean"),
     ("style.set_ascii", "(on: boolean): void"),
+    ("style.is_fake_3d", "(): boolean"),
+    ("style.set_fake_3d", "(on: boolean): void"),
     ("terrain.add", "(place: Vector, radius: number, kind?: \"auto\" | \"grass\" | \"sand\" | \"rock\" | \"earth\" | \"bare\", rough?: number): number"),
     ("terrain.changes", "(): string"),
     ("terrain.depth", "(place: Vector): number | null"),

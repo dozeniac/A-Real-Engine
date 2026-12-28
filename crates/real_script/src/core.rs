@@ -459,6 +459,13 @@ fn game(api: &mut ScriptApi) {
         world.resource_mut::<Ascii>().0 = args.flag(0)?;
         Ok(())
     })
+    .function("style.is_fake_3d", "", "Whether objects with a fake 3D version show that instead of their model", |world, _| {
+        Ok(world.resource::<Fake3dShown>().0)
+    })
+    .function("style.set_fake_3d", "on", "Shows the fake 3D version of all objects that have one, or their models again. The editor makes them for a whole scene", |world, args| {
+        world.resource_mut::<Fake3dShown>().0 = args.flag(0)?;
+        Ok(())
+    })
     .function("quit", "", "Ends the game", |world, _| {
         world.resource_mut::<AppExit>().0 = true;
         Ok(())

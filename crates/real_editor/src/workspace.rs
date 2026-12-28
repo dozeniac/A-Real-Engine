@@ -88,6 +88,8 @@ pub enum Dialog {
     Worlds,
     /// Pictures of a model, for 2D games.
     Sprite,
+    /// The whole scene as fake 3D.
+    FakeScene,
     /// The texture generator.
     Texture,
     /// Models made by another program.

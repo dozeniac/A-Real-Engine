@@ -914,6 +914,13 @@ pub struct FullShadow;
 #[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
 pub struct OnlyShadow;
 
+/// An object whose mesh is not drawn, neither itself nor its shadow, because something
+/// else is shown in its place. It is still there for everything else: physics can take
+/// its shape, and figures walk around it. Set it with
+/// [`show_mesh`](super::show_mesh).
+#[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
+pub struct Unshown;
+
 /// An object that keeps all its triangles however far away it is. Others get
 /// fewer of them, see [`Culling::steps`]. For what lies right below something
 /// else, such as a can and its label: a rougher can would poke through.
@@ -1944,7 +1951,7 @@ impl LowPoly {
 pub fn all_triangles(world: &mut World) -> u64 {
     // What is joined counts as what it was joined into.
     let mut objects =
-        world.query_filtered::<(&MeshRenderer, Option<&LowPoly>), Without<super::joined::Joined>>();
+        world.query_filtered::<(&MeshRenderer, Option<&LowPoly>), (Without<super::joined::Joined>, Without<Unshown>)>();
     let sprites = world.query::<&Sprite>().iter(world).count();
     let billboards = world.resource::<super::Billboards>().0.len();
     let low_poly = world.get_resource::<ArtStyle>() == Some(&ArtStyle::LowPoly);

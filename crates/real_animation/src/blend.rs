@@ -101,7 +101,7 @@ impl Layer {
     }
 
     /// The part of the way through, from 0 to 1.
-    fn phase(&self) -> f32 {
+    pub fn phase(&self) -> f32 {
         let backwards = self.speed < 0.0;
         match self.looping {
             true => self.played.rem_euclid(1.0),

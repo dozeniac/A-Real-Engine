@@ -82,19 +82,34 @@ impl Workspace {
         files.find(|file| prefab_of(file) == *prefab).cloned()
     }
 
-    /// How an object stands in the scene.
-    fn stands(&self, id: Id) -> Result<Stands, String> {
-        let node = self.document.get(id).ok_or("The object is gone.")?;
+    /// Where an object is in the world, and whether its prefab neither turns it nor
+    /// changes its size.
+    pub(super) fn placed(&self, id: Id) -> (Mat4, bool) {
+        let node = self.document.get(id);
         let prefabs = &self.live.app.world.resource::<Prefabs>().0;
-        let first = node.prefab.as_ref().and_then(|name| prefabs.get(name));
-        let first = first.and_then(|scene| scene.entities.first());
+        let first = node
+            .and_then(|node| node.prefab.as_ref())
+            .and_then(|name| prefabs.get(name))
+            .and_then(|scene| scene.entities.first());
         let given = first.and_then(|first| first.components.get("Transform"));
         let given: Option<Transform> = given.and_then(|text| text.into_rust().ok());
+        let own = node.is_some_and(|node| node.components.contains_key("Transform"));
         // Without a place of its own, it has that of its prefab.
-        let matrix = match (node.components.contains_key("Transform"), given) {
+        let matrix = match (own, &given) {
             (false, Some(given)) => self.document.parent_matrix(id) * given.matrix(),
             _ => self.document.world_matrix(id),
         };
+        let is_plain = given.is_none_or(|given| {
+            (given.scale - Vec3::ONE).abs().max_element() < 1e-3
+                && given.rotation.angle_between(Quat::IDENTITY) < 1e-3
+        });
+        (matrix, is_plain)
+    }
+
+    /// How an object stands in the scene.
+    fn stands(&self, id: Id) -> Result<Stands, String> {
+        let node = self.document.get(id).ok_or("The object is gone.")?;
+        let (matrix, given_plain) = self.placed(id);
         let (scale, rotation, _) = matrix.to_scale_rotation_translation();
         let is_upright = (rotation * Vec3::Y).y > UPRIGHT;
         let front = rotation * Vec3::Z;
@@ -103,9 +118,6 @@ impl Workspace {
             false => 0.0,
         };
         let is_plain = |scale: Vec3| (scale - Vec3::ONE).abs().max_element() < 1e-3;
-        let given_plain = given.is_none_or(|given| {
-            is_plain(given.scale) && given.rotation.angle_between(Quat::IDENTITY) < 1e-3
-        });
         let has_more = self.document.tree().contains_key(&Some(id));
         let mut own = node.components.keys();
         let changed = own.any(|name| name != "Transform" && !is_left_out(name));
@@ -136,7 +148,7 @@ impl Workspace {
 
     /// Writes the materials, grounds and levels that an object uses and that
     /// are not in their files like this.
-    fn write_parts(&self, scene: &Scene, text: &str) -> Result<(), String> {
+    pub(super) fn write_parts(&self, scene: &Scene, text: &str) -> Result<(), String> {
         let project = &self.project;
         let prefabs = scene.entities.iter().filter_map(|e| e.prefab.as_deref());
         let prefabs: HashSet<&str> = prefabs.collect();
@@ -176,7 +188,7 @@ impl Workspace {
         Ok(())
     }
 
-    fn write_copy(&self, file: &str, scene: &Scene) -> Result<String, String> {
+    pub(super) fn write_copy(&self, file: &str, scene: &Scene) -> Result<String, String> {
         let text = scene.to_ron().map_err(|error| error.to_string())?;
         self.write_parts(scene, &text)?;
         let copy = copy_of(file);

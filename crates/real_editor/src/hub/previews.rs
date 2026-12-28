@@ -40,12 +40,14 @@ impl Previews {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::templates::Platform;
+    use crate::templates::{Finished, Platform};
 
     #[test]
     fn every_preset_has_a_picture() {
         let mut names = std::collections::BTreeSet::new();
-        for recipe in Recipe::all(Platform::Desktop) {
+        let finished = Finished::ALL.map(|game| Recipe::of_finished("", game));
+        let recipes = Recipe::all(Platform::Desktop).into_iter().chain(finished);
+        for recipe in recipes {
             let name = recipe.at_the_start().slug();
             let found = ALL.iter().find(|(known, _)| *known == name);
             let (_, bytes) = found.unwrap_or_else(|| {

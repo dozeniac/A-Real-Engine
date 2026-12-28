@@ -57,19 +57,20 @@ pub(crate) const TOOLS: &[Tool] = &[
     },
     Tool {
         name: "project_create",
-        about: "Makes a new project from one of the editor's presets and opens it. The folder must be empty or not exist yet. The preset brings a scene, a player, a camera and scripts that can be played at once. It also writes the files an assistant needs: .mcp.json, the real-engine skill and AGENTS.md.",
+        about: "Makes a new project from one of the editor's presets (`kind` and `game`), or as a copy of a finished game (`finished_game`), and opens it. The folder must be empty or not exist yet. A preset brings a scene, a player, a camera and scripts that can be played at once. It also writes the files an assistant needs: .mcp.json, the real-engine skill and AGENTS.md.",
         input: r#""properties": {
             "folder": {"type": "string", "description": "The full path of the new project's folder."},
             "name": {"type": "string", "description": "The name of the game. The folder's name if left out."},
             "kind": {"enum": ["2D", "3D"]},
             "game": {"enum": ["Empty", "Jump and run", "Shooter", "Kart", "Flying", "Blocks", "Adventure", "Puzzle", "Hybrid", "Realistic room"], "description": "Empty has a camera, a light and falling boxes, and no scripts. Realistic room is a furnished room with baked bounced light to walk through, only 3D and first person: the start for anything that should look real. It brings about 37 MB of models and textures."},
+            "finished_game": {"enum": ["Landscape", "Gem digger", "Meltdown", "Coin rush", "Glyph Mine", "Crate crash", "Coin party", "Sky garden", "Custom shaders", "Interface parts"], "description": "Instead of kind, game and the choices below, except platforms: a complete copy of this game to look into and change. Landscape is an island with grass, water and snow to walk through. Gem digger digs into the ground, and Meltdown melts it with a gun. Coin rush has levels, a menu and enemies. Glyph Mine is 2D and made of ASCII letters. Crate crash has two players at one computer and keys that can be changed. Coin party is played over the network. Sky garden is written with three.js. Custom shaders has materials with shader files of their own. Interface parts shows every ready-made part of an interface."},
             "camera": {"enum": ["First person", "Third person", "Both"], "description": "3D only. Both if left out: the player changes between them with V."},
             "default_camera": {"enum": ["First person", "Third person"], "description": "Which one a game with both cameras starts with. The usual one of the game if left out."},
             "angle": {"enum": ["Free", "Sidescroller", "Top-down", "Isometric"], "description": "Where a camera that is not in the player's head looks from. The usual one if left out."},
             "scripts": {"enum": ["Lua", "JavaScript", "TypeScript", "C#", "Nodes"], "description": "What the scripts of the preset are made of. Lua if left out. Ask the user which language they know. C# makes a game for browsers about 3.5 MB larger. Nodes are for people who do not write code, so far only for Jump and run."},
             "platforms": {"type": "array", "items": {"enum": ["Desktop", "Web", "Mobile"]}, "description": "Desktop if left out. Mobile adds buttons on the screen."},
             UNSAVED
-        }, "required": ["folder", "kind", "game"]"#,
+        }, "required": ["folder"]"#,
         run: project_create,
     },
     Tool {

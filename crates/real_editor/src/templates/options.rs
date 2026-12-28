@@ -2,6 +2,8 @@
 
 pub use real_runtime::Platform;
 
+use super::Finished;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     TwoD,
@@ -335,6 +337,9 @@ impl Language {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Recipe {
     pub name: String,
+    /// A finished game to copy. The kind is then its own, and all other choices but the
+    /// platforms do not count.
+    pub finished: Option<Finished>,
     pub kind: Kind,
     pub platforms: Vec<Platform>,
     pub game: Game,
@@ -354,6 +359,7 @@ impl Recipe {
         Self {
             default_camera: both.then(|| game.starts_with()),
             name: name.into(),
+            finished: None,
             kind,
             platforms: vec![Platform::Desktop],
             game,
@@ -361,6 +367,16 @@ impl Recipe {
             angle,
             language: Language::Lua,
         }
+    }
+
+    /// A copy of a finished game.
+    pub fn of_finished(name: &str, finished: Finished) -> Self {
+        let mut recipe = Self::new(name, finished.kind(), Game::Empty);
+        recipe.finished = Some(finished);
+        recipe.language = finished.language();
+        // They all have buttons for fingers where they need some.
+        recipe.platforms = PLATFORMS.to_vec();
+        recipe
     }
 
     /// Whether the world is flat, and not only looks like it at the start.
@@ -413,6 +429,12 @@ impl Recipe {
     /// Replaces choices that do not fit the others, after one of them changed.
     /// What still fits is kept.
     pub fn settle(&mut self) {
+        if self.platforms.is_empty() {
+            self.platforms.push(Platform::Desktop);
+        }
+        if self.finished.is_some() {
+            return;
+        }
         if self.game.problem(self.kind).is_some() {
             self.game = Game::Platformer;
             self.reset_view();
@@ -432,13 +454,16 @@ impl Recipe {
         if self.language_problem(self.language).is_some() {
             self.language = Language::Lua;
         }
-        if self.platforms.is_empty() {
-            self.platforms.push(Platform::Desktop);
-        }
     }
 
     /// Why no project can be made from this, if so.
     pub fn problem(&self) -> Option<String> {
+        if self.platforms.is_empty() {
+            return Some("choose at least one platform".into());
+        }
+        if self.finished.is_some() {
+            return None;
+        }
         if let Some(why) = self.game.problem(self.kind) {
             return Some(why.trim_end_matches('.').into());
         }
@@ -452,12 +477,10 @@ impl Recipe {
                 .language_problem(self.language)
                 .map(|why| why.trim_end_matches('.').to_string());
         }
-        self.platforms
-            .is_empty()
-            .then(|| "choose at least one platform".into())
+        None
     }
 
-    /// Every project that can be chosen, for one platform.
+    /// Every preset that can be chosen, for one platform.
     pub fn all(platform: Platform) -> Vec<Self> {
         let mut all = Vec::new();
         for kind in Kind::ALL {
@@ -497,6 +520,9 @@ impl Recipe {
 
     /// A short name for files and lists, such as `3d-kart-both-free`.
     pub fn slug(&self) -> String {
+        if let Some(finished) = self.finished {
+            return format!("finished-{}", finished.label().to_lowercase()).replace(' ', "-");
+        }
         let mut parts = vec![self.kind.label().to_lowercase()];
         parts.push(self.game.label().to_lowercase().replace(' ', "-"));
         // Where there are always both, only the one at the start differs.
@@ -513,6 +539,9 @@ impl Recipe {
     /// sees first.
     pub fn at_the_start(&self) -> Self {
         let mut start = self.clone();
+        if self.finished.is_some() {
+            return start;
+        }
         if self.game == Game::Hybrid {
             if self.first_camera() == Some(Camera::FirstPerson) {
                 start.angle = self.game.usual(self.kind).1;

@@ -330,7 +330,7 @@ pub fn of_template(name: &str) -> (&'static str, Color32) {
     }
 }
 
-use crate::templates::{Angle, Camera, Game, Kind, Language, Platform};
+use crate::templates::{Angle, Camera, Finished, Game, Kind, Language, Platform};
 
 pub fn of_kind(kind: Kind) -> (&'static str, Color32) {
     match kind {
@@ -374,6 +374,22 @@ pub fn color_of_game(game: Game) -> Color32 {
         Game::Puzzle => PURPLE,
         Game::Hybrid => APRICOT,
         Game::Room => GREEN,
+    }
+}
+
+/// The icon of a finished game, and its color.
+pub fn of_finished(finished: Finished) -> (&'static str, Color32) {
+    match finished {
+        Finished::Landscape => (ISLAND, GREEN),
+        Finished::GemDigger => (SHOVEL, CYAN),
+        Finished::Meltdown => (FIRE, ERROR),
+        Finished::CoinRush => (COINS, YELLOW),
+        Finished::GlyphMine => (TEXT_AA, APRICOT),
+        Finished::CrateCrash => (USERS, BLUE),
+        Finished::CoinParty => (WIFI_HIGH, PURPLE),
+        Finished::SkyGarden => (CLOUD, CYAN),
+        Finished::CustomShaders => (SPHERE, PINK),
+        Finished::InterfaceParts => (LAYOUT, PINK),
     }
 }
 

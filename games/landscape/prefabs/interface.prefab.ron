@@ -1,0 +1,179 @@
+(
+    version: 1,
+    entities: [
+        (
+            name: Some("Interface"),
+            components: {
+                "UiElement": (fill: (1, 1)),
+                "Scripts": [(file: "scripts/interface.lua"), (file: "scripts/pause.lua")],
+            },
+        ),
+        (
+            name: Some("Help"),
+            parent: Some(0),
+            components: {
+                "UiElement": (anchor: BottomLeft, position: (24, -22)),
+                "UiText": (text: "WASD to walk, Space to jump and swim up, P or Esc for a pause\nU changes the sky, K the style, L the quality", size: 17, align: Left, outline: 2),
+            },
+        ),
+        (
+            name: Some("Pause"),
+            parent: Some(0),
+            components: {
+                "UiElement": (anchor: TopRight, position: (-24, 20), size: (56, 56)),
+                "UiPanel": (color: (0.02, 0.03, 0.05, 0.45), corner: 28),
+                "UiIcon": (name: "pause", filled: true, size: 26),
+                "UiButton": (keyboard: false),
+            },
+        ),
+        (
+            name: Some("Touch"),
+            parent: Some(0),
+            components: {
+                "UiElement": (fill: (1, 1)),
+                "Scripts": [(file: "scripts/touch.lua")],
+            },
+        ),
+        (
+            name: Some("Left"),
+            parent: Some(3),
+            components: {
+                "UiElement": (anchor: BottomLeft, position: (28, -28), size: (96, 96)),
+                "UiPanel": (color: (0.02, 0.03, 0.05, 0.45), corner: 48),
+                "UiIcon": (name: "arrow-left", filled: true, size: 44),
+                "UiButton": (keyboard: false),
+            },
+        ),
+        (
+            name: Some("Right"),
+            parent: Some(3),
+            components: {
+                "UiElement": (anchor: BottomLeft, position: (244, -28), size: (96, 96)),
+                "UiPanel": (color: (0.02, 0.03, 0.05, 0.45), corner: 48),
+                "UiIcon": (name: "arrow-right", filled: true, size: 44),
+                "UiButton": (keyboard: false),
+            },
+        ),
+        (
+            name: Some("Up"),
+            parent: Some(3),
+            components: {
+                "UiElement": (anchor: BottomLeft, position: (136, -136), size: (96, 96)),
+                "UiPanel": (color: (0.02, 0.03, 0.05, 0.45), corner: 48),
+                "UiIcon": (name: "arrow-up", filled: true, size: 44),
+                "UiButton": (keyboard: false),
+            },
+        ),
+        (
+            name: Some("Down"),
+            parent: Some(3),
+            components: {
+                "UiElement": (anchor: BottomLeft, position: (136, -28), size: (96, 96)),
+                "UiPanel": (color: (0.02, 0.03, 0.05, 0.45), corner: 48),
+                "UiIcon": (name: "arrow-down", filled: true, size: 44),
+                "UiButton": (keyboard: false),
+            },
+        ),
+        (
+            name: Some("Jump"),
+            parent: Some(3),
+            components: {
+                "UiElement": (anchor: BottomRight, position: (-28, -28), size: (96, 96)),
+                "UiPanel": (color: (0.02, 0.03, 0.05, 0.45), corner: 48),
+                "UiIcon": (name: "arrow-fat-up", filled: true, size: 44),
+                "UiButton": (keyboard: false),
+            },
+        ),
+        (
+            name: Some("Pause menu"),
+            parent: Some(0),
+            components: {
+                "UiElement": (fill: (1, 1), visible: false),
+                "UiPanel": (color: (0, 0.005, 0.02, 0.6)),
+            },
+        ),
+        (
+            name: Some("Pause card"),
+            parent: Some(9),
+            components: {
+                "UiElement": (anchor: Center, size: (360, 0), padding: (28, 24)),
+                "UiPanel": (color: (0.012, 0.018, 0.032, 0.94), corner: 24, border: 2, border_color: (1, 1, 1, 0.08)),
+                "UiList": (gap: 10, align: Stretch),
+            },
+        ),
+        (
+            name: Some("Paused"),
+            parent: Some(10),
+            components: {
+                "UiElement": (padding: (0, 4)),
+                "UiText": (text: "Paused", size: 40),
+            },
+        ),
+        (
+            name: Some("Continue"),
+            parent: Some(10),
+            components: {
+                "UiElement": (size: (0, 56)),
+                "UiPanel": (color: (1, 0.6, 0.06, 1), corner: 16),
+                "UiText": (text: "Continue", size: 23, color: (0.055, 0.02, 0, 1)),
+                "UiIcon": (name: "play", filled: true, size: 24, gap: 12, color: (0.055, 0.02, 0, 1)),
+                "UiButton": (hover_color: (1, 1, 1, 0.2), pressed_color: (0, 0, 0, 0.2)),
+            },
+        ),
+        (
+            name: Some("Sky"),
+            parent: Some(10),
+            components: {
+                "UiElement": (size: (0, 56)),
+                "UiPanel": (color: (0.06, 0.075, 0.11, 1), corner: 16),
+                "UiText": (text: "Sky: Fair", size: 23, color: (1, 1, 1, 1)),
+                "UiIcon": (name: "sun-horizon", filled: true, size: 24, gap: 12, color: (1, 1, 1, 1)),
+                "UiButton": (hover_color: (1, 1, 1, 0.2), pressed_color: (0, 0, 0, 0.2)),
+            },
+        ),
+        (
+            name: Some("Style"),
+            parent: Some(10),
+            components: {
+                "UiElement": (size: (0, 56)),
+                "UiPanel": (color: (0.06, 0.075, 0.11, 1), corner: 16),
+                "UiText": (text: "Style: Stylized", size: 23, color: (1, 1, 1, 1)),
+                "UiIcon": (name: "polygon", filled: true, size: 24, gap: 12, color: (1, 1, 1, 1)),
+                "UiButton": (hover_color: (1, 1, 1, 0.2), pressed_color: (0, 0, 0, 0.2)),
+            },
+        ),
+        (
+            name: Some("Quality"),
+            parent: Some(10),
+            components: {
+                "UiElement": (size: (0, 56)),
+                "UiPanel": (color: (0.06, 0.075, 0.11, 1), corner: 16),
+                "UiText": (text: "Quality: High", size: 23, color: (1, 1, 1, 1)),
+                "UiIcon": (name: "sliders-horizontal", filled: true, size: 24, gap: 12, color: (1, 1, 1, 1)),
+                "UiButton": (hover_color: (1, 1, 1, 0.2), pressed_color: (0, 0, 0, 0.2)),
+            },
+        ),
+        (
+            name: Some("Start again"),
+            parent: Some(10),
+            components: {
+                "UiElement": (size: (0, 56)),
+                "UiPanel": (color: (0.06, 0.075, 0.11, 1), corner: 16),
+                "UiText": (text: "Back to the start", size: 23, color: (1, 1, 1, 1)),
+                "UiIcon": (name: "arrow-counter-clockwise", filled: true, size: 24, gap: 12, color: (1, 1, 1, 1)),
+                "UiButton": (hover_color: (1, 1, 1, 0.2), pressed_color: (0, 0, 0, 0.2)),
+            },
+        ),
+        (
+            name: Some("Quit"),
+            parent: Some(10),
+            components: {
+                "UiElement": (size: (0, 56)),
+                "UiPanel": (color: (0.06, 0.075, 0.11, 1), corner: 16),
+                "UiText": (text: "Quit", size: 23, color: (1, 1, 1, 1)),
+                "UiIcon": (name: "sign-out", filled: true, size: 24, gap: 12, color: (1, 1, 1, 1)),
+                "UiButton": (hover_color: (1, 1, 1, 0.2), pressed_color: (0, 0, 0, 0.2)),
+            },
+        ),
+    ],
+)

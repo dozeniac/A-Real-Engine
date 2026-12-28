@@ -11,6 +11,7 @@ pub mod guide;
 pub mod hybrid;
 pub mod interface_parts;
 pub mod knockdown;
+pub mod landscape;
 pub mod makers;
 pub mod meltdown;
 pub mod platformer;

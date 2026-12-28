@@ -1,0 +1,695 @@
+(
+    version: 1,
+    environment: Some((
+        sky: (0.0369, 0.2051, 0.6308, 1),
+        horizon: (0.5089, 0.7157, 0.8963, 1),
+        skybox: (clouds: 0.5, cloud_softness: 0.7, cloud_size: 1.3),
+        ambient: 0.8,
+        fog_density: 0.0035,
+        shadow_distance: 48,
+        shadow_resolution: 4096,
+        shadow_softness: 1.5,
+        shadow_strength: 0.85,
+        ambient_occlusion: 0.7,
+        ambient_occlusion_radius: 0.8,
+        reflections: true,
+        look: (contrast: 1.08, saturation: 1.12, temperature: 0.05, bloom: 0.3, bloom_threshold: 0.8, vignette: 0.15),
+        trail_center: (8, 0),
+        trail_size: 56,
+        trail_refill: 90,
+    )),
+    entities: [
+        (
+            name: Some("Sun"),
+            components: {
+                "Transform": (translation: (0.000, 0.000, 0.000), rotation: (-0.3172, 0.4010, 0.1503, 0.8462), scale: (1.000, 1.000, 1.000)),
+                "DirectionalLight": (color: (1, 0.94, 0.84), intensity: 2.8),
+            },
+        ),
+        (
+            name: Some("Ground"),
+            components: {
+                "Transform": (translation: (0.000, 0.000, 0.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (1.000, 1.000, 1.000)),
+                "Terrain": (ground: "terrain/island.terrain", material: "materials/ground.material.ron", grass: Some("materials/grass.material.ron"), grass_height: 0.42, grass_amount: 45),
+            },
+        ),
+        (
+            name: Some("Snow"),
+            components: {
+                "Transform": (translation: (4.000, 0.000, -2.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (1.000, 1.000, 1.000)),
+                "MeshRenderer": (mesh: "models/snow.glb#snow", material: "materials/snow.material.ron"),
+            },
+        ),
+        (
+            name: Some("Water"),
+            components: {
+                "Transform": (translation: (0.000, 0.000, 0.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (12.000, 1.000, 12.000)),
+                "MeshRenderer": (mesh: "water plane", material: "materials/water.material.ron"),
+            },
+        ),
+        (
+            name: Some("Sea bed"),
+            components: {
+                "Transform": (translation: (0.000, -4.450, 0.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (260.000, 1.000, 260.000)),
+                "MeshRenderer": (mesh: "plane", material: "materials/sand.material.ron"),
+            },
+        ),
+        (
+            name: Some("Path"),
+            components: {
+                "Transform": (translation: (0.000, 0.000, 0.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (1.000, 1.000, 1.000)),
+                "Pathway": (points: [(-27.00, 1.27, 12.27), (-26.00, 1.32, 12.80), (-25.00, 1.30, 13.28), (-24.00, 1.22, 13.69), (-23.00, 1.12, 14.01), (-22.00, 1.04, 14.23), (-21.00, 0.96, 14.34), (-20.00, 0.88, 14.35), (-19.00, 0.80, 14.25), (-18.00, 0.72, 14.06), (-17.00, 0.65, 13.80), (-16.00, 0.60, 13.47), (-15.00, 0.58, 13.09), (-14.00, 0.59, 12.70), (-13.00, 0.63, 12.31), (-12.00, 0.71, 11.94), (-11.00, 0.81, 11.62)], width: 1.9, surface: Earth),
+            },
+        ),
+        (
+            name: Some("Path"),
+            components: {
+                "Transform": (translation: (0.000, 0.000, 0.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (1.000, 1.000, 1.000)),
+                "Pathway": (points: [(0.00, 0.84, 13.50), (1.00, 0.81, 13.98), (2.00, 0.75, 14.42), (3.00, 0.72, 14.82), (4.00, 0.71, 15.14), (5.00, 0.71, 15.37), (6.00, 0.73, 15.50)], width: 1.9, surface: Earth, seed: 2),
+            },
+        ),
+        (
+            name: Some("Path"),
+            components: {
+                "Transform": (translation: (0.000, 0.000, 0.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (1.000, 1.000, 1.000)),
+                "Pathway": (points: [(-12.00, 0.71, 11.94), (-11.00, 0.81, 11.62), (-10.00, 0.91, 11.37), (-9.00, 1.02, 11.19), (-8.00, 1.11, 11.11), (-7.00, 1.19, 11.12), (-6.00, 1.23, 11.24), (-5.00, 1.13, 11.45), (-4.00, 0.89, 11.75), (-3.00, 0.73, 12.12), (-2.00, 0.67, 12.55), (-1.00, 0.71, 13.02), (0.00, 0.84, 13.50), (1.00, 0.81, 13.98)], width: 1.9, surface: Cobblestones, sides: Grass, layer: 1, seed: 3),
+            },
+        ),
+        (
+            name: Some("East border"),
+            components: {
+                "Transform": (translation: (39.000, 20.000, 0.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (1.000, 1.000, 1.000)),
+                "Collider": (shape: Box(size: (1, 60, 78))),
+            },
+        ),
+        (
+            name: Some("West border"),
+            components: {
+                "Transform": (translation: (-39.000, 20.000, 0.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (1.000, 1.000, 1.000)),
+                "Collider": (shape: Box(size: (1, 60, 78))),
+            },
+        ),
+        (
+            name: Some("South border"),
+            components: {
+                "Transform": (translation: (0.000, 20.000, 39.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (1.000, 1.000, 1.000)),
+                "Collider": (shape: Box(size: (78, 60, 1))),
+            },
+        ),
+        (
+            name: Some("North border"),
+            components: {
+                "Transform": (translation: (0.000, 20.000, -39.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (1.000, 1.000, 1.000)),
+                "Collider": (shape: Box(size: (78, 60, 1))),
+            },
+        ),
+        (
+            name: Some("Player"),
+            components: {
+                "Transform": (translation: (-7.400, 2.038, 15.400), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (1.000, 1.000, 1.000)),
+                "Collider": (shape: Capsule(radius: 0.4, height: 1.8)),
+                "CharacterController": (),
+                "Presence": (radius: 0.8),
+                "Footsteps": (),
+                "SnowTrail": (kind: Footprints, width: 0.5),
+                "Scripts": [(file: "scripts/walk.lua"), (file: "scripts/trail.lua")],
+            },
+        ),
+        (
+            name: Some("Body"),
+            parent: Some(12),
+            components: {
+                "Transform": (translation: (0.000, 0.000, 0.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (1.000, 1.000, 1.000)),
+            },
+        ),
+        (
+            name: Some("Camera"),
+            components: {
+                "Transform": (translation: (-7.400, 2.738, 15.400), rotation: (0.0000, -0.3256, 0.0000, 0.9455), scale: (1.000, 1.000, 1.000)),
+                "Camera": (),
+                "AudioListener": (ignore_z: false, pan_strength: 0.8),
+                "Scripts": [(file: "scripts/first_person.lua", values: {"turn": Number(-38), "eye_height": Number(0.7)})],
+            },
+        ),
+        (
+            name: Some("Walker in the meadow"),
+            components: {
+                "Transform": (translation: (0.000, 0.000, 0.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (1.000, 1.000, 1.000)),
+                "Figure": (height: 1.8, hat: Straw),
+                "AnimationPlayer": (model: "Person", clip: "Walk", speed: 0.8),
+                "Scripts": [(file: "scripts/route.lua", values: {"middle": Vector((-13.5, 0, 10)), "reach": Vector((2.2, 0, 1.2)), "seconds": Number(14), "from": Number(0)})],
+                "Presence": (radius: 1.3),
+            },
+        ),
+        (
+            name: Some("Walker in the snow"),
+            components: {
+                "Transform": (translation: (0.000, 0.000, 0.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (1.000, 1.000, 1.000)),
+                "Figure": (height: 1.8, seed: 3, scarf: true, boots: true),
+                "AnimationPlayer": (model: "Person", clip: "Walk", speed: 0.8),
+                "Scripts": [(file: "scripts/route.lua", values: {"middle": Vector((14, 0, 6)), "reach": Vector((4.8, 0, 2.6)), "seconds": Number(24), "from": Number(0.2)})],
+                "SnowTrail": (kind: Footprints, width: 0.5),
+            },
+        ),
+        (
+            name: Some("Snowball"),
+            components: {
+                "Transform": (translation: (0.000, 0.000, 0.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (0.900, 0.900, 0.900)),
+                "MeshRenderer": (mesh: "sphere", material: "materials/snowball.material.ron"),
+                "SnowTrail": (kind: Path, width: 0.7),
+                "Scripts": [(file: "scripts/route.lua", values: {"middle": Vector((13.2, 0, -3.4)), "reach": Vector((3.6, 0, 1.9)), "seconds": Number(26), "from": Number(0.5), "lift": Number(0.5), "rolls": Number(0.45)})],
+            },
+        ),
+        (
+            name: Some("Buoy"),
+            components: {
+                "Transform": (translation: (-1.800, 0.000, 9.200), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (0.700, 0.700, 0.700)),
+                "MeshRenderer": (mesh: "sphere", material: "materials/red_paint.material.ron"),
+                "Presence": (radius: 0.45),
+                "Scripts": [(file: "scripts/float.lua")],
+            },
+        ),
+        (
+            name: Some("Polished floor"),
+            components: {
+                "Transform": (translation: (-20.000, 0.065, 19.400), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (7.000, 2.200, 7.000)),
+                "MeshRenderer": (mesh: "cube", material: "materials/polished.material.ron"),
+                "Collider": (),
+            },
+        ),
+        (
+            name: Some("Pillar"),
+            components: {
+                "Transform": (translation: (-22.400, 2.365, 17.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (0.600, 2.400, 0.600)),
+                "MeshRenderer": (mesh: "cylinder", material: "materials/wood.material.ron"),
+                "Collider": (),
+            },
+        ),
+        (
+            name: Some("Pillar"),
+            components: {
+                "Transform": (translation: (-17.600, 2.365, 17.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (0.600, 2.400, 0.600)),
+                "MeshRenderer": (mesh: "cylinder", material: "materials/brass.material.ron"),
+                "Collider": (),
+            },
+        ),
+        (
+            name: Some("Pillar"),
+            components: {
+                "Transform": (translation: (-22.400, 2.365, 21.800), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (0.600, 2.400, 0.600)),
+                "MeshRenderer": (mesh: "cylinder", material: "materials/red_paint.material.ron"),
+                "Collider": (),
+            },
+        ),
+        (
+            name: Some("Pillar"),
+            components: {
+                "Transform": (translation: (-17.600, 2.365, 21.800), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (0.600, 2.400, 0.600)),
+                "MeshRenderer": (mesh: "cylinder", material: "materials/stone.material.ron"),
+                "Collider": (),
+            },
+        ),
+        (
+            name: Some("Ball"),
+            components: {
+                "Transform": (translation: (-20.000, 1.965, 19.400), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (1.600, 1.600, 1.600)),
+                "MeshRenderer": (mesh: "sphere", material: "materials/brass.material.ron"),
+                "Collider": (shape: Sphere(radius: 0.5)),
+            },
+        ),
+        (
+            name: Some("Plants"),
+            components: {
+                "Transform": (translation: (0.000, 0.000, 0.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (1.000, 1.000, 1.000)),
+            },
+        ),
+        (
+            name: Some("Fir"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-21.000, 0.786, 3.000), rotation: (0.0000, 0.1494, 0.0000, 0.9888), scale: (1.000, 1.000, 1.000)),
+                "Plant": (kind: Fir, seed: 1, height: 5.8, width: 3.48, trunk: 0.21),
+            },
+        ),
+        (
+            name: Some("Fir"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-17.500, 1.083, -1.500), rotation: (0.0000, 0.8134, 0.0000, 0.5817), scale: (1.000, 1.000, 1.000)),
+                "Plant": (kind: Fir, seed: 2, height: 5, width: 3.00, trunk: 0.18),
+            },
+        ),
+        (
+            name: Some("Fir"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-24.000, 1.110, 8.500), rotation: (0.0000, 0.9093, 0.0000, -0.4161), scale: (1.000, 1.000, 1.000)),
+                "Plant": (kind: Fir, seed: 3, height: 6.6, width: 3.96, trunk: 0.24),
+            },
+        ),
+        (
+            name: Some("Fir"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-13.000, 0.899, -5.000), rotation: (0.0000, 0.9636, 0.0000, 0.2675), scale: (1.000, 1.000, 1.000)),
+                "Plant": (kind: Fir, seed: 4, height: 5.4, width: 3.24, trunk: 0.19),
+            },
+        ),
+        (
+            name: Some("Fir"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-6.500, 0.730, -4.500), rotation: (0.0000, 0.5577, 0.0000, -0.8301), scale: (1.000, 1.000, 1.000)),
+                "Plant": (kind: Fir, seed: 1, height: 6.2, width: 3.72, trunk: 0.22),
+            },
+        ),
+        (
+            name: Some("Fir"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-25.000, 0.799, -3.000), rotation: (0.0000, 0.4350, 0.0000, 0.9004), scale: (1.000, 1.000, 1.000)),
+                "Plant": (kind: Fir, seed: 2, height: 5.6, width: 3.36, trunk: 0.20),
+            },
+        ),
+        (
+            name: Some("Fir"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-3.500, 0.714, 19.000), rotation: (0.0000, 0.9969, 0.0000, -0.0791), scale: (1.000, 1.000, 1.000)),
+                "Plant": (kind: Fir, seed: 3, height: 5.2, width: 3.12, trunk: 0.19),
+            },
+        ),
+        (
+            name: Some("Fir"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-9.000, 0.733, 21.500), rotation: (0.0000, 0.5646, 0.0000, 0.8253), scale: (1.000, 1.000, 1.000)),
+                "Plant": (kind: Fir, seed: 4, height: 6, width: 3.60, trunk: 0.22),
+            },
+        ),
+        (
+            name: Some("Fir"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (4.000, 1.050, 20.000), rotation: (0.0000, 0.2875, 0.0000, -0.9578), scale: (1.000, 1.000, 1.000)),
+                "Plant": (kind: Fir, seed: 1, height: 4.8, width: 2.88, trunk: 0.17),
+            },
+        ),
+        (
+            name: Some("Fir"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-13.500, 1.148, 23.000), rotation: (0.0000, 0.8912, 0.0000, 0.4536), scale: (1.000, 1.000, 1.000)),
+                "Plant": (kind: Fir, seed: 2, height: 5.2, width: 3.12, trunk: 0.19),
+            },
+        ),
+        (
+            name: Some("Fir"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (13.000, 2.068, 20.000), rotation: (0.0000, 0.2955, 0.0000, 0.9553), scale: (1.000, 1.000, 1.000)),
+                "Plant": (kind: Fir, seed: 3, height: 5.6, width: 3.36, trunk: 0.20, snow: 0.7),
+            },
+        ),
+        (
+            name: Some("Fir"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (20.500, 1.889, 12.500), rotation: (0.0000, 0.6442, 0.0000, 0.7648), scale: (1.000, 1.000, 1.000)),
+                "Plant": (kind: Fir, seed: 4, height: 6.4, width: 3.84, trunk: 0.23, snow: 0.7),
+            },
+        ),
+        (
+            name: Some("Fir"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (22.000, 3.586, -2.000), rotation: (0.0000, 0.9290, 0.0000, -0.3702), scale: (1.000, 1.000, 1.000)),
+                "Plant": (kind: Fir, seed: 1, height: 5.4, width: 3.24, trunk: 0.19, snow: 0.7),
+            },
+        ),
+        (
+            name: Some("Fir"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (16.000, 3.530, -15.000), rotation: (0.0000, 0.5985, 0.0000, -0.8011), scale: (1.000, 1.000, 1.000)),
+                "Plant": (kind: Fir, seed: 2, height: 6.2, width: 3.72, trunk: 0.22, snow: 0.7),
+            },
+        ),
+        (
+            name: Some("Fir"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (2.000, 1.793, -17.000), rotation: (0.0000, 0.0500, 0.0000, 0.9988), scale: (1.000, 1.000, 1.000)),
+                "Plant": (kind: Fir, seed: 3, height: 5.8, width: 3.48, trunk: 0.21, snow: 0.7),
+            },
+        ),
+        (
+            name: Some("Fir"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-12.000, 2.278, -17.500), rotation: (0.0000, 0.9927, 0.0000, 0.1205), scale: (1.000, 1.000, 1.000)),
+                "Plant": (kind: Fir, seed: 4, height: 6.6, width: 3.96, trunk: 0.24, snow: 0.7),
+            },
+        ),
+        (
+            name: Some("Tree"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-15.000, 0.988, 4.200), rotation: (0.0000, 0.4794, 0.0000, 0.8776), scale: (1.000, 1.000, 1.000)),
+                "Plant": (kind: Leafy, seed: 1, height: 4.6, width: 3.96, trunk: 0.21),
+            },
+        ),
+        (
+            name: Some("Tree"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-22.500, 1.044, 13.200), rotation: (0.0000, 0.9320, 0.0000, 0.3624), scale: (1.000, 1.000, 1.000)),
+                "Plant": (kind: Leafy, seed: 2, height: 5.2, width: 4.47, trunk: 0.23),
+            },
+        ),
+        (
+            name: Some("Tree"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-19.200, 0.754, 9.000), rotation: (0.0000, 0.0998, 0.0000, 0.9950), scale: (1.000, 1.000, 1.000)),
+                "Plant": (kind: Leafy, seed: 3, height: 4.2, width: 3.61, trunk: 0.19),
+            },
+        ),
+        (
+            name: Some("Tree"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-5.600, 0.630, 24.000), rotation: (0.0000, 0.8085, 0.0000, -0.5885), scale: (1.000, 1.000, 1.000)),
+                "Plant": (kind: Leafy, seed: 1, height: 4.8, width: 4.13, trunk: 0.22),
+            },
+        ),
+        (
+            name: Some("Tree"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-11.400, 0.881, 18.600), rotation: (0.0000, 0.4720, 0.0000, -0.8816), scale: (1.000, 1.000, 1.000)),
+                "Plant": (kind: Leafy, seed: 2, height: 4.4, width: 3.78, trunk: 0.20),
+            },
+        ),
+        (
+            name: Some("Bush"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-21.963, 0.763, -3.657), rotation: (0.0000, 0.2221, 0.0000, 0.9750), scale: (0.900, 0.900, 0.900)),
+                "Plant": (kind: Bush, seed: 1, blossoms: 0),
+            },
+        ),
+        (
+            name: Some("Bush"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-22.817, 1.097, 9.957), rotation: (0.0000, 0.0896, 0.0000, 0.9960), scale: (0.826, 0.826, 0.826)),
+                "Plant": (kind: Bush, seed: 2, blossoms: 0.5),
+            },
+        ),
+        (
+            name: Some("Bush"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-24.300, 0.730, 3.072), rotation: (0.0000, 0.7607, 0.0000, -0.6491), scale: (0.914, 0.914, 0.914)),
+                "Plant": (kind: Bush, seed: 3, blossoms: 0),
+            },
+        ),
+        (
+            name: Some("Bush"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (1.120, 0.839, 16.811), rotation: (0.0000, 0.9375, 0.0000, -0.3481), scale: (1.262, 1.262, 1.262)),
+                "Plant": (kind: Bush, seed: 1, blossoms: 0),
+            },
+        ),
+        (
+            name: Some("Bush"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-3.502, 0.596, -2.025), rotation: (0.0000, 0.9636, 0.0000, 0.2673), scale: (1.193, 1.193, 1.193)),
+                "Plant": (kind: Bush, seed: 2, blossoms: 0.5),
+            },
+        ),
+        (
+            name: Some("Bush"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-21.128, 0.914, 8.121), rotation: (0.0000, 0.8134, 0.0000, 0.5817), scale: (0.772, 0.772, 0.772)),
+                "Plant": (kind: Bush, seed: 3, blossoms: 0),
+            },
+        ),
+        (
+            name: Some("Bush"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-9.282, 0.970, 24.683), rotation: (0.0000, 0.9172, 0.0000, 0.3985), scale: (0.814, 0.814, 0.814)),
+                "Plant": (kind: Bush, seed: 1, blossoms: 0),
+            },
+        ),
+        (
+            name: Some("Bush"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-15.541, 0.745, 7.062), rotation: (0.0000, 0.5776, 0.0000, -0.8163), scale: (0.794, 0.794, 0.794)),
+                "Plant": (kind: Bush, seed: 2, blossoms: 0.5),
+            },
+        ),
+        (
+            name: Some("Bush"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-12.044, 1.027, 21.250), rotation: (0.0000, 0.8750, 0.0000, -0.4841), scale: (1.247, 1.247, 1.247)),
+                "Plant": (kind: Bush, seed: 3, blossoms: 0),
+            },
+        ),
+        (
+            name: Some("Bush"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-12.645, 1.092, 1.232), rotation: (0.0000, 0.8210, 0.0000, -0.5709), scale: (1.076, 1.076, 1.076)),
+                "Plant": (kind: Bush, seed: 1, blossoms: 0),
+            },
+        ),
+        (
+            name: Some("Bush"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-19.776, 0.911, 1.083), rotation: (0.0000, 0.9103, 0.0000, -0.4139), scale: (1.150, 1.150, 1.150)),
+                "Plant": (kind: Bush, seed: 2, blossoms: 0.5),
+            },
+        ),
+        (
+            name: Some("Bush"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-8.197, 0.679, 1.536), rotation: (0.0000, 1.0000, 0.0000, -0.0019), scale: (0.911, 0.911, 0.911)),
+                "Plant": (kind: Bush, seed: 3, blossoms: 0),
+            },
+        ),
+        (
+            name: Some("Bush"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-0.100, 0.859, -5.541), rotation: (0.0000, 0.7301, 0.0000, 0.6833), scale: (0.896, 0.896, 0.896)),
+                "Plant": (kind: Bush, seed: 1, blossoms: 0),
+            },
+        ),
+        (
+            name: Some("Bush"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-4.773, 0.569, 21.110), rotation: (0.0000, 0.9970, 0.0000, -0.0768), scale: (1.273, 1.273, 1.273)),
+                "Plant": (kind: Bush, seed: 2, blossoms: 0.5),
+            },
+        ),
+        (
+            name: Some("Bush"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-3.288, 1.022, 15.321), rotation: (0.0000, -0.0021, 0.0000, -1.0000), scale: (0.866, 0.866, 0.866)),
+                "Plant": (kind: Bush, seed: 3, blossoms: 0),
+            },
+        ),
+        (
+            name: Some("Bush"),
+            parent: Some(25),
+            components: {
+                "Transform": (translation: (-13.335, 0.765, 16.232), rotation: (0.0000, 0.8556, 0.0000, -0.5177), scale: (0.868, 0.868, 0.868)),
+                "Plant": (kind: Bush, seed: 1, blossoms: 0),
+            },
+        ),
+        (
+            name: Some("Things"),
+            components: {
+                "Transform": (translation: (0.000, 0.000, 0.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (1.000, 1.000, 1.000)),
+            },
+        ),
+        (
+            name: Some("Barrel"),
+            parent: Some(63),
+            components: {
+                "Transform": (translation: (-9.000, 0.916, 7.600), rotation: (0.0000, 0.1987, 0.0000, 0.9801), scale: (1.000, 1.000, 1.000)),
+                "Prop": (kind: Barrel, metal: true),
+            },
+        ),
+        (
+            name: Some("Barrel"),
+            parent: Some(63),
+            components: {
+                "Transform": (translation: (-8.700, 0.880, 6.300), rotation: (0.0000, 0.8912, 0.0000, 0.4536), scale: (1.000, 1.000, 1.000)),
+                "Prop": (kind: Barrel, metal: true),
+            },
+        ),
+        (
+            name: Some("Barrel"),
+            parent: Some(63),
+            components: {
+                "Transform": (translation: (-12.300, 0.885, 5.400), rotation: (0.0000, 0.8085, 0.0000, -0.5885), scale: (1.000, 1.000, 1.000)),
+                "Prop": (kind: Barrel, metal: true),
+            },
+        ),
+        (
+            name: Some("Crate"),
+            parent: Some(63),
+            components: {
+                "Transform": (translation: (-11.200, 0.838, 6.200), rotation: (0.0000, 0.0998, 0.0000, 0.9950), scale: (1.000, 1.000, 1.000)),
+                "Prop": (kind: Crate, metal: true),
+            },
+        ),
+        (
+            name: Some("Crate"),
+            parent: Some(63),
+            components: {
+                "Transform": (translation: (-10.100, 0.851, 6.500), rotation: (0.0000, -0.1494, 0.0000, 0.9888), scale: (1.000, 1.000, 1.000)),
+                "Prop": (kind: Crate, metal: true),
+            },
+        ),
+        (
+            name: Some("Crate"),
+            parent: Some(63),
+            components: {
+                "Transform": (translation: (-10.700, 1.842, 6.300), rotation: (0.0000, 0.2955, 0.0000, 0.9553), scale: (1.000, 1.000, 1.000)),
+                "Prop": (kind: Crate, metal: true),
+            },
+        ),
+        (
+            name: Some("Crate"),
+            parent: Some(63),
+            components: {
+                "Transform": (translation: (-9.900, 0.846, 5.300), rotation: (0.0000, 0.4794, 0.0000, 0.8776), scale: (1.000, 1.000, 1.000)),
+                "Prop": (kind: Crate, metal: true),
+            },
+        ),
+        (
+            name: Some("Ice"),
+            parent: Some(63),
+            components: {
+                "Transform": (translation: (8.600, 1.437, -1.600), rotation: (0.0352, 0.2465, 0.0168, 0.9684), scale: (1.000, 1.000, 1.000)),
+                "Prop": (kind: IceBlock, seed: 1, size: (1.7, 2.1, 1.6)),
+            },
+        ),
+        (
+            name: Some("Ice"),
+            parent: Some(63),
+            components: {
+                "Transform": (translation: (6.900, 1.252, -2.700), rotation: (0.0386, 0.5216, 0.0056, 0.8523), scale: (1.000, 1.000, 1.000)),
+                "Prop": (kind: IceBlock, seed: 2, size: (1.25, 1.35, 1.25)),
+            },
+        ),
+        (
+            name: Some("Ice"),
+            parent: Some(63),
+            components: {
+                "Transform": (translation: (9.900, 1.393, -2.600), rotation: (0.0312, 0.0492, 0.0235, 0.9980), scale: (1.000, 1.000, 1.000)),
+                "Prop": (kind: IceBlock, seed: 3, size: (1, 0.95, 1)),
+            },
+        ),
+        (
+            name: Some("Rock"),
+            parent: Some(63),
+            components: {
+                "Transform": (translation: (-1.500, -2.250, 5.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (1.000, 1.000, 1.000)),
+                "Prop": (kind: Rock, seed: 1, size: (1.8, 1.26, 1.58)),
+            },
+        ),
+        (
+            name: Some("Rock"),
+            parent: Some(63),
+            components: {
+                "Transform": (translation: (0.300, -2.130, 4.200), rotation: (0.0000, 0.7513, 0.0000, 0.6600), scale: (1.000, 1.000, 1.000)),
+                "Prop": (kind: Rock, seed: 2, size: (1.2, 0.84, 1.06)),
+            },
+        ),
+        (
+            name: Some("Rock"),
+            parent: Some(63),
+            components: {
+                "Transform": (translation: (1.200, -2.297, 6.800), rotation: (0.0000, 0.9917, 0.0000, -0.1288), scale: (1.000, 1.000, 1.000)),
+                "Prop": (kind: Rock, seed: 3, size: (2.2, 1.54, 1.94)),
+            },
+        ),
+        (
+            name: Some("Rock"),
+            parent: Some(63),
+            components: {
+                "Transform": (translation: (-0.600, -2.081, 8.200), rotation: (0.0000, 0.5577, 0.0000, -0.8301), scale: (1.000, 1.000, 1.000)),
+                "Prop": (kind: Rock, seed: 4, size: (1, 0.70, 0.88)),
+            },
+        ),
+        (
+            name: Some("Rock"),
+            parent: Some(63),
+            components: {
+                "Transform": (translation: (-7.400, 0.943, 9.000), rotation: (0.0000, -0.2555, 0.0000, -0.9668), scale: (1.000, 1.000, 1.000)),
+                "Prop": (kind: Rock, seed: 5, size: (1.3, 0.91, 1.14)),
+            },
+        ),
+        (
+            name: Some("Rock"),
+            parent: Some(63),
+            components: {
+                "Transform": (translation: (7.500, 1.257, 3.000), rotation: (0.0000, -0.8950, 0.0000, -0.4461), scale: (1.000, 1.000, 1.000)),
+                "Prop": (kind: Rock, seed: 1, size: (2.5, 1.75, 2.20), top: Snow),
+            },
+        ),
+        (
+            name: Some("Rock"),
+            parent: Some(63),
+            components: {
+                "Transform": (translation: (10.500, 1.656, 0.500), rotation: (0.0000, -0.9258, 0.0000, 0.3780), scale: (1.000, 1.000, 1.000)),
+                "Prop": (kind: Rock, seed: 2, size: (2.1, 1.47, 1.85), top: Snow),
+            },
+        ),
+        (
+            name: Some("Rock"),
+            parent: Some(63),
+            components: {
+                "Transform": (translation: (17.000, 4.567, 6.000), rotation: (0.0000, -0.3271, 0.0000, 0.9450), scale: (1.000, 1.000, 1.000)),
+                "Prop": (kind: Rock, seed: 3, size: (2.8, 1.96, 2.46), top: Snow),
+            },
+        ),
+        (
+            name: Some("Rock"),
+            parent: Some(63),
+            components: {
+                "Transform": (translation: (-2.000, 2.546, -12.000), rotation: (0.0000, 0.4941, 0.0000, 0.8694), scale: (1.000, 1.000, 1.000)),
+                "Prop": (kind: Rock, seed: 4, size: (2.4, 1.68, 2.11), top: Snow),
+            },
+        ),
+        (
+            name: Some("Interface"),
+            prefab: Some("prefabs/interface.prefab.ron"),
+            components: {
+                "Transform": (translation: (0.000, 0.000, 0.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (1.000, 1.000, 1.000)),
+            },
+        ),
+        (
+            name: Some("Music"),
+            components: {
+                "Transform": (translation: (0.000, 0.000, 0.000), rotation: (0.0000, 0.0000, 0.0000, 1.0000), scale: (1.000, 1.000, 1.000)),
+                "AudioSource": (sound: "sounds/music.ogg", group: Music, volume: 0.5, looping: true, falloff: None),
+            },
+        ),
+    ],
+)

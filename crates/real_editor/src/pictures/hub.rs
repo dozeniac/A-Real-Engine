@@ -2,7 +2,7 @@
 
 use super::{flying, Robot, SIZE};
 use crate::hub::Page;
-use crate::templates::{Angle, Camera, Game, Kind, Platform, Recipe};
+use crate::templates::{Angle, Camera, Finished, Game, Kind, Platform, Recipe};
 use egui::Pos2;
 use real_engine::prelude::{Input, WindowState};
 use std::path::Path;
@@ -85,7 +85,9 @@ pub(super) fn previews_tour(robot: &mut Robot, folder: &Path, only: &str) -> Res
          // One picture per preset, by the preset's short name.\n\
          pub const ALL: &[(&str, &[u8])] = &[\n",
     );
-    for recipe in Recipe::all(Platform::Desktop) {
+    let finished = Finished::ALL.map(|game| Recipe::of_finished(game.label(), game));
+    let recipes = Recipe::all(Platform::Desktop).into_iter().chain(finished);
+    for recipe in recipes {
         let name = recipe.slug();
         // Those with both cameras look like one that has only the first of them.
         if !name.starts_with(only)
@@ -107,7 +109,18 @@ pub(super) fn previews_tour(robot: &mut Robot, folder: &Path, only: &str) -> Res
             let steps = if recipe.kind == Kind::TwoD { 430 } else { 600 };
             flying::Pilot::default().fly_on(robot, steps);
         }
-        robot.save_game(&folder.join(format!("{name}.jpg")), PREVIEW, false)?;
+        // Without its interface, there is not much to see of these.
+        let texts = matches!(
+            recipe.finished,
+            Some(Finished::InterfaceParts | Finished::GlyphMine)
+        );
+        if texts {
+            let world = &mut robot.workspace().shown().app.world;
+            let mut window = world.resource_mut::<WindowState>();
+            (window.width, window.height) = PREVIEW;
+            robot.workspace().shown().app.tick(1.0 / 60.0);
+        }
+        robot.save_game(&folder.join(format!("{name}.jpg")), PREVIEW, texts)?;
         robot.workspace().stop();
         robot.wait(1);
         list += &format!(
@@ -266,6 +279,26 @@ pub(super) fn hub_tour(robot: &mut Robot, folder: &Path) -> Result<(), String> {
         }
     }
 
+    // Finished games, each with what one gets.
+    robot.point(Pos2::ZERO);
+    let start = robot.hub_spot("start Finished game")?;
+    robot.click(start);
+    for finished in Finished::ALL {
+        let card = robot.hub_spot(&format!("finished {}", finished.label()))?;
+        robot.click(card);
+        if robot.editor.hub.recipe.finished != Some(finished) {
+            return Err(format!("{} was not chosen", finished.label()));
+        }
+        robot.point(Pos2::ZERO);
+        let name = format!("04-new-{}", robot.editor.hub.recipe.slug());
+        robot.hub_picture(folder, &name)?;
+    }
+    let start = robot.hub_spot("start Preset")?;
+    robot.click(start);
+    if robot.editor.hub.recipe.finished.is_some() {
+        return Err("there is no way back to the presets".into());
+    }
+
     // What does not fit says why, when the mouse is on it and after a click.
     let mut kart = Recipe::new("Speedy", Kind::ThreeD, Game::Kart);
     kart.platforms = vec![Platform::Desktop, Platform::Web, Platform::Mobile];
@@ -399,6 +432,17 @@ pub(super) fn hub_tour(robot: &mut Robot, folder: &Path) -> Result<(), String> {
             robot.editor.hub.page = page;
             robot.hub_picture(folder, &format!("20-{}x{}-{name}", size.0, size.1))?;
         }
+        // The finished games, and what is below them.
+        let preset = robot.editor.hub.recipe.clone();
+        let finished = Recipe::of_finished(&preset.name, Finished::SkyGarden);
+        robot.editor.hub.choose(finished);
+        let name = format!("20-{}x{}-finished", size.0, size.1);
+        robot.hub_picture(folder, &name)?;
+        let below = Pos2::new(size.0 as f32 * 0.4, size.1 as f32 * 0.6);
+        robot.scroll(below, 2000.0);
+        robot.hub_picture(folder, &format!("{name}-scrolled"))?;
+        robot.scroll(below, -2000.0);
+        robot.editor.hub.choose(preset);
         // What the wheel brings up from below.
         let middle = Pos2::new(size.0 as f32 * 0.5, size.1 as f32 * 0.6);
         robot.scroll(middle, 200.0);
@@ -423,8 +467,9 @@ const PLATFORMS_ALL: [Platform; 3] = [Platform::Desktop, Platform::Web, Platform
 /// Frames a new game runs before its picture is taken.
 pub(super) const PLAY_FRAMES: u32 = 75;
 
-/// A picture of every project the hub can make, while it is played.
-pub(super) fn presets_tour(robot: &mut Robot, folder: &Path) -> Result<(), String> {
+/// A picture of every project the hub can make whose name starts with `only`, in the
+/// editor and while it is played.
+pub(super) fn presets_tour(robot: &mut Robot, folder: &Path, only: &str) -> Result<(), String> {
     let number = std::process::id();
     let mut recipes = Recipe::all(Platform::Desktop);
     // And what phones add to some of them.
@@ -437,8 +482,10 @@ pub(super) fn presets_tour(robot: &mut Robot, folder: &Path) -> Result<(), Strin
         recipe.platforms = vec![Platform::Mobile];
         recipe
     }));
+    recipes.extend(Finished::ALL.map(|game| Recipe::of_finished(game.label(), game)));
+    recipes.retain(|recipe| recipe.slug().starts_with(only));
     for recipe in recipes {
-        let phone = if recipe.has(Platform::Mobile) {
+        let phone = if recipe.platforms == [Platform::Mobile] {
             "-phone"
         } else {
             ""

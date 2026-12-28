@@ -5,7 +5,7 @@ use super::Robot;
 use crate::export::Target;
 use crate::panels::find_by_name;
 use crate::scripts::ScriptLanguage;
-use crate::templates::{Game, Kind, Platform, Recipe};
+use crate::templates::{Finished, Game, Kind, Platform, Recipe};
 use crate::workspace::{Action, Dialog, Tab};
 use egui::Pos2;
 use real_engine::prelude::Vec3;
@@ -95,6 +95,10 @@ pub(super) fn website_tour(robot: &mut Robot, folder: &Path) -> Result<(), Strin
     robot.point(Pos2::ZERO);
     robot.wait(SETTLE);
     robot.save_picture(&folder.join("hub.png"))?;
+    let landscape = Recipe::of_finished("My landscape", Finished::Landscape);
+    robot.editor.hub.choose(landscape);
+    robot.wait(SETTLE);
+    robot.save_picture(&folder.join("finished-games.png"))?;
 
     // A copy, so that nothing here can change the game.
     let project = folder.join(format!("project-{}", std::process::id()));

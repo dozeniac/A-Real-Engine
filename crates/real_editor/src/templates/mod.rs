@@ -1,11 +1,12 @@
 //! Projects to start from: a small scene, a player and a camera for every game
-//! type that the hub offers. The scripts are in `templates/scripts`.
+//! type that the hub offers, or a finished game. The scripts are in `templates/scripts`.
 
 mod airplane;
 mod art;
 mod build;
 mod figure;
 mod files;
+mod finished;
 mod flat;
 mod games;
 mod garage;
@@ -25,6 +26,7 @@ use std::path::Path;
 use real_runtime::{Project, ProjectSettings};
 
 pub(crate) use art::make as make_art;
+pub use finished::Finished;
 pub(crate) use games::{flying, kart, platformer};
 pub use options::{
     platform_about, platform_label, Angle, Camera, Game, Kind, Language, Platform, Recipe,
@@ -36,11 +38,17 @@ pub fn files(recipe: &Recipe) -> Result<Vec<(String, String)>, String> {
     if let Some(problem) = recipe.problem() {
         return Err(problem);
     }
+    if let Some(finished) = recipe.finished {
+        return Ok(finished.texts());
+    }
     Ok(make(build::Build::new(recipe)).into_iter().collect())
 }
 
 /// What the files of a project use that is no text: tiles and ground.
-fn binary_files(files: &[(String, String)]) -> Vec<(&'static str, &'static [u8])> {
+fn binary_files(recipe: &Recipe, files: &[(String, String)]) -> Vec<(&'static str, &'static [u8])> {
+    if let Some(finished) = recipe.finished {
+        return finished.others().to_vec();
+    }
     files::tiles(files)
         .chain(land::Land::used(files))
         .chain(art::Picture::used(files))
@@ -65,6 +73,9 @@ fn make(mut build: build::Build) -> std::collections::BTreeMap<String, String> {
 }
 
 fn settings(recipe: &Recipe, files: &[(String, String)]) -> ProjectSettings {
+    if let Some(finished) = recipe.finished {
+        return finished.settings(recipe);
+    }
     let input = files.iter().find(|(name, _)| name == input::FILE);
     ProjectSettings {
         input: input.map_or(String::new(), |(name, _)| name.clone()),
@@ -87,7 +98,7 @@ pub fn create(folder: &Path, recipe: &Recipe) -> Result<(), String> {
     for (name, text) in &files {
         project.write(name, text)?;
     }
-    for (name, bytes) in binary_files(&files) {
+    for (name, bytes) in binary_files(recipe, &files) {
         project.write(name, bytes)?;
     }
     // So that an assistant can work in it right away. The game is fine

@@ -61,6 +61,9 @@ fit together cannot be chosen, and says why when the mouse is on it.
 
 ![The page for a new project, with game types, cameras and a picture of the chosen preset](https://arealengine.com/img/hub.webp "The page for a new project. The picture changes with what you choose.")
 
+A project starts from a **preset**, which is a small game put together from the choices below, or
+from a [finished game](#finished-games).
+
 | Choice | Meaning |
 | --- | --- |
 | Kind | 2D with flat pictures, or 3D with models, light and shadows |
@@ -93,6 +96,31 @@ Lua, which is the shortest to read.
 
 This is only the start. Scripts in other languages can be added to any project and work
 together.
+
+### Finished games
+
+Choose **Finished game** under **Start from** to get a complete copy of one of our demos, with
+all its scenes, models, materials, sounds and scripts. It is the fastest way to see how
+something is done, and everything in it can be changed or used in your own game.
+
+![The page for a new project with the finished games, and Landscape chosen](https://arealengine.com/img/docs/finished-games.webp "Each of them opens as a project of your own.")
+
+| Game | What it shows |
+| --- | --- |
+| Landscape | Water, grass that bends, trails in snow, a road, a floor with reflections |
+| Gem digger | Ground made of volume, which the player digs into |
+| Meltdown | Rock that melts, a weapon in first person |
+| Coin rush | Levels, a menu with settings, enemies, music |
+| Glyph Mine | A 2D game made of ASCII letters, with light and traps |
+| Crate crash | [Input actions](input.md), two players at one computer, keys that players can change |
+| Coin party | [Playing together](multiplayer.md) over the network |
+| Sky garden | A game written with [three.js](threejs.md) |
+| Custom shaders | Materials with [shader files](shaders.md) of their own: glass, liquid, bullet holes, a banner in the wind |
+| Interface parts | Every ready-made button, setting and menu, in all themes |
+
+They bring their own cameras and script language, so there is nothing else to choose but
+the platforms. Sky garden is written in JavaScript, and the others in Lua. The scene of Sky garden
+is almost empty in the editor, because its script makes the islands when the game starts.
 
 ## How often a game draws
 

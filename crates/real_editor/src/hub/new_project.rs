@@ -8,7 +8,9 @@ use super::widgets::{self, Mark, Weight};
 use super::{previews, Hub, Outcome};
 use crate::icons;
 use crate::scripts::ScriptLanguage;
-use crate::templates::{self, Angle, Camera, Game, Kind, Language, Platform, Recipe, PLATFORMS};
+use crate::templates::{
+    self, Angle, Camera, Finished, Game, Kind, Language, Platform, Recipe, PLATFORMS,
+};
 use crate::theme::*;
 
 /// Width of the box on the right, and the page width from which it is beside
@@ -170,6 +172,103 @@ fn choices(hub: &mut Hub, ui: &mut Ui) {
     let width = card_width(ui);
     let before = hub.recipe.clone();
 
+    starts(hub, ui, width);
+    ui.add_space(SECTION_GAP);
+    if hub.recipe.finished.is_some() {
+        finished_games(hub, ui, width);
+        ui.add_space(SECTION_GAP);
+        platforms(hub, ui, width);
+    } else {
+        preset(hub, ui, width);
+    }
+
+    if hub.recipe != before {
+        hub.recipe.settle();
+        hub.problem = None;
+        hub.refused = None;
+    }
+}
+
+/// Whether the project starts from a preset or from a finished game.
+fn starts(hub: &mut Hub, ui: &mut Ui, width: f32) {
+    widgets::section(ui, "Start from");
+    let is_finished = hub.recipe.finished.is_some();
+    cards(ui, |ui| {
+        for (label, about, icon, tint, chosen) in [
+            (
+                "Preset",
+                "Choose a game type, a camera and a script language",
+                icons::SHAPES,
+                APRICOT,
+                !is_finished,
+            ),
+            (
+                "Finished game",
+                "A complete game of ours to look into and change",
+                icons::GAME_CONTROLLER,
+                GREEN,
+                is_finished,
+            ),
+        ] {
+            let card = widgets::card(
+                ui,
+                width,
+                None,
+                (icon, tint),
+                label,
+                about,
+                chosen,
+                true,
+                Mark::None,
+            );
+            hub.spots.push((format!("start {label}"), card.rect));
+            if card.clicked() && !chosen {
+                let other = match is_finished {
+                    true => Recipe::new(&hub.recipe.name, Kind::ThreeD, Game::Platformer),
+                    false => Recipe::of_finished(&hub.recipe.name, Finished::ALL[0]),
+                };
+                hub.recipe = other;
+            }
+        }
+    });
+}
+
+fn finished_games(hub: &mut Hub, ui: &mut Ui, width: f32) {
+    widgets::section(ui, "Finished game");
+    cards(ui, |ui| {
+        for finished in Finished::ALL {
+            let chosen = hub.recipe.finished == Some(finished);
+            let recipe = Recipe::of_finished(&hub.recipe.name, finished);
+            let picture = hub.previews.of(ui.ctx(), &recipe);
+            let label = finished.label();
+            let card = widgets::card(
+                ui,
+                width,
+                picture,
+                icons::of_finished(finished),
+                label,
+                finished.about(),
+                chosen,
+                true,
+                Mark::None,
+            );
+            hub.spots.push((format!("finished {label}"), card.rect));
+            if card.clicked() && !chosen {
+                let platforms = std::mem::take(&mut hub.recipe.platforms);
+                hub.recipe = Recipe {
+                    platforms,
+                    ..recipe
+                };
+            }
+        }
+    });
+    ui.add_space(8.0);
+    let words = "You get a copy with all its scenes, models and scripts. It comes with its own camera and script language.";
+    widgets::note(ui, icons::INFO, words, WEAK);
+}
+
+/// What a preset can be made of.
+fn preset(hub: &mut Hub, ui: &mut Ui, width: f32) {
     widgets::section(ui, "Kind");
     cards(ui, |ui| {
         for kind in Kind::ALL {
@@ -195,42 +294,8 @@ fn choices(hub: &mut Hub, ui: &mut Ui) {
         }
     });
     ui.add_space(SECTION_GAP);
-
-    widgets::section(ui, "Platforms");
-    cards(ui, |ui| {
-        for platform in PLATFORMS {
-            let chosen = hub.recipe.has(platform);
-            let label = templates::platform_label(platform);
-            let about = templates::platform_about(platform);
-            let icon = icons::of_platform(platform);
-            let card = widgets::card(
-                ui,
-                width,
-                None,
-                (icon, BLUE),
-                label,
-                about,
-                chosen,
-                true,
-                Mark::Check,
-            );
-            hub.spots.push((format!("platform {label}"), card.rect));
-            if card.clicked() {
-                toggle_platform(hub, platform);
-            }
-        }
-    });
-    ui.add_space(8.0);
-    match hub.refused {
-        Some(("platforms", reason)) => widgets::note(ui, icons::WARNING, reason, WARN),
-        _ => {
-            let words =
-                "This sets up the controls. Games can be exported for Windows, Linux and browsers.";
-            widgets::note(ui, icons::INFO, words, WEAK);
-        }
-    }
+    platforms(hub, ui, width);
     ui.add_space(SECTION_GAP);
-
     widgets::section(ui, "Game type");
     cards(ui, |ui| {
         for game in Game::ALL {
@@ -353,11 +418,47 @@ fn choices(hub: &mut Hub, ui: &mut Ui) {
             ui.hyperlink_to(egui::RichText::new("Games in Rust").size(SMALL), RUST_GUIDE);
         });
     }
+}
 
-    if hub.recipe != before {
-        hub.recipe.settle();
-        hub.problem = None;
-        hub.refused = None;
+fn platforms(hub: &mut Hub, ui: &mut Ui, width: f32) {
+    widgets::section(ui, "Platforms");
+    cards(ui, |ui| {
+        for platform in PLATFORMS {
+            let chosen = hub.recipe.has(platform);
+            let label = templates::platform_label(platform);
+            let about = match (hub.recipe.finished, platform) {
+                // The buttons are there already.
+                (Some(_), Platform::Mobile) => "Runs in the browser of phones and tablets",
+                _ => templates::platform_about(platform),
+            };
+            let icon = icons::of_platform(platform);
+            let card = widgets::card(
+                ui,
+                width,
+                None,
+                (icon, BLUE),
+                label,
+                about,
+                chosen,
+                true,
+                Mark::Check,
+            );
+            hub.spots.push((format!("platform {label}"), card.rect));
+            if card.clicked() {
+                toggle_platform(hub, platform);
+            }
+        }
+    });
+    ui.add_space(8.0);
+    match hub.refused {
+        Some(("platforms", reason)) => widgets::note(ui, icons::WARNING, reason, WARN),
+        _ => {
+            let words = match hub.recipe.finished {
+                Some(_) => "What the game is meant for. It can be exported for Windows, Linux and browsers.",
+                None => "This sets up the controls. Games can be exported for Windows, Linux and browsers.",
+            };
+            widgets::note(ui, icons::INFO, words, WEAK);
+        }
     }
 }
 
@@ -437,6 +538,9 @@ fn lower_first(text: &str) -> String {
 /// The lines of "You get".
 fn promises(summary: &Summary) -> Vec<(&'static str, String)> {
     let recipe = &summary.recipe;
+    if let Some(finished) = recipe.finished {
+        return promises_of_finished(finished, summary);
+    }
     let game = recipe.game;
     let mut lines = vec![(
         icons::of_game(game),
@@ -500,6 +604,32 @@ fn promises(summary: &Summary) -> Vec<(&'static str, String)> {
     };
     lines.push((icons::of_language(recipe.language), scripts));
     lines
+}
+
+/// The same for the copy of a finished game.
+fn promises_of_finished(finished: Finished, summary: &Summary) -> Vec<(&'static str, String)> {
+    let (icon, _) = icons::of_finished(finished);
+    let (kind, _) = icons::of_kind(finished.kind());
+    let language = finished.language();
+    let about = lower_first(finished.about());
+    vec![
+        (icon, format!("{}: {about}.", finished.label())),
+        (
+            kind,
+            format!(
+                "The whole {} project: scenes, models, materials, sounds and the menus it has.",
+                finished.kind().label()
+            ),
+        ),
+        (
+            icons::of_language(language),
+            format!(
+                "Its scripts in {} to read and change: {}.",
+                language.label(),
+                summary.scripts.join(", ")
+            ),
+        ),
+    ]
 }
 
 fn field_label(ui: &mut Ui, label: &str) {

@@ -436,7 +436,7 @@ pub fn save(folder: &Path, setup: fn(&mut App)) -> Result<(), String> {
     robot.wait(2);
     robot.save_picture(&folder.join("6-2d.png"))?;
     replacer_tour(&mut robot, folder, &folder.join("replacer"))?;
-    presets_tour(&mut robot, folder)
+    presets_tour(&mut robot, folder, "")
 }
 
 /// Saves the pictures of one part of the tour only, straight into `folder`.
@@ -461,6 +461,10 @@ pub fn save_part(folder: &Path, part: &str, setup: fn(&mut App)) -> Result<(), S
         // The pictures of 2D presets, and those that begin like this.
         some if some == "art" || some.starts_with("art ") => {
             crate::templates::make_art(folder, some["art".len()..].trim())
+        }
+        // In the editor and played, such as `presets finished`.
+        some if some.starts_with("presets ") => {
+            presets_tour(&mut robot, folder, &some["presets ".len()..])
         }
         "phones" => phones_tour(&mut robot, folder, ""),
         some if some.starts_with("phones ") => {

@@ -4,6 +4,17 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
 
+## 2026-12-28: Start from a finished game
+
+- Taskitty 327: the page for a new project has **Start from**: a preset or a finished game. A finished game is a copy of a folder in
+  `games`: Landscape, Gem digger, Meltdown, Coin rush, Glyph Mine, Crate crash, Coin party, Sky garden, Custom shaders, Interface parts.
+  `build.rs` puts them into the editor (about 20 MB). Assistants use `finished_game` of `project_create`.
+- Landscape is new as a project (`games/landscape`, written by the example `landscape_files`). The one on the website is still the
+  Rust example `shaders`.
+- Not offered, because they are written in Rust and not projects: Car maker, Ship maker, Knockdown, Platformer.
+- Checked: each was made and played in the editor, and a test copies and runs them all. The hub from 640 to 2560 wide. Landscape in both
+  styles, its menu, and as a phone both ways. Not checked: exporting these copies, a real phone.
+
 ## 2026-12-28: Pages for three.js make their own sound
 
 - Taskitty 324, for Bottlefield (3778), which calculates all its sounds. `AudioContext` and its nodes are in `three/sounds.js` (names of

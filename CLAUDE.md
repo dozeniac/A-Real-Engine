@@ -71,7 +71,9 @@ Website: https://arealengine.com. Code: https://github.com/sysoutch/A-Real-Engin
   every combination, so add new choices to `options.rs` first. The hub
   shows a picture of each preset (`"previews 2d-kart"` makes some of them). The pictures of 2D presets are taken from 3D models
   (`templates/art.rs`): `cargo run -p real_editor -- --shot crates/real_editor/templates/pictures art [start of a name]`, then build
-  again. `phones [start of a name]` shows presets on a phone. The preset Realistic room takes its files from `games/quiet_room` while building. After changing what a preset makes, run
+  again. `phones [start of a name]` shows presets on a phone. The preset Realistic room takes its files from `games/quiet_room` while building. Finished games in the hub are the folders of `games` that `build.rs` of
+  the editor lists, copied as they are: a new one also needs a line in `templates/finished.rs`, `icons.rs`, the tool `project_create`, `docs/projects.md` and the skill,
+  and a picture (`"previews finished"`). `"presets finished"` makes and plays them all. After changing what a preset makes, run
   `cargo run -p real_editor -- --shot crates/real_editor/previews previews`.
 - After changing `docs/`, run `node ../a-real-engine-website/tools/update.mjs`.
 - The website's styles are SCSS in `../a-real-engine-website/tools/scss`, one file per part of the
@@ -134,6 +136,8 @@ cargo fmt --check
 - Gem digger shows ground made of volume: `cargo run -p real_demos --example gem_digger
   -- --shot <folder>`. `python games/tools/gem_digger/build.py` writes its scene,
   prefabs and small models. Its ground is `terrain/cliffs.terrain`, shaped in the editor.
+- Landscape shows water, grass, snow, a road and reflections: `cargo run -p real_demos --example landscape -- --shot <folder>`, and `--tour <folder> 390x844 fingers`
+  for its menu. Its ground, snow and scene are written by the example `landscape_files`, never by hand.
 - Quiet room shows realistic light: `cargo run --release -p real_demos --example quiet_room -- --shot <folder>`.
   `python games/tools/quiet_room/build.py [images]` writes its models, materials and scene, and with `images` also its
   textures. After that, or after changing `render/bounce`, find out its light anew: `cargo run --release -p real_editor --

@@ -6,7 +6,9 @@ use crate::assistant::ron_text::{merge, unknown};
 use crate::assistant::Outcome;
 use crate::export::Target;
 use crate::objects::{self, TEMPLATES};
-use crate::templates::{platform_label, Angle, Camera, Game, Kind, Language, Recipe, PLATFORMS};
+use crate::templates::{
+    platform_label, Angle, Camera, Finished, Game, Kind, Language, Recipe, PLATFORMS,
+};
 use real_engine::prelude::*;
 use real_runtime::AssetKind;
 use real_scene::Value as Tree;
@@ -147,13 +149,59 @@ fn choice<T: Copy>(wanted: &str, all: &[T], name: fn(T) -> &'static str) -> Resu
 
 pub(super) fn project_create(context: &mut Context, arguments: &Value) -> Answer {
     let folder = Path::new(need(arguments, "folder")?).to_path_buf();
-    let kind = choice(need(arguments, "kind")?, &Kind::ALL, Kind::label)?;
-    let game = choice(need(arguments, "game")?, &Game::ALL, Game::label)?;
     let folder_name = folder
         .file_name()
         .map(|name| name.to_string_lossy().into_owned());
     let name = text(arguments, "name").map(String::from).or(folder_name);
-    let mut recipe = Recipe::new(&name.unwrap_or_else(|| "My game".into()), kind, game);
+    let name = name.unwrap_or_else(|| "My game".into());
+    let mut recipe = match text(arguments, "finished_game") {
+        Some(wanted) => finished_recipe(&name, wanted, arguments)?,
+        None => preset_recipe(&name, arguments)?,
+    };
+    if let Some(platforms) = arguments.get("platforms").and_then(Value::as_array) {
+        recipe.platforms.clear();
+        for platform in platforms {
+            let wanted = platform.as_str().unwrap_or_default();
+            recipe
+                .platforms
+                .push(choice(wanted, &PLATFORMS, platform_label)?);
+        }
+    }
+    if let Some(problem) = recipe.problem() {
+        return Err(format!("Not possible: {problem}."));
+    }
+    if let Some(workspace) = &mut context.editor.workspace {
+        leave(workspace, arguments)?;
+    }
+    context.editor.create(&folder, &recipe);
+    opened(context, &folder).map(|outcome| match outcome {
+        Outcome::Done(text) => Outcome::Done(format!(
+            "Made the project in {}. {text} Call game_start to play it.",
+            folder.display()
+        )),
+        other => other,
+    })
+}
+
+/// A copy of a finished game, which has nothing else to choose.
+fn finished_recipe(name: &str, wanted: &str, arguments: &Value) -> Result<Recipe, String> {
+    let finished = choice(wanted, &Finished::ALL, Finished::label)?;
+    let presets_only = ["game", "camera", "default_camera", "angle", "scripts"];
+    if let Some(other) = presets_only
+        .into_iter()
+        .find(|other| text(arguments, other).is_some())
+    {
+        return Err(format!(
+            "A finished game comes as it is. Leave out {other}, or leave out finished_game to start from a preset."
+        ));
+    }
+    Ok(Recipe::of_finished(name, finished))
+}
+
+fn preset_recipe(name: &str, arguments: &Value) -> Result<Recipe, String> {
+    let kind = choice(need(arguments, "kind")?, &Kind::ALL, Kind::label)?;
+    let game = choice(need(arguments, "game")?, &Game::ALL, Game::label)?;
+    let mut recipe = Recipe::new(name, kind, game);
     if let Some(camera) = text(arguments, "camera") {
         recipe.camera = Some(choice(camera, &Camera::ALL, Camera::label)?);
     }
@@ -173,15 +221,6 @@ pub(super) fn project_create(context: &mut Context, arguments: &Value) -> Answer
     }
     if let Some(language) = text(arguments, "scripts") {
         recipe.language = choice(language, &Language::ALL, Language::label)?;
-    }
-    if let Some(platforms) = arguments.get("platforms").and_then(Value::as_array) {
-        recipe.platforms.clear();
-        for platform in platforms {
-            let wanted = platform.as_str().unwrap_or_default();
-            recipe
-                .platforms
-                .push(choice(wanted, &PLATFORMS, platform_label)?);
-        }
     }
     if let Some(problem) = recipe.language_problem(recipe.language) {
         // Lua is what nobody asked for, and an empty project just has none.
@@ -210,17 +249,7 @@ pub(super) fn project_create(context: &mut Context, arguments: &Value) -> Answer
             list(angles)
         ));
     }
-    if let Some(workspace) = &mut context.editor.workspace {
-        leave(workspace, arguments)?;
-    }
-    context.editor.create(&folder, &recipe);
-    opened(context, &folder).map(|outcome| match outcome {
-        Outcome::Done(text) => Outcome::Done(format!(
-            "Made the project in {}. {text} Call game_start to play it.",
-            folder.display()
-        )),
-        other => other,
-    })
+    Ok(recipe)
 }
 
 fn kind_name(kind: AssetKind) -> &'static str {

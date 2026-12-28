@@ -25,6 +25,14 @@ Every tool call that changes the scene shows at once and is one step of undo.
    person camera, and V changes between them; `default_camera` says which one
    it starts with, and `camera` makes it only one. Ask the user if you do not know which one
    they like. C# makes a game for browsers about 3.5 MB larger.
+   Instead of a preset, `finished_game` copies a complete demo, whose scenes and scripts
+   are good examples to read: Landscape (water, grass, snow with trails, a road,
+   reflections), Gem digger (digging into ground), Meltdown (melting rock with a gun),
+   Coin rush (levels, menu, enemies, music), Glyph Mine (2D, ASCII letters), Crate crash (two
+   players at one computer, keys that can be changed), Coin party (over the network), Sky garden
+   (three.js; its script makes the world, so the scene is almost empty), Custom shaders, and
+   Interface parts. Take one if the user wants to begin with a whole game or something
+   close to it. It has no `game`, `camera`, `angle` or `scripts` to choose.
 3. `scene_objects` shows the scene as a tree. Objects have a number and a
    name. Tools take either; use the number when names repeat.
 4. `catalog` lists the kinds of objects, particle effects, meshes, materials

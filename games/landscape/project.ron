@@ -1,0 +1,5 @@
+(
+    name: "Landscape",
+    main_scene: "scenes/main.scene.ron",
+    platforms: [Desktop, Web, Mobile],
+)

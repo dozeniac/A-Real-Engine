@@ -7,6 +7,7 @@ use real_engine::remembered::{remember_between_games, Remembered};
 use real_vehicles::{Car, CarKind};
 
 use super::options::{Angle, Camera, Game, Kind, Language, Platform, Recipe};
+use super::Finished;
 use super::{files, settings};
 
 const STEP: f32 = 1.0 / 60.0;
@@ -56,7 +57,7 @@ fn game(recipe: &Recipe) -> App {
     remember_between_games();
     let texts = files(recipe).expect("the recipe is valid");
     let project = ron::to_string(&settings(recipe, &texts)).unwrap();
-    let mut files: Vec<(String, Vec<u8>)> = super::binary_files(&texts)
+    let mut files: Vec<(String, Vec<u8>)> = super::binary_files(recipe, &texts)
         .into_iter()
         .map(|(name, bytes)| (name.into(), bytes.into()))
         .collect();
@@ -267,6 +268,23 @@ fn every_project_runs_and_its_player_can_be_moved(language: Language, part: usiz
 
 fn every_project_for_phones_runs_too(language: Language, part: usize) {
     can_be_played(share(all(language), part).map(with_touch));
+}
+
+#[test]
+fn every_finished_game_can_be_copied_and_runs() {
+    watch_problems();
+    for finished in Finished::ALL {
+        let mut recipe = Recipe::of_finished("My copy", finished);
+        recipe.platforms = vec![Platform::Web];
+        assert_eq!(recipe.problem(), None);
+        let made = settings(&recipe, &files(&recipe).unwrap());
+        assert_eq!(made.name, "My copy");
+        assert_eq!(made.platforms, [Platform::Web]);
+        assert_eq!(made.two_d, recipe.two_d(), "{}", recipe.slug());
+        let mut app = game(&recipe);
+        run(&mut app, 60);
+        no_problems(&recipe, "after a second");
+    }
 }
 
 /// The scripts in JavaScript are those in TypeScript without the types, which a test in

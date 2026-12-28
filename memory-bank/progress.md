@@ -4,6 +4,23 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
 
+## 2026-12-28: The editor answers while a window of the system is open
+
+- "Export…" opened the window for the folder on the thread that also answers the system. After about five seconds Hyprland said that
+  the editor does not respond, although it only waited. All six buttons that open such a window go through `choosing.rs` now: the
+  editor goes on drawing, and says that something has to be chosen in the other window.
+- The export itself runs beside the editor too, which matters with C# scripts. So do `project_export` and `world_build` of an assistant.
+  Still on that thread: `sprite_make`, `sprite_set` and `scene_fake_3d`, which wait for the pictures.
+- The first start after an update, or with a new graphics driver, made all programs of the graphics card in one frame. One alone took 12
+  seconds here. `Renderer::hurry` lets threads make them: a picture waits 60 ms for them, and is left out as in browsers if that is not
+  enough (`is_waiting`). The picture of the project stays until the scene is ready. Only the editor does that. Games on the desktop
+  still make them in one go. Pictures for assistants and exports wait for everything, as before.
+- Checked: on Hyprland with a project of a user, before and after. With the window for the folder open for 20 seconds, and at a first
+  start with an empty store of graphics programs, the system no longer asks. Playing right after it, an export for Linux.
+  All tests but one, clippy, fmt. `objects_become_pictures` of `real_sprites`
+  fails now and then on this graphics card, also without these changes: 345 pixels differ, and 287 may.
+  Not checked: Windows and macOS.
+
 ## 2026-12-28: A whole scene as fake 3D
 
 - Taskitty 325: **File**, **Scene to fake 3D…** (tool `scene_fake_3d`) lists what is in the scene, those that look alike in one line, suggests

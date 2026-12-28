@@ -390,6 +390,10 @@ impl Shell {
             }
         }
         self.moves = self.editor.workspace.as_mut().is_some_and(|w| w.moves());
+        self.moves |= screen.is_waiting;
+        if let Some(opening) = &mut self.editor.opening {
+            opening.waits = screen.is_waiting;
+        }
 
         let title = self.editor.title();
         if title != self.title {

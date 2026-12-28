@@ -15,6 +15,7 @@ mod assistant;
 mod bars;
 mod built;
 mod camera;
+mod choosing;
 mod clean;
 mod company;
 mod console;

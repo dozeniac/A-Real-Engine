@@ -7,6 +7,8 @@ use super::{Block, Moment, Samples, BLOCK};
 
 /// How often a filter whose settings move is set anew, in samples.
 const PIECE: usize = 16;
+/// It is set anew at once when they jump by more than this share.
+const JUMP: f32 = 0.01;
 /// Quieter than this, nothing is left of a sound.
 const NOTHING: f64 = 1e-8;
 
@@ -165,8 +167,13 @@ impl Filter {
         // What rings on does so on both sides.
         let channels = input.channels.max(1 + usize::from(self.rings_right()));
         let samples = out.start(channels);
-        let piece = if moves { PIECE } else { BLOCK };
-        for from in (0..BLOCK).step_by(piece) {
+        let mut next = 0;
+        while next < BLOCK {
+            let from = next;
+            next = match moves {
+                true => until_jump(&lists, from),
+                false => BLOCK,
+            };
             let values = lists.each_ref().map(|list| list[from]);
             if values != self.known {
                 self.known = values;
@@ -178,10 +185,7 @@ impl Filter {
             for (channel, (past, out)) in self.past.iter_mut().zip(samples.iter_mut()).enumerate() {
                 let input = input.side(channel);
                 let mut last = *past;
-                for (out, &value) in out[from..from + piece]
-                    .iter_mut()
-                    .zip(&input[from..from + piece])
-                {
+                for (out, &value) in out[from..next].iter_mut().zip(&input[from..next]) {
                     let value = value as f64;
                     let result = came[0] * value + came[1] * last.came[0] + came[2] * last.came[1]
                         - went[0] * last.went[0]
@@ -214,6 +218,16 @@ impl Filter {
         self.kind = kind;
         self.known = [f32::NAN; 4];
     }
+}
+
+/// Where the piece from here on ends.
+fn until_jump(lists: &[[f32; BLOCK]; 4], from: usize) -> usize {
+    let end = (from + PIECE).min(BLOCK);
+    let jumps = |at: &usize| {
+        let mut pairs = lists.iter().map(|list| (list[at - 1], list[*at]));
+        pairs.any(|(before, now)| (now - before).abs() > JUMP * before.abs())
+    };
+    (from + 1..end).find(jumps).unwrap_or(end)
 }
 
 /// A filter whose shares the page gives itself.

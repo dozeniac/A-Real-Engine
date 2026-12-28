@@ -16,6 +16,8 @@ const ROW = 7, NONE = -1;
 const MOST = 3.4028234663852886e38;
 /** Changes that a value remembers before it puts the old ones away. */
 const MANY = 32;
+/** More things than any context ever has. */
+const MARKS = 2 ** 32;
 
 const tell = (name, ...values) => $engine.sounds(name, ...values);
 const mistake = (name, text) => Object.assign(new Error(text), { name });
@@ -33,12 +35,13 @@ export function sounds({ Target, PageEvent }) {
   const happen = (target, type, values) => target.dispatchEvent(new PageEvent(type, { bubbles: false, cancelable: false, ...values }));
   let numbers = 1; // of nodes and samples, after what is heard and who listens
 
-  // What the page cannot reach any more is forgotten by the engine too.
-  const gone = typeof FinalizationRegistry === "function" ? new FinalizationRegistry(({ context, node, samples }) => {
-    const open = contexts.get(context);
+  // What the page cannot reach any more is forgotten by the engine too. The mark that tells what it was is one number,
+  // below 0 for samples, so that thousands of nodes do not need an object more each.
+  const gone = typeof FinalizationRegistry === "function" ? new FinalizationRegistry((mark) => {
+    const which = Math.abs(mark), id = which % MARKS, context = (which - id) / MARKS, open = contexts.get(context);
     if (!open) return;
-    if (node) open.rows.push(DO.forget, node, 0, 0, 0, 0, 0);
-    else tell("forget", context, samples);
+    if (mark > 0) open.rows.push(DO.forget, id, 0, 0, 0, 0, 0);
+    else tell("forget", context, id);
   }) : null;
 
   /** Hands over what was asked for since the last time. */
@@ -83,7 +86,7 @@ export function sounds({ Target, PageEvent }) {
       if (!id) {
         id = keep(open, this._channels, this.sampleRate);
         this._kept.set(open.id, id);
-        gone?.register(this, { context: open.id, samples: id });
+        gone?.register(this, -(open.id * MARKS + id));
       }
       return id;
     }
@@ -101,7 +104,7 @@ export function sounds({ Target, PageEvent }) {
     if (known?.context !== open.id) {
       known = { context: open.id, id: keep(open, [list], 1) };
       curves.set(list, known);
-      gone?.register(list, { context: open.id, samples: known.id });
+      gone?.register(list, -(open.id * MARKS + known.id));
     }
     return known.id;
   }
@@ -227,7 +230,7 @@ export function sounds({ Target, PageEvent }) {
       this._id = id;
       if (id <= 1) return;
       this._add(kind);
-      gone?.register(this, { context: context.id, node: id });
+      gone?.register(this, context.id * MARKS + id);
     }
     _add(kind) { if (kind !== null) this._do(DO.add, kind, 0, NONE); }
     _do(what, a = 0, b = 0, c = 0, d = 0, e = 0) { this.context.rows.push(what, this._id, a, b, c, d, e); }

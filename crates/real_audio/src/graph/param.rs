@@ -200,7 +200,9 @@ impl Param {
             let from = time + at as f64 / rate;
             self.advance(from);
             let left = match self.events.front() {
-                Some(next) => ((next.time - from) * rate).ceil().max(1.0) as usize,
+                // A little less, or a sample before a sound begins would be as
+                // loud as if nothing was planned.
+                Some(next) => ((next.time - from - SAME) * rate).ceil().max(1.0) as usize,
                 None => BLOCK,
             };
             let until = (at + left).min(BLOCK);

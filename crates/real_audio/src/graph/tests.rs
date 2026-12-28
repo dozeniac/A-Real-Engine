@@ -130,3 +130,32 @@ fn a_device_plays_it_until_it_is_closed() {
     context.close();
     assert_eq!(advance(20), 0);
 }
+
+/// A sound that fades in does not begin with a click, wherever in a block it
+/// starts.
+#[test]
+fn nothing_is_heard_before_a_planned_change() {
+    for start in [0.01, 0.1234, 0.25, 0.5, 0.77, 0.9] {
+        let context = Context::new(48000.0);
+        let (one, gain, filter) = (2.0, 3.0, 4.0);
+        #[rustfmt::skip]
+        context.run(&[
+            1.0, one, 4.0, 0.0, -1.0, 0.0, 0.0, // a constant source
+            1.0, gain, 0.0, 0.0, -1.0, 0.0, 0.0,
+            1.0, filter, 5.0, 0.0, -1.0, 0.0, 0.0,
+            7.0, filter, 0.0, 1.0, 0.0, 0.0, 0.0, // high pass
+            5.0, filter, 0.0, 0.0, 3100.0, start, 0.0,
+            5.0, gain, 0.0, 0.0, 0.0, start, 0.0,
+            5.0, gain, 0.0, 1.0, 0.2, start + 0.003, 0.0,
+            2.0, one, filter, 0.0, 0.0, -1.0, 0.0,
+            2.0, filter, gain, 0.0, 0.0, -1.0, 0.0,
+            2.0, gain, 0.0, 0.0, 0.0, -1.0, 0.0,
+            11.0, one, start, 0.0, -1.0, 0.0, 0.0,
+        ]);
+        let sound = context.render(1, 48000);
+        let most = sound[0]
+            .iter()
+            .fold(0.0f32, |most, value| most.max(value.abs()));
+        assert!(most > 0.0 && most < 0.01, "{most} at {start}");
+    }
+}

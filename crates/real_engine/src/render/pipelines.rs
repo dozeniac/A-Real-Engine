@@ -1198,6 +1198,12 @@ impl Pipelines {
         }
     }
 
+    /// Whether threads are still at work. Until they are done, this cannot go away.
+    pub fn is_making(&mut self) -> bool {
+        self.take_finished();
+        !self.beside.running.is_empty()
+    }
+
     /// Gives the picture what threads make for it. Returns whether something is
     /// still missing when the time is up.
     fn wait_beside(&mut self, device: &wgpu::Device) -> bool {

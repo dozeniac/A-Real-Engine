@@ -4,6 +4,21 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
 
+## 2026-12-28: Desktops on Linux no longer say that a busy game or editor does not respond
+
+- An exported game was silent for seconds at every start, because its first scene is built in one go, and at the first start also
+  because of the programs of the graphics card. The editor was the same with a large project.
+- On Linux, the window has a thread of its own now (`window/front.rs`). It hears what the system says and passes it on. All else stays on
+  the main thread, because scripts belong to one thread. `Front` is what stands behind a window: the game's `Runner` and the editor's
+  `Shell`. On Windows, macOS and in browsers, both hear the system themselves as before.
+- An editor that closes while programs are still being made takes its window away first and ends when they are done.
+- What it does not change: a large scene takes as long as before, and the start screen stands still meanwhile.
+- Checked: on Hyprland, Landscape and Crate crash exported, first and later starts, closing while busy, keys, fullscreen, also on X11.
+  Landscape in the editor: first start, playing, the window for Export, an export, closing early. Longest silence 1.5 seconds, which is
+  how often the system asks. The programs for Windows and browsers compile.
+  `two_players_talk_both_ways_and_one_leaves` of `real_net` fails now and then here, in code that this does not touch.
+  Not checked: running on Windows, on macOS and in browsers.
+
 ## 2026-12-28: The editor answers while a window of the system is open, and projects find the engine
 
 - "Export…" opened the window for the folder on the thread that also answers the system. After about five seconds Hyprland said that
@@ -13,8 +28,7 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
   Still on that thread: `sprite_make`, `sprite_set` and `scene_fake_3d`, which wait for the pictures.
 - The first start after an update, or with a new graphics driver, made all programs of the graphics card in one frame. One alone took 12
   seconds here. `Renderer::hurry` lets threads make them: a picture waits 60 ms for them, and is left out as in browsers if that is not
-  enough (`is_waiting`). The picture of the project stays until the scene is ready. Only the editor does that. Games on the desktop
-  still make them in one go. Pictures for assistants and exports wait for everything, as before.
+  enough (`is_waiting`). The picture of the project stays until the scene is ready. Only the editor does that. Pictures for assistants and exports wait for everything, as before.
 - "Set up for this project" renews what is there: the path in `.mcp.json`, and the engine's part of `AGENTS.md`, which has a beginning
   and an end now. Old notes that nobody changed are recognized and replaced. What the user wrote stays.
 - A project from another computer gets the path of this one when it is opened. `real_editor --set-up <project folder>` does what the

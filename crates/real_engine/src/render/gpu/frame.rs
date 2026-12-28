@@ -100,6 +100,12 @@ impl Renderer {
         self.waiting
     }
 
+    /// Whether threads still make programs. Dropping the renderer waits for them,
+    /// so a window had better be gone before that.
+    pub fn is_making(&mut self) -> bool {
+        self.pipelines.is_making()
+    }
+
     /// Draws what `eye` sees into `target`, ignoring the world's cameras.
     pub fn render_eye(
         &mut self,

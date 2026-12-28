@@ -4,6 +4,7 @@
 
 import { colors, Context2D, FontFace, fonts, ImageData, Path2D, sheet } from "./canvas.js";
 import { connections } from "./wires.js";
+import { sounds } from "./sounds.js";
 export { colors, ImageData };
 
 const now = { time: 0, began: Date.now(), cores: 8, width: 1280, height: 720, scale: 1, touch: false, locked: false };
@@ -362,6 +363,7 @@ class Sound extends Element {
     if (this.loop) later(() => $engine.api.audio.music(null, { fade: 0.2 }));
   }
   load() {}
+  canPlayType(type) { return /ogg|mpeg|mp3|wav|flac/.test(type) ? "probably" : ""; }
 }
 
 /** Plays a sound of the project. One that repeats is played as music. */
@@ -541,6 +543,7 @@ class Query {
 }
 
 const wires = connections({ Target, PageEvent, Query });
+const sound = sounds({ Target, PageEvent });
 
 const names = {
   window,
@@ -616,6 +619,7 @@ const names = {
   }),
   alert: (text) => console.log(text),
   ...wires.names,
+  ...sound.names,
   addEventListener: (...values) => window.addEventListener(...values),
   removeEventListener: (...values) => window.removeEventListener(...values),
 };
@@ -833,6 +837,7 @@ export const page = {
     followLock();
     followLoads();
     wires.frame();
+    sound.frame();
 
     for (const [id, one] of [...timers]) {
       if (one.at > now.time || !timers.has(id)) continue;
@@ -846,6 +851,7 @@ export const page = {
     const work = jobs;
     jobs = [];
     for (const job of work) run(job.owner, null, job.run);
+    sound.flush();
     page.draw?.();
     if (kept.changed) {
       kept.changed = false;
@@ -871,6 +877,7 @@ export const page = {
     for (const name of Object.keys(window)) if (/^on[a-z]+$/.test(name)) delete window[name];
     lock.wanted = null;
     wires.drop(owner);
+    sound.drop(owner);
     page.leave?.(owner);
   },
 };

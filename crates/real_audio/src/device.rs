@@ -209,6 +209,15 @@ impl Device {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+impl Device {
+    /// Plays what a page calculates, until it closes it.
+    pub fn play_graph(&mut self, context: crate::graph::Context) -> Result<(), String> {
+        let track = &mut self.groups[Group::Effects as usize];
+        track.play(context).map_err(|error| error.to_string())
+    }
+}
+
 /// A sound that has started.
 pub(crate) enum Playing {
     Decoded(StaticSoundHandle),

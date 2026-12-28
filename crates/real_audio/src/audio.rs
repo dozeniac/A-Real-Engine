@@ -100,6 +100,15 @@ pub struct Audio {
     random: Random,
     next_id: u64,
     warned_no_listener: bool,
+    #[cfg(not(target_arch = "wasm32"))]
+    graphs: Vec<Graph>,
+}
+
+/// What a page calculates, and whether the device plays it already.
+#[cfg(not(target_arch = "wasm32"))]
+struct Graph {
+    context: crate::graph::Context,
+    is_playing: bool,
 }
 
 impl Default for Audio {
@@ -120,6 +129,8 @@ impl Audio {
             random: Random::default(),
             next_id: 0,
             warned_no_listener: false,
+            #[cfg(not(target_arch = "wasm32"))]
+            graphs: Vec::new(),
         }
     }
 
@@ -142,6 +153,39 @@ impl Audio {
         let sources = self.sources.values_mut();
         for voice in sources.chain(&mut self.voices).chain(&mut self.music) {
             voice.playing = None;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        for graph in &mut self.graphs {
+            graph.is_playing = false;
+        }
+    }
+
+    /// Plays sound that is calculated while it plays, until it is closed. It
+    /// belongs to the effects.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn play_graph(&mut self, context: crate::graph::Context) {
+        self.graphs.push(Graph {
+            context,
+            is_playing: false,
+        });
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn sync_graphs(&mut self, seconds: f32) {
+        self.graphs.retain(|graph| !graph.context.is_closed());
+        let is_paused = self.all_paused || self.paused[Group::Effects as usize];
+        for graph in &mut self.graphs {
+            match &mut self.output {
+                Output::Open(_) if graph.is_playing => {}
+                Output::Open(device) => {
+                    graph.is_playing = true;
+                    if let Err(error) = device.play_graph(graph.context.clone()) {
+                        log::error!("the sound of a page cannot be played: {error}");
+                    }
+                }
+                _ if is_paused => {}
+                _ => graph.context.pass(seconds),
+            }
         }
     }
 
@@ -519,6 +563,8 @@ pub(crate) fn sync_audio(
     if let Output::Open(device) = &mut audio.output {
         device.update(&settings, audio.paused, audio.all_paused);
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    audio.sync_graphs(time.real_delta);
 
     let ears: Vec<Ear> = listeners
         .iter()

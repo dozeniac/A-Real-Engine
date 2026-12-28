@@ -1208,3 +1208,107 @@ fn pages_fetch_from_servers() {
         ]
     );
 }
+
+/// Every kind of node once, calculated at once and looked at.
+#[test]
+fn pages_calculate_their_own_sound() {
+    let page = r#"
+        import * as THREE from "three";
+        const RATE = 48000, said = [];
+        const say = (text) => said.push(String(text));
+        const tell = () => { said.splice(0).forEach((text) => note(text)); requestAnimationFrame(tell); };
+        tell();
+        const loudest = (buffer) => buffer.getChannelData(0).reduce((most, value) => Math.max(most, Math.abs(value)), 0);
+        const listen = async (name, make, channels = 1) => {
+          const all = new OfflineAudioContext(channels, RATE / 10, RATE);
+          const tone = all.createOscillator();
+          tone.frequency.value = 1000;
+          const end = make(all, tone);
+          if (end) end.connect(all.destination);
+          tone.start();
+          const sound = await all.startRendering();
+          say(`${name} ${loudest(sound).toFixed(2)}`);
+          return sound;
+        };
+        const through = (kind, values = {}) => (all, tone) => {
+          const node = all[`create${kind}`]();
+          for (const [name, value] of Object.entries(values)) node[name] instanceof AudioParam ? (node[name].value = value) : (node[name] = value);
+          tone.connect(node);
+          return node;
+        };
+        (async () => {
+          await listen("tone", (_, tone) => tone);
+          await listen("gain", through("Gain", { gain: 0.25 }));
+          await listen("lowpass", through("BiquadFilter", { frequency: 100 }));
+          await listen("shaper", through("WaveShaper", { curve: Float32Array.of(-0.5, 0, 0.5), oversample: "4x" }));
+          await listen("delay", (all, tone) => tone.connect(all.createDelay(1)));
+          await listen("pan", through("StereoPanner", { pan: 1 }), 2);
+          await listen("place", through("Panner", { refDistance: 1, positionX: 0, positionZ: -4 }), 2);
+          await listen("compressor", through("DynamicsCompressor", { threshold: -50 }));
+          await listen("split", (all, tone) => { const [split, join] = [all.createChannelSplitter(2), all.createChannelMerger(2)]; tone.connect(split); split.connect(join, 0, 0); return join; }, 2);
+          await listen("modulated", (all, tone) => { const gain = all.createGain(); gain.gain.value = 0; tone.connect(gain.gain); const one = all.createConstantSource(); one.connect(gain); one.start(); return gain; });
+          await listen("iir", (all, tone) => tone.connect(all.createIIRFilter([0.5, 0], [1, 0])));
+
+          // One that plays along, with its end.
+          const live = new AudioContext();
+          say(live.state);
+          const source = live.createBufferSource(), ear = live.createAnalyser();
+          source.buffer = live.createBuffer(1, 4800, RATE);
+          source.buffer.getChannelData(0).fill(0.5);
+          source.connect(ear).connect(live.destination);
+          source.onended = () => {
+            const heard = new Float32Array(ear.fftSize);
+            ear.getFloatTimeDomainData(heard);
+            say(`ended after ${live.currentTime > 0.09 && live.currentTime < 0.5}, heard ${heard.includes(0.5)}`);
+          };
+          source.start(live.currentTime + 0.05);
+          const fade = live.createGain().gain;
+          fade.linearRampToValueAtTime(0, live.currentTime + 100);
+          say(`fades ${fade.value.toFixed(1)}`);
+          try { source.start(); } catch (problem) { say(problem.name); }
+          const input = new THREE.AudioListener().getInput();
+          say(input instanceof GainNode);
+          await live.decodeAudioData(new ArrayBuffer(8)).catch((problem) => say(problem.name));
+        })();
+    "#;
+    let mut app = app(&[("scripts/page.js", page)]);
+    app.world.insert_resource(Assets::<Image>::default());
+    app.world.insert_resource(real_audio::Audio::silent());
+    app.add_plugin(real_audio::plugin);
+    add(&mut app, "Page", "scripts/page.js");
+    let mut all = Vec::new();
+    // What is calculated beside the game takes a moment.
+    for _ in 0..400 {
+        app.tick(0.02);
+        all.extend(notes(&mut app));
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        if all.len() == 18 {
+            break;
+        }
+    }
+    let wanted = [
+        "tone 1.00",
+        "gain 0.25",
+        "lowpass 0.0",
+        "shaper 0.50",
+        "delay 1.00",
+        "pan 0.00",
+        "place 0.18",
+        "compressor",
+        "split 1.00",
+        "modulated 1.00",
+        "iir 0.50",
+        "running",
+        "fades 1.0",
+        "InvalidStateError",
+        "true",
+    ];
+    for (heard, wanted) in all.iter().zip(wanted) {
+        assert!(heard.starts_with(wanted), "{all:#?}");
+    }
+    assert!(all.contains(&"EncodingError".into()), "{all:#?}");
+    assert!(
+        all.contains(&"ended after true, heard true".into()),
+        "{all:#?}"
+    );
+}

@@ -125,6 +125,10 @@ debug = "line-tables-only"
 [profile.dev.package.real_textures]
 opt-level = 3
 
+# It calculates sound while it plays, and must never be late.
+[profile.dev.package.real_audio]
+opt-level = 3
+
 # With level 3, the compiler does not come to an end for browsers.
 [profile.release.package.real_demos]
 opt-level = 2

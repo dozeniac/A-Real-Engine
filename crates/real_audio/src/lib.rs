@@ -22,6 +22,8 @@
 
 mod audio;
 mod device;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod graph;
 mod settings;
 mod sound;
 mod spatial;

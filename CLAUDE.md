@@ -36,7 +36,7 @@ Website: https://arealengine.com. Code: https://github.com/sysoutch/A-Real-Engin
 - The visible name is "A Real Engine". Crates, folders and the C# namespace stay
   `real_*` and `RealEngine`.
 - Feature crates depend only on `real_engine` (`real_script` also on
-  `real_scene` and `real_net`). `real_props` and `real_vehicles` also use `real_clean`, which cleans up meshes.
+  `real_scene`, `real_net` and `real_audio`). `real_props` and `real_vehicles` also use `real_clean`, which cleans up meshes.
   `real_runtime` joins them, and `real_editor` builds on that.
 - The website is in the repository A-Real-Engine-Website, whose folder `a-real-engine-website` lies next to this one: `site/` goes online,
   `tools/` has its scripts. They read `docs/`, `CHANGELOG.md` and the games from here. From another checkout, name it in `REAL_ENGINE`.

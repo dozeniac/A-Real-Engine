@@ -174,6 +174,34 @@ do not reach into it. As in three.js, a `WebGLRenderer` counts from the bottom a
 level. Up to four count for one material, each cuts by itself, and shadows are cut too.
 A camera whose near plane was laid on a slanted plane, as for portals, works as well.
 
+## Sound
+
+`AudioContext` works as in browsers, so a page can load sounds or calculate them itself:
+
+```js
+const context = new AudioContext();
+
+// A short falling tone, as for a jump.
+function jump() {
+	const tone = context.createOscillator(), gain = context.createGain(), now = context.currentTime;
+	tone.frequency.setValueAtTime(500, now);
+	tone.frequency.exponentialRampToValueAtTime(120, now + 0.2);
+	gain.gain.setValueAtTime(0.4, now);
+	gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+	tone.connect(gain).connect(context.destination);
+	tone.start(now);
+	tone.stop(now + 0.2);
+}
+addEventListener("keydown", (event) => event.code === "Space" && jump());
+```
+
+All nodes are there: tones, recorded sound, filters, echo from a room (`ConvolverNode`), a compressor, sound from a
+place (`PannerNode`), an analyser and `OfflineAudioContext`. In a browser the game uses the browser's own.
+
+Browsers stay silent until the player clicks or presses a key. The engine wakes the sound then by itself. These are
+missing on computers and phones: `AudioWorklet`, microphones, and the sound of an `<audio>` element in an
+`AudioContext`. `PannerNode` always uses `equalpower`, so there is no `HRTF`.
+
 ## What is different
 
 The editor's console says so when a page uses something that has no effect here.

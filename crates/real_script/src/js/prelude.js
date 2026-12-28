@@ -573,7 +573,7 @@ function importFrom(user, wanted, list) {
 
 const PAGE = "engine:three/page.js";
 /** What the page itself is made of, and has to be there before it. */
-const BEFORE = [PAGE, "engine:three/canvas.js", "engine:three/wires.js"];
+const BEFORE = [PAGE, "engine:three/canvas.js", "engine:three/wires.js", "engine:three/sounds.js"];
 const threes = new Map(); // which files use three.js, directly or not
 /** What stands in for a browser's page. Made when a file needs it. */
 let page = null;
@@ -605,6 +605,7 @@ const engine = {
   command: (name, ...values) => ask(ops.three, [name, ...values]),
   canvas: (name, ...values) => ask(ops.canvas, [name, ...values]),
   wires: (name, ...values) => ask(ops.wires, [name, ...values]),
+  sounds: (name, ...values) => ask(ops.sounds, [name, ...values]),
   pour: (op, lists) => received(pour(op, lists)),
   pull(kind, name, part) {
     const answer = pull(kind, name, part);

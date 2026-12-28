@@ -4,6 +4,18 @@ Newest first. Task IDs refer to `tasks.md`. Feature crates keep their own
 `progress-<crate>.md`.
 
 
+## 2026-12-28: Pages for three.js make their own sound
+
+- Taskitty 324, for Bottlefield (3778), which calculates all its sounds. `AudioContext` and its nodes are in `three/sounds.js` (names of
+  browsers) and `real_audio/src/graph` (the work, in the thread of the device). Its rows of numbers are explained in `graph/mod.rs` and
+  must fit `sounds.js`. In browsers, the page gets the browser's own, which only follows the page's volume and ends with the game.
+- Missing: `AudioWorklet`, microphones, `<audio>` elements inside a context, `HRTF`.
+- Checked: every sound of Bottlefield calculated here and in Chrome. Filtered noise is the same to a few percent, and nearly all are as
+  loud within 1 dB (the largest difference 2.2 dB). Tones begin up to 3 ms differently, because Chrome lets a changed value begin only
+  with its next 128 samples. 25 sounds a second cost about 7% of one core in a debug build. A match of the Yard played without a
+  window, and exported in Chrome with WebGPU and WebGL. A quiet tone ran three seconds on the real device without falling behind.
+  Nobody has listened to it by ear yet. Not tried on a phone or on Linux with sound.
+
 ## 2026-12-28: The realistic room is a starter project
 
 - Taskitty 321: game type "Realistic room" in the hub and for assistants, only in 3D and first person, in every written language. It is

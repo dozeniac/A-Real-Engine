@@ -2,7 +2,7 @@
 // of three.js that only a browser has.
 import { Color, Vector3 } from "./math.js";
 import { EventDispatcher, LinearFilter, Material, Object3D, Texture } from "./core.js";
-import { hint, Img, later, playSound, wait } from "./page.js";
+import { hint, Img, later, page, playSound, wait } from "./page.js";
 import { UniformsUtils } from "./programs.js";
 import { lightAround } from "./surroundings.js";
 
@@ -270,17 +270,34 @@ export class AudioListener extends Object3D {
   constructor() {
     super();
     this.type = "AudioListener";
-    this.context = { state: "running", currentTime: 0, resume: () => Promise.resolve(), suspend: () => Promise.resolve() };
     this._volume = 1;
   }
-  getInput() { return null; }
+  get context() { return AudioContext.getContext(); }
+  /** What pages connect to it themselves. Sounds of the project take another way. */
+  getInput() {
+    if (!this.gain) {
+      this.gain = this.context.createGain();
+      this.gain.connect(this.context.destination);
+    }
+    this.gain.gain.value = this._volume;
+    return this.gain;
+  }
   getMasterVolume() { return this._volume; }
   setMasterVolume(volume) {
     this._volume = volume;
+    if (this.gain) this.gain.gain.value = volume;
     return this;
   }
 }
-export const AudioContext = { getContext: () => ({ state: "running", resume: () => Promise.resolve() }), setContext() {} };
+/** The context that three.js itself uses. Made when a page asks for it. */
+let shared = null;
+export const AudioContext = {
+  getContext() {
+    if (!shared || shared.state === "closed") shared = new page.names.AudioContext();
+    return shared;
+  },
+  setContext(context) { shared = context; },
+};
 
 /** Sounds are not loaded into scripts. The engine plays them by their name. */
 export class AudioLoader extends Loader {

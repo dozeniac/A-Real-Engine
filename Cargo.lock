@@ -4169,6 +4169,7 @@ dependencies = [
  "log",
  "omnilua",
  "pollster",
+ "real_audio",
  "real_engine",
  "real_net",
  "real_scene",

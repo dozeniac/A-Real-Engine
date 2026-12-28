@@ -8,6 +8,7 @@ mod glsl;
 mod letters;
 mod lex;
 mod parse;
+mod sounds;
 #[cfg(test)]
 mod tests;
 mod three;
@@ -98,6 +99,7 @@ const THREE: i32 = -7;
 const CANVAS: i32 = -8;
 const LINK: i32 = -9;
 const WIRES: i32 = -10;
+const SOUNDS: i32 = -11;
 
 /// What JavaScript is told once, before any script runs: the functions of the
 /// engine, and the numbers of the internal ones.
@@ -122,6 +124,7 @@ fn introduction(items: &[Item]) -> [Data; 2] {
         ("canvas", CANVAS),
         ("link", LINK),
         ("wires", WIRES),
+        ("sounds", SOUNDS),
     ];
     [
         Data::List(items.collect()),
@@ -149,6 +152,9 @@ fn answer(op: i32, data: &[Data]) -> Result<Data, String> {
     }
     if op == WIRES {
         return wires::command(data);
+    }
+    if op == SOUNDS {
+        return sounds::command(data);
     }
     let pointer = LENT.replace(null_mut());
     if pointer.is_null() {
@@ -200,6 +206,9 @@ fn pour(op: i32, lists: &[Numbers]) -> Result<Data, String> {
     if op == wires::PARCEL {
         return wires::pour(lists);
     }
+    if op >= sounds::FIRST_OP {
+        return sounds::pour(op, lists);
+    }
     with_world(|world| three::pour(world, op, lists))
 }
 
@@ -209,6 +218,9 @@ fn pull(kind: &str, name: &str, part: usize) -> Result<Numbers, String> {
     }
     if kind == "wires" {
         return wires::pull(name, part);
+    }
+    if kind == "sounds" {
+        return sounds::pull(name, part);
     }
     with_world(|world| three::pull(world, kind, name, part))
 }
@@ -358,6 +370,7 @@ struct Runtime {
     is_loading: bool,
     studio: Rc<RefCell<canvas::Studio>>,
     wires: wires::Own,
+    sounds: sounds::Own,
     /// How many of the [`PageFonts`] pages know already.
     fonts: usize,
 }
@@ -376,6 +389,7 @@ impl Runtime {
             is_loading: false,
             studio: Rc::default(),
             wires: wires::Own::default(),
+            sounds: sounds::Own::default(),
             fonts: 0,
         })
     }
@@ -385,6 +399,7 @@ impl Runtime {
     fn enter(&mut self, world: &mut World, name: &str, data: &[Data]) -> Result<Data, String> {
         canvas::enter(&self.studio);
         wires::enter(&self.wires);
+        sounds::enter(&self.sounds);
         let mut lent = Lent {
             world,
             items: &self.items,
@@ -516,6 +531,7 @@ impl Runtime {
                     self.enter(world, "blame", &[problem.into()])?;
                 }
             }
+            self.sounds.play(world);
             three::draw(world);
         }
         Ok(())
